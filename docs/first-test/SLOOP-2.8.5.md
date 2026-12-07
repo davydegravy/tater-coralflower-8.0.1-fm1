@@ -93,6 +93,8 @@ Given on 2026-12-07 in answer to the first reading (`QUESTIONS-BEFORE-STARTING.m
 - **After a restore with SLOOP's editor** the lessons are sent again and the course starts from its lesson list.
   The install page says so.
 - **The font is Google Sans,** as it is in Teachie Beachie.
+- **The fitted copy is a public repository:** "we can just make it public, I don't care". Its README says from the
+  first commit that it is unfinished and not to be installed yet.
 - **The firmware is built on GitHub,** not on the owner's computer: "Can we just build it on github". No Docker and
   no JieLi toolchain are installed here.
 

@@ -61,16 +61,19 @@ source references below are from tag `v2.8.5`.
      compared with the published package. Do not adapt the SLOOP 3 compiler for the baseline: it could be tried later
      as a convenience, never as the reference. When you ask the owner about setup, offer two ways with their sizes:
      Docker on this Mac, or the same build on a hosted Linux x86-64 runner (GitHub Actions), where the compiler runs
-     directly and nothing is installed here. The owner's other FM-1 firmware is built only that way, with the run's
-     log as its size check, so it is familiar; its cost is a slower loop, a few minutes a build.
+     directly and nothing is installed here. Its cost is a slower loop, a few minutes a build.
    - **The owner's,** 2026-12-07, without waiting for the sizes: "Can we just build it on github". So: build on
      GitHub Actions. Do not install Docker or the JieLi toolchain on this Mac.
    - **So:** the fitted copy gets a workflow that fetches the pinned compiler and the three SDK files, checks them
      against their published hashes, runs SLOOP's own build and tests, prints the rooms, and keeps the package as
      the run's artifact. The first run builds SLOOP 2.8.5 unchanged and compares it with the published package. The
      package is then brought down to this Mac for the emulator. Things to settle by doing: whether the three SDK
-     files may be fetched by a workflow under their own terms (if not, stop and say so); how long a run takes; and
-     how many minutes a month a private repository's runs may use. Ask before the first push that starts a run.
+     files may be fetched by a workflow under their own terms (if not, stop and say so), and how long a run takes.
+     Ask before the first push that starts a run.
+   - **The owner's,** 2026-12-07, on whether the fitted copy is private: "we can just make it public, I don't care".
+     So the copy is created public. A public repository's runs on GitHub's own runners are not counted against a
+     monthly allowance. Its README says at the top, from the first commit, that it is unfinished and not to be
+     installed yet, and it carries SLOOP's license and credits from the first commit too.
 
 2. **At stage 4, did you intend lesson 1 to replace the five-step player test, or to follow it?**
    - **Where I looked.** `FITTING.md` calls for a card, press, hold, turn and key. The first-test brief calls for
