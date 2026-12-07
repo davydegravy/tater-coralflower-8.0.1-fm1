@@ -1,0 +1,1102 @@
+diff --git a/Makefile b/Makefile
+index fb2ab25..3911c94 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1,5 +1,12 @@
+ # The PC side: tests and the demo render (the FM-1 build comes with hal/fm1)
+ CC ?= cc
++# the sanitizers of the twin and the fuzzer (Teachie Beachie: on macOS 26, Apple clang 17's AddressSanitizer hangs as it
++# starts, before main: there the undefined-behaviour checks only; SAN=... to choose)
++ifeq ($(shell uname),Darwin)
++SAN ?= -fsanitize=undefined
++else
++SAN ?= -fsanitize=address,undefined
++endif
+ CFLAGS ?= -O2 -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off
+ ENGINE = engine/sound.c engine/fx.c engine/master.c engine/common.c engine/va.c engine/drum.c engine/drumkits.c engine/fm.c engine/lofi.c engine/pd.c engine/wheel.c engine/noise.c engine/voice.c engine/trio.c engine/phys.c engine/fm6.c engine/fm6_patches.c engine/sample.c engine/grain.c engine/slice.c engine/slice_scan.c engine/trackfx.c engine/texture.c engine/engines.c
+ .PHONY: test demo clean levels fuzz twin denorm fonts
+@@ -45,19 +52,26 @@ FUZZSRC = tests/fuzz.c app/project.c app/psound.c app/presets.c app/preset_data.
+ fuzz: build/fuzz
+ 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./build/fuzz 3000
+ build/fuzz: $(FUZZSRC)
+-	mkdir -p build && gcc -O1 -g -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -o $@ $(FUZZSRC) -lm
++	mkdir -p build && gcc -O1 -g -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off $(SAN) -fno-sanitize-recover=undefined -fno-omit-frame-pointer -o $@ $(FUZZSRC) -lm
+ # the PC twin: fw/main.c itself on a simulated FM-1 (host/), its scenarios (host/twin.sh), under the sanitizers
+ TWINSRC = host/twin.c host/hal.c app/project.c app/psound.c app/presets.c app/preset_data.c app/sloopimport.c app/sloop_kinds.c app/usersnd.c app/xbank.c app/edproto.c app/store.c app/ui.c app/gfx.c app/vis.c app/fonts.c app/harmony.c app/midi.c app/arp.c app/engdesc.c app/demo_song.c seq/seq.c $(ENGINE)
+ twin: build/twin build/fw/fw.area
+ 	sh host/twin.sh 60 "1 2"
++ifeq ($(shell uname),Darwin)
++# (Teachie Beachie: on a Mac the twin is built in one go, without 3.4.1's check of the window's code below: it needs
++# objcopy and ELF sections)
++build/twin: $(TWINSRC) fw/main.c fw/course.inc app/tp_course.h host/twin.h
++	mkdir -p build && gcc -DHOST -O1 -g -std=gnu11 -w -ffp-contract=off $(SAN) -fno-omit-frame-pointer -pthread -o $@ $(TWINSRC) -lm
++else
+ # (3.4.1) the window's code (fw/ram.ld .xtext: these files whole, and main.c's COLD, store.c's XT) in the twin's
+ # section tw_xt, every call into it seen (-finstrument-functions): one while the window is off stops the twin
+ # (host/hal.c), as it would freeze the FM-1 (3.4.0: CPU OVERLOAD said during a save)
+ TWINWIN = app/ui.c app/gfx.c app/fonts.c app/presets.c app/preset_data.c app/engdesc.c app/project.c app/harmony.c app/sloopimport.c app/sloop_kinds.c app/usersnd.c app/xbank.c app/vis.c app/demo_song.c engine/slice_scan.c engine/drumkits.c
+ TWFLAGS = -DHOST -O1 -g -std=gnu11 -w -ffp-contract=off -fno-reorder-functions -fsanitize=address,undefined -fno-omit-frame-pointer -pthread
+-build/twin: $(TWINSRC) fw/main.c host/twin.h
++build/twin: $(TWINSRC) fw/main.c fw/course.inc app/tp_course.h host/twin.h
+ 	mkdir -p build/twobj && for f in $(TWINWIN); do o=build/twobj/$$(echo $$f | tr / _).o; gcc $(TWFLAGS) -finstrument-functions -c $$f -o $$o && objcopy --rename-section .text=tw_xt $$o || exit 1; done
+ 	gcc $(TWFLAGS) -finstrument-functions -finstrument-functions-exclude-file-list=engine/,seq/,core/,host/hal.c,app/midi.c,app/arp.c,app/edproto.c,app/psound.c -o $@ $(filter-out $(TWINWIN),$(TWINSRC)) $(foreach f,$(TWINWIN),build/twobj/$(subst /,_,$(f)).o) -lm
++endif
+ demo: build/demo
+ 	./build/demo build/demo.wav
+ build/demo: host/demo.c app/demo_song.c app/demo_song.h $(ENGINE) engine/engine.h core/gb.h
+diff --git a/app/edproto.h b/app/edproto.h
+index b1d0d96..884478b 100644
+--- a/app/edproto.h
++++ b/app/edproto.h
+@@ -32,7 +32,8 @@
+ #define ED_H1 0x53
+ #define ED_H2 0x33
+ enum { ED_NONE, ED_INFO, ED_SOUND, ED_SET, ED_DESC, ED_READ, ED_WBEGIN, ED_WDATA, ED_WEND, ED_LOAD, ED_PATTERN, ED_THEME, ED_NOTES, ED_SAMPLE, ED_BANK,
+-       ED_LIVE, ED_NOTES2, ED_LOCKS, ED_SONG, ED_HOME, ED_NAMES };   /* (protocol 2, 3.1.5: the editor's LIVE, SEQUENCER, SONG, SETTINGS, LIBRARY) */
++       ED_LIVE, ED_NOTES2, ED_LOCKS, ED_SONG, ED_HOME, ED_NAMES,
++       ED_GUIDE };   /* (Teachie Beachie: the guide, fw/main.c) */   /* (protocol 2, 3.1.5: the editor's LIVE, SEQUENCER, SONG, SETTINGS, LIBRARY) */
+ enum { ED_ERR_BAD = 1, ED_ERR_BUSY, ED_ERR_NONE, ED_ERR_CRC, ED_ERR_FILE, ED_ERR_FLASH };
+ #define ED_PROTO 2
+ /* a received SysEx (F0 .. F7, n bytes): its command and its bytes unpacked into out (cap); -1 not ours */
+diff --git a/app/gfx.c b/app/gfx.c
+index 074c998..410f705 100644
+--- a/app/gfx.c
++++ b/app/gfx.c
+@@ -140,6 +140,7 @@ static unsigned px_of(const uint8_t *b, unsigned i, unsigned bpp, unsigned mask)
+     return (w >> (16u - bpp - (q & 7u))) & mask;
+ }
+ /* ---------------------------------------------------------------- text */
++static uint8_t FN;                                       /* how many glyphs the font being drawn has (Teachie Beachie's own have 95: all of ASCII, small letters too) */
+ static int glyph_of(const char **ps)
+ {
+     const uint8_t *s = (const uint8_t *)*ps;
+@@ -154,6 +155,7 @@ static int glyph_of(const char **ps)
+     if (c == 0xE2 && s[0] && s[1]) { *ps = (const char *)(s + 2); return '-' - 32; }           /* − – —: a dash */
+     if (c >= 0x80) { while ((*s & 0xC0) == 0x80) s++; *ps = (const char *)s; return '?' - 32; }
+     *ps = (const char *)s;
++    if (FN > 77 && c >= 32 && c < 127) return c - 32;    /* (Teachie Beachie: a font with all of ASCII) */
+     switch (c) {                                         /* the few small letters the font has (chord names) */
+     case 'm': return 71; case 'b': return 72; case 'd': return 73; case 'i': return 74; case 's': return 75; case 'u': return 76;
+     default: break;
+@@ -168,6 +170,7 @@ static int cx(int v) { return CX == 100 ? v : (v * CX + 50) / 100; }
+ int gfx_text_w(const gfx_font *f, const char *s)
+ {
+     int w = 0, gap = 0;
++    FN = f->n;
+     while (*s) { int k = glyph_of(&s); w += gap + cx(f->g[k].adv); gap = k == 0 && SP < 0 ? 0 : SP; }   /* (a space keeps its width: words stay apart when squeezed) */
+     return w;
+ }
+@@ -178,6 +181,7 @@ int gfx_text(const gfx_font *f, int x, int y, const char *s, uint16_t c)
+     int top = y - f->cap_top;                            /* the em box's top */
+     if (!(top - 8 < TY + TH && top + f->height + 8 > TY)) return x + gfx_text_w(f, s);   /* (accents rise above) */
+     const unsigned bpp = f->bpp, mask = (1u << bpp) - 1u, scale = (512u + mask / 2u) / mask;   /* to 0..32 (x 16) */
++    FN = f->n;
+     while (*s) {
+         int k = glyph_of(&s);
+         const gfx_glyph *g = &f->g[k];
+diff --git a/app/store.c b/app/store.c
+index 722caf6..011fa84 100644
+--- a/app/store.c
++++ b/app/store.c
+@@ -4,8 +4,8 @@
+ #include "../core/gb.h"
+ #if defined(__PI32V2__)
+ #define XT __attribute__((section(".xtext.store")))      /* (3.3.5: what never runs while the flash works: from the window) */
+-#elif defined(HOST)
+-#define XT __attribute__((section("tw_xt")))       /* (the twin: what calls an erase or a write from here is caught) */
++#elif defined(HOST) && !defined(__MACH__)
++#define XT __attribute__((section("tw_xt")))       /* (the twin: what calls an erase or a write from here is caught; not on a Mac, Mach-O) */
+ #else
+ #define XT
+ #endif
+diff --git a/app/ui.c b/app/ui.c
+index 928f720..8def810 100644
+--- a/app/ui.c
++++ b/app/ui.c
+@@ -959,6 +959,7 @@ static void saved_banner(const ui_view *v)
+ void ui_draw(const ui_view *v)
+ {
+     gfx_spacing(0); gfx_condense(100);
++#ifdef TP_VISUALIZER                                    /* (Teachie Beachie: left out, for the room: fw/main.c never opens it) */
+     if (v->page == UI_VIS) {
+         vis_draw();
+         const char *m = v->toast ? v->toast : v->info;
+@@ -966,6 +967,7 @@ void ui_draw(const ui_view *v)
+         saved_banner(v);
+         return;
+     }
++#endif
+     if (v->page == UI_SPLASH) { vis_splash_draw(); return; }
+     gfx_fill(0, 0, GFX_W, GFX_H, BG);
+     switch (v->page) {
+diff --git a/app/vis.c b/app/vis.c
+index ece9634..33cc94b 100644
+--- a/app/vis.c
++++ b/app/vis.c
+@@ -299,7 +299,7 @@ static void part(const xf *T, int id, float y0, float y1, float reach, float she
+ }
+ /* the icon: the dial lit to `lit` (the rest `dim`), drawn to `dial`; the mast to `mast`, each band to its reach, the
+  * jib to `jib`, the hull to `hull` (0..1: the start's animation); the boat leans by shear and rises by dy */
+-static void logo(const xf *T, float dial, float lit, uint16_t dim, float mast, const float *reach, const uint16_t *bc, float jib, float hull, float shear, float dy)
++__attribute__((unused)) static void logo(const xf *T, float dial, float lit, uint16_t dim, float mast, const float *reach, const uint16_t *bc, float jib, float hull, float shear, float dy)
+ {
+     float s = T->s, cx = T->ox + 120.0f * s, cy = T->oy + 120.0f * s;
+     int len = (int)(768.0f * dial), on = (int)(768.0f * dial * lit);
+@@ -317,7 +317,7 @@ static void logo(const xf *T, float dial, float lit, uint16_t dim, float mast, c
+ #undef SY
+ }
+ /* "sloop" (the long logo's strokes, its units); reveal 0..1 letter by letter */
+-static void word(float ox, float oy, float s, float reveal, uint16_t col)
++__attribute__((unused)) static void word(float ox, float oy, float s, float reveal, uint16_t col)   /* (Teachie Beachie: its name instead, below) */
+ {
+ #define P(v) (ox + (v) * s)
+ #define Q(v) (oy + (v) * s)
+@@ -340,20 +340,40 @@ static void sloop(void)
+     logo(&T, 1.0f, (float)M->mix * (1.0f / 255.0f), gfx_mix(BG, LW, 6), 1.0f, reach, bc, 1.0f, 1.0f, sh, dy);
+ }
+ /* the start: the logo drawn in, the word "sloop" written, the version (vis_splash_draw for ms since the start) */
+-static uint32_t SPL_MS; static const char *SPL_VER; static uint16_t SPL_COL[5];
++__attribute__((unused)) static uint32_t SPL_MS; __attribute__((unused)) static const char *SPL_VER; static uint16_t SPL_COL[5];   /* (Teachie Beachie: SPL_VER no longer shown) */
+ void vis_splash(uint32_t ms, const char *ver, const uint16_t *col) { SPL_MS = ms; SPL_VER = ver; for (int k = 0; k < 5; k++) SPL_COL[k] = col[k]; }
+-static float ease(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return 1.0f - (1.0f - x) * (1.0f - x) * (1.0f - x); }
+-static float back(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; float c = 1.7f; return 1.0f + (c + 1.0f) * (x - 1.0f) * (x - 1.0f) * (x - 1.0f) + c * (x - 1.0f) * (x - 1.0f); }
++__attribute__((unused)) static float ease(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return 1.0f - (1.0f - x) * (1.0f - x) * (1.0f - x); }
++__attribute__((unused)) static float back(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; float c = 1.7f; return 1.0f + (c + 1.0f) * (x - 1.0f) * (x - 1.0f) * (x - 1.0f) + c * (x - 1.0f) * (x - 1.0f); }
++/* Teachie Beachie: its logo, kept at the end of the lesson slot (tools/mklogo.py; found by fw/course.inc), in full
++ * colour, only the rows of the tile being drawn: "TPL1", W, H, the place of every 16th row, then the rows: runs of
++ * b < 0x80: b + 1 pixels of the colour after it; b >= 0x80: (b & 0x7F) + 1 pixels, each its own colour */
++const uint8_t *tp_logo;
++static uint16_t tp_u16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
++static void tp_logo_draw(int x0, int y0)
++{
++    const uint8_t *d = tp_logo; int w = d[4], h = d[5];
++    int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);
++    int r0 = ty - y0, r1 = ty + th - y0;
++    if (r1 <= 0 || r0 >= h || tx >= x0 + w || tx + tw <= x0) return;
++    if (r0 < 0) r0 = 0;
++    if (r1 > h) r1 = h;
++    const uint8_t *p = d + tp_u16(d + 6 + 2 * (r0 >> 4));
++    for (int r = r0 & ~15; r < r1; r++)
++        for (int x = 0; x < w;) {
++            unsigned b = *p++, n = (b & 0x7Fu) + 1u;
++            if (b < 0x80u) { if (r >= r0) gfx_fill(x0 + x, y0 + r, (int)n, 1, tp_u16(p)); p += 2; }
++            else for (unsigned i = 0; i < n; i++, p += 2) if (r >= r0) gfx_fill(x0 + x + (int)i, y0 + r, 1, 1, tp_u16(p));
++            x += (int)n;
++        }
++}
+ void vis_splash_draw(void)
+ {
+-    gfx_fill(0, 0, GFX_W, GFX_H, 0);
+-    float t = (float)SPL_MS * 0.001f, reach[5]; uint16_t bc[5];
+-    for (int k = 0; k < 5; k++) { reach[k] = back((t - 0.55f - 0.1f * (float)k) / 0.35f); bc[k] = SPL_COL[k];
+-        float g = t - 1.6f - 0.07f * (float)k; if (g > 0.0f && g < 0.25f) bc[k] = gfx_mix(SPL_COL[k], LW, (unsigned)(20.0f * (1.0f - g * 4.0f))); }   /* (a glint across) */
+-    xf T = { 120.0f - 120.0f * 0.62f, 12.0f, 0.62f };
+-    logo(&T, ease(t / 0.7f), 1.0f, gfx_mix(0, LW, 6), ease((t - 0.25f) / 0.4f), reach, bc, ease((t - 1.05f) / 0.4f), ease((t - 0.15f) / 0.35f), 0.0f, 0.0f);
+-    word(120.0f - 443.0f * 0.36f, 132.0f, 0.36f, (t - 1.0f) / 0.7f, LW);
+-    if (SPL_VER && t > 1.6f) gfx_text_c(&font_s, 120, 222, SPL_VER, gfx_mix(0, RGB(150, 150, 160), (unsigned)(t > 2.0f ? 32.0f : (t - 1.6f) * 80.0f)));
++    /* Teachie Beachie: its logo on the cards' peach, SLOOP 3 credited under it in their red (SLOOP's sailboat: logo(), no
++     * longer drawn here). With no lessons on the FM-1 (the logo is kept with them), its name */
++    gfx_fill(0, 0, GFX_W, GFX_H, TP_PAPER);
++    if (tp_logo) tp_logo_draw((GFX_W - tp_logo[4]) / 2, 4);
++    else { gfx_text_c(&font_l, 120, 80, "TEACHIE", TP_INK); gfx_text_c(&font_l, 120, 116, "BEACHIE", TP_INK); }
++    gfx_text_c(&font_s, 120, 212, "WITH SLOOP 3", TP_INK);
+ }
+ void vis_draw(void)
+ {
+diff --git a/app/vis.h b/app/vis.h
+index 14e898a..83f6d10 100644
+--- a/app/vis.h
++++ b/app/vis.h
+@@ -27,4 +27,8 @@ void vis_frame(uint8_t *mem, const vis_in *in);   /* a new picture: worked out o
+ void vis_draw(void);                              /* into the tile (gfx.h) */
+ void vis_splash(uint32_t ms, const char *ver, const uint16_t *col);   /* the start: the SLOOP logo drawn in, at ms (col: the 5 tracks') */
+ void vis_splash_draw(void);
++/* Teachie Beachie's two colours: the paper of its cards and of the start screen, the ink of its words */
++#define TP_PAPER RGB(0xFF, 0xCB, 0xA4)       /* #FFCBA4, a creamy peach */
++#define TP_INK RGB(0x96, 0x00, 0x00)         /* #960000, a dark red */
++extern const uint8_t *tp_logo;               /* the start screen's logo, in the lesson slot (fw/course.inc); 0: none, its name instead */
+ #define VIS_SPLASH_MS 2600u
+diff --git a/core/gb.h b/core/gb.h
+index 33af162..7158a08 100644
+--- a/core/gb.h
++++ b/core/gb.h
+@@ -25,12 +25,24 @@ size_t strlen(const char *s);
+ 
+ #define GB_INLINE static inline __attribute__((always_inline))
+ #define GB_HOT                      /* (target: the section for code kept hot; empty on the PC) */
++/* GB_SECT(name): placed in a section of the FM-1's memory map (fw/ram.ld). On the PC that place means nothing, and
++ * a Mac (Mach-O) only takes a section named "segment,section": there it is left out (Teachie Beachie: the PC side on a Mac) */
++#if defined(__MACH__)
++#define GB_SECT(name)
++#else
++#define GB_SECT(name) __attribute__((section(name)))
++#endif
+ #if defined(__PI32V2__)
+ #define GB_LOWRAM __attribute__((section(".lowbss")))   /* RAM below the firmware (fw/ram.ld): written before read */
+ #define GB_BOOTRAM __attribute__((section(".bootbss")))  /* m-bootloader's RAM, ours once we run: written before read */
+ #elif defined(HOST)
++#if defined(__MACH__)                                  /* (a Mac: the same section, by Mach-O's name for it) */
++#define GB_LOWRAM __attribute__((section("__DATA,twlow")))
++#define GB_BOOTRAM __attribute__((section("__DATA,twlow")))
++#else
+ #define GB_LOWRAM __attribute__((section("twlow")))     /* (the PC twin: filled with garbage at its start, as the FM-1's RAM) */
+ #define GB_BOOTRAM __attribute__((section("twlow")))
++#endif
+ #else
+ #define GB_LOWRAM
+ #define GB_BOOTRAM
+diff --git a/fw/build.sh b/fw/build.sh
+index a351111..06cfedb 100644
+--- a/fw/build.sh
++++ b/fw/build.sh
+@@ -36,7 +36,9 @@ python3 tools/stackcheck.py $O/ram.elf "$TC" > $O/stack.txt || { cat $O/stack.tx
+ # app.bin: the XIP stub and the RAM image after it, packed (3.2: tools/lz4pack.py, unpacked by fw/unpack.c at the start;
+ # tests/unpack_test.c runs that same code on the PC over this very image, and over damaged ones)
+ python3 tools/lz4pack.py $O/ram.bin $O/ram.pk
+-cc -O1 -g -std=c11 -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=undefined -o build/unpack_test tests/unpack_test.c
++# (Teachie Beachie: on macOS 26 Apple clang's AddressSanitizer hangs as it starts: there the undefined-behaviour checks only)
++[ "$(uname)" = Darwin ] && SAN=${SAN:--fsanitize=undefined} || SAN=${SAN:--fsanitize=address,undefined}
++cc -O1 -g -std=c11 -Wall -Wextra $SAN -fno-sanitize-recover=undefined -o build/unpack_test tests/unpack_test.c
+ ASAN_OPTIONS=detect_leaks=0 ./build/unpack_test $O/ram.pk $O/ram.bin
+ "$TC/clang" -mcpu=ac791n -Os -ffreestanding -fno-builtin -Wall -Wextra -c fw/unpack.c -o $O/unpack.o
+ test -z "$("$TC/llvm-nm" -u $O/unpack.o)" || { echo "fw/unpack.c calls something"; exit 1; }
+@@ -52,13 +54,24 @@ import struct; b=open('$O/ram.bin','rb').read(); b+=bytes(-len(b)%4); print(hex(
+ python3 tools/mkfw.py $O/app.bin $O/fw.area assets/samples.bin
+ test $(wc -c < $O/fw.area) -le $((0x78000 - 0x4000)) || { echo "the area would run into your FM6 bank and SYN kits (0x78000, app/xbank.h)"; exit 1; }
+ "$TC/llvm-size" $O/ram.elf | tail -1
++# (Teachie Beachie: every limit the firmware has, the flash's and the RAM's: tools/tp_room.py)
++python3 tools/tp_room.py $O/ram.elf "$TC" $O/app.bin
+ # the installer page: through m-bootloader's MIDI MODE only (3.3.1: the way straight from SLOOP 2.8 is gone)
+ VER=$(sed -n 's/^#define VERSION "\([^"]*\)".*/\1/p' fw/main.c)   # (3.4.2: the page says the firmware's own number)
+ python3 tools/mkpage.py $O/fw.area "$VER" $O/installer-fm1.html
+ python3 tools/mkeditor.py web/editor.html > /dev/null
+ cp web/editor.html $O/editor-sloop3.html
++# (Teachie Beachie: the page under its name, SLOOP 3 credited; web/installer.tmpl.html stays SLOOP's)
++python3 tools/teachie_page.py $O/installer-fm1.html
+ # the page against a simulated m-bootloader: the package it serves, decrypted, is fw.area (tests/install_sim.js)
+ node tests/install_sim.js $O/installer-fm1.html $O/fw.area | tail -1
++# (Teachie Beachie: the page's last step, the lessons, against a fake FM-1 and the PC twin; the pack inside is tools/mkcourse.py's)
++python3 tools/mkcourse.py build/course.bin > /dev/null
++python3 tools/mkcourse.py build/course-short.bin 1-15 > /dev/null   # (shorter lessons, sent over the longer on the twin: tests/lessons_sim.js)
++node tests/lessons_sim.js $O/installer-fm1.html build/course.bin build/lessons-sim build/course-short.bin | tail -1
++# (Teachie Beachie: the page as GitHub Pages serves it, from docs/: davydegravy.github.io/teachie-beachie-fm1. SLOOP's
++# own page stays at the top, index.html, untouched, so a merge of a new SLOOP never clashes)
++cp $O/installer-fm1.html docs/index.html
+ # the web editor's FM6 bank and SYN kits (tests/editor_test.js)
+ node tests/editor_test.js web/editor.html | tail -1
+ # the whole editor in Chromium against the PC twin (tests/editor_e2e.js; EDITOR_E2E=0 to skip)
+diff --git a/fw/main.c b/fw/main.c
+index 7ef8620..5f1bf0e 100644
+--- a/fw/main.c
++++ b/fw/main.c
+@@ -77,24 +77,26 @@
+ #define VERSION "3.4.2"
+ /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
+  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
+-#ifdef HOST
++#if defined(HOST) && defined(__MACH__)
++#define COLD                                                     /* (Teachie Beachie: a Mac's twin has no such section, Mach-O: that check is Linux's) */
++#elif defined(HOST)
+ #define COLD __attribute__((section("tw_xt")))                   /* (3.4.1: the twin sees a call to one with the window off) */
+ #else
+ #define COLD __attribute__((section(".xtext.main"), minsize))   /* (4.0.1: the smallest code: the room before the sample bank) */
+ #endif
+ /* RAMCONST: a table the audio block reads (main.o's other constants are in the window: fw/ram.ld) */
+-#define RAMCONST __attribute__((section(".data.ramconst")))
++#define RAMCONST GB_SECT(".data.ramconst")
+ #define HALF_FRAMES 256u
+ #define NTRK 5
+ 
+ static int16_t fxmem[GB_FX_MEM - GB_REV_LOW];   /* (the reverb's first lines: in pmem, low RAM) */
+-static gb_sound S __attribute__((section(".lowbss")));   /* (snd_init clears it) */
++static gb_sound S GB_SECT(".lowbss");   /* (snd_init clears it) */
+ /* (.bootbss: buffers written before they are read, each block; see fw/ram.ld) */
+-static gb_bus busA __attribute__((section(".bootbss"))), busB __attribute__((section(".bootbss")));
+-static int32_t abuf[2 * HALF_FRAMES * 2] __attribute__((aligned(32), section(".bootbss")));
+-static seq_t Q __attribute__((section(".lowbss")));
+-static seq_hist HIST __attribute__((section(".lowbss")));         /* (seq_init clears what is read) */
+-static int16_t pmem[GB_PUNCH_MEM] __attribute__((section(".lowbss")));   /* the master bus's lines (master_init clears) */
++static gb_bus busA GB_SECT(".bootbss"), busB GB_SECT(".bootbss");
++static int32_t abuf[2 * HALF_FRAMES * 2] __attribute__((aligned(32))) GB_SECT(".bootbss");
++static seq_t Q GB_SECT(".lowbss");
++static seq_hist HIST GB_SECT(".lowbss");         /* (seq_init clears what is read) */
++static int16_t pmem[GB_PUNCH_MEM] GB_SECT(".lowbss");   /* the master bus's lines (master_init clears) */
+ static float base[NTRK][GB_NPARAM];          /* each sound's own values (a step's locks change the live ones) */
+ static int scope_one;                       /* SAVE + key: 0 every track, 1 the current track alone */
+ static int sg_cur;                          /* SONG 2/2: the entry the knobs edit */
+@@ -105,7 +107,7 @@ static int sg_cur;                          /* SONG 2/2: the entry the knobs edi
+ static int rescue, safe_start, safe_hold;           /* safe_hold: a safe start with every place used: no save until one is opened */
+ /* the quick chain: SAVE held and several pattern keys one after the other: they play in turn, each to its end */
+ static uint8_t chain[SEQ_NPAT], chain_n, chain_pos, chain_on;   /* (4.0: a chain: pattern keys tapped in one SAVE hold) */
+-static uint8_t sbuf[STORE_MAX] __attribute__((aligned(4), section(".bootbss")));   /* the project as bytes */
++static uint8_t sbuf[STORE_MAX] __attribute__((aligned(4))) GB_SECT(".bootbss");   /* the project as bytes */
+ COLD static int sbuf_held(void);     /* (3.1.1) the editor's transfer is in sbuf: nothing else may write it */
+ COLD static void sbuf_used(void);    /* (3.1.1) sbuf rewritten: the editor's read of a file starts again */
+ COLD static uint32_t proj_measure(uint32_t *crc);   /* (3.3.5) the project's length and CRC */
+@@ -128,9 +130,9 @@ static const char *boot_msg;                 /* (what the first message says, if
+  * in the loop, the punch-in running, how long it had played. A few stores a pass: nothing to hear */
+ enum { W_NONE, W_MIDI, W_SEQ, W_VOICES, W_MIX, W_USB, W_SAVE, W_FLASH, W_SCREEN, W_N };
+ #define CRUMB_MAGIC 0x43524D42u                                  /* "CRMB" */
+-static volatile struct { uint32_t magic, where, fx, blocks; } crumb __attribute__((section(".noinit")));
++static volatile struct { uint32_t magic, where, fx, blocks; } crumb GB_SECT(".noinit");
+ #define crumb_at(w) (crumb.where = (w))
+-static char crash_msg[64] __attribute__((section(".lowbss")));   /* (.lowbss: not cleared; crumb_report sets it) */
++static char crash_msg[64] GB_SECT(".lowbss");   /* (.lowbss: not cleared; crumb_report sets it) */
+ static uint32_t proj_used, saved_crc, saved_len;   /* proj_used: 1 when a saved copy of the project is in the flash (3.3.5: one project) */
+ enum { HK_OPEN = 0, HK_NEW = 2, HK_SAVE = 4 };      /* (3.3.6) HOME held: the white keys of OPEN, NEW, SAVE (were 1, 8, 16): 1, 3, 5, a key between */
+ static uint32_t proj_at, saving_len, save_retry, home_arm_t; static int home_arm;          /* (3.3.5) the saved copy's data in the flash; the length being saved; saves begun again */
+@@ -312,7 +314,7 @@ COLD static const char *uk_name(int kit)
+ }
+ #define FB_GAIN 0.75f
+ static uint32_t fm6_bank_at, fm6_bank_used;
+-static char fb_nm[FM6_NBANK][11] __attribute__((section(".lowbss")));   /* (cleared at the start, before the first screen) */
++static char fb_nm[FM6_NBANK][11] GB_SECT(".lowbss");   /* (cleared at the start, before the first screen) */
+ static uint8_t fb_scan;
+ /* an FM6 track's PTCH, in the engine's own range (until 3.2 read on the 0..127 scale of the shared values: B1 was
+  * taken for B23, its voice never the one the engine waited for, and every bank voice played as the INIT voice) */
+@@ -450,14 +452,14 @@ COLD static int lock_own(int t, int k)                     /* a lock's starting
+ }
+ static void base_of_track(int t) { mix_back(t); for (int i = 0; i < GB_NPARAM; i++) base[t][i] = S.trk[t].patch.p[i]; Q.t[t].lock_step = -1; }
+ /* each pattern's own sound (app/psound.h): the live sound is the current pattern's; a pattern change swaps them */
+-static psounds PS __attribute__((section(".lowbss")));          /* (ps_all fills it before it is read) */
++static psounds PS GB_SECT(".lowbss");          /* (ps_all fills it before it is read) */
+ static int preset_of[NTRK];
+ COLD static void ps_all(void) { for (int t = 0; t < NTRK; t++) ps_fill(&PS, t, Q.t[t].cur, &S.trk[t].patch, base[t], preset_of[t]); }
+ static void ps_keep(int t) { ps_take(&PS, t, PS.cur[t], &S.trk[t].patch, base[t], preset_of[t]); }   /* live -> its pattern */
+ /* (4.0, SLOOP 2.8's sections, as Patrik and Sam asked) each track's current pattern as last saved: what you change
+  * plays and is kept by the autosave, but the 8 patterns change only when you save (SAVE + a key held, SAVE twice, HOME +
+  * key 5); a pattern played again (SAVE + its key) or left for another comes back as it was saved, its sound too */
+-static seq_pat keep[NTRK] __attribute__((section(".lowbss")));
++static seq_pat keep[NTRK] GB_SECT(".lowbss");
+ static int pat_used(int t, int w) { return Q.t[t].pat[w].n || Q.t[t].pat[w].nlock; }
+ static void keep_take(int t) { Q.t[t].pat[Q.t[t].cur] = keep[t]; }   /* (the saved one back in place) */
+ static void keep_all(void) { for (int t = 0; t < NTRK; t++) keep[t] = Q.t[t].pat[Q.t[t].cur]; }
+@@ -507,7 +509,7 @@ static void job_voices(uint32_t arg) { (void)arg; snd_render_voices(&S, &busB, 1
+  * RATE, FILTER RESO), SEQ and SYSTEM (DRUM PREVIEW, 2ND CORE, MIDI LEARN CLEAR, HARDWARE CALIBRATION). Kept with the
+  * projects (project_extra.home), taken at power-on only */
+ enum { HS_ACCEL, HS_LIGHTS, HS_KEYS, HS_NOTES, HS_LOWCUT, HS_USB, HS_RATE, HS_RESO, HS_DPREV, HS_CORE2, HS_N };
+-static uint8_t hs[HS_N] = { 1, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
++static uint8_t hs[HS_N] = { 1, 3, 0, 0, 0, 0, 0, 0, 0, 1 };   /* (Teachie Beachie: LIGHTS starts at HIGH, the buttons' names can be read; SLOOP: 0) */
+ static const uint8_t HS_MAX[HS_N] = { 1, 3, 3, 1, 1, 1, 2, 10, 1, 1 };
+ static uint8_t cal_ok, cal_btn[14], cal_enc[7]; static int8_t cal_dir[7];   /* the calibration (panel_map) */
+ static int home_sec, home_last = 1, home_key_used;     /* HOME held: the menu, sections 1..5 (the last one: home_last) */
+@@ -771,11 +773,13 @@ COLD static void say_bad(const char *s) { say_k(s, 1); }
+ static uint32_t held_btn, locked;           /* locked: a layer kept open (its button's bit) */
+ static int sticky = PG_TRACKS;              /* the page a tap opened */
+ /* the visualiser (app/vis.h): on (HOME tapped on TRACKS), its style (kept with the settings), its name shown (passes) */
+-static uint8_t vis_on, vis_style, vis_named;
++static uint8_t vis_on, vis_style, vis_named __attribute__((unused));   /* (Teachie Beachie: vis_named unused without TP_VISUALIZER) */
+ /* the start's logo (3.1.6): drawn in for VIS_SPLASH_MS, or until a button, a key or a knob; the first message after it */
+ static uint8_t splash_on, splash_bad; static uint32_t splash_t0; static const char *splash_say;
++#ifdef TP_VISUALIZER
+ static int8_t vis_ring[2 * GB_VIS_RING];
+ _Static_assert(GB_VIS_RING == VIS_RING, "the visualiser's ring");
++#endif
+ static int layer_used;                      /* the layer held now did something (its release is no tap) */
+ static uint32_t t_btn_down, t_input, t_midi_play;   /* t_midi_play (3.3.8): the last note or control from MIDI */        /* when the layer's button went down; the last touch */
+ #define LAYER_BITS ((1u << BTN_SEQ) | (1u << BTN_GLO) | (1u << BTN_SAVE) | (1u << BTN_EDIT) | (1u << BTN_SEL) | (1u << BTN_ARP) | (1u << BTN_FX))
+@@ -1820,12 +1824,13 @@ COLD static void fill_view(ui_view *v)
+ #define TILE_W 120
+ #define TILE_H 16
+ #define NTILES ((GFX_W / TILE_W) * (GFX_H / TILE_H))
+-static uint16_t tilebuf[TILE_W * TILE_H] __attribute__((aligned(4), section(".bootbss")));
++static uint16_t tilebuf[TILE_W * TILE_H] __attribute__((aligned(4))) GB_SECT(".bootbss");
+ static uint32_t tile_hash[NTILES];
+ static uint8_t tile_sent[NTILES];
+ static int tile_i = -1;
+ static uint32_t t_pass, gen_drawn = 0xFFFFFFFFu;
+ static ui_view V GB_LOWRAM, W GB_LOWRAM;   /* (W: zeroed and filled each pass; V: copied from it before use) */
++#ifdef TP_VISUALIZER
+ COLD static int vis_busy(void);
+ _Static_assert(sizeof sbuf >= VIS_MEM, "the visualiser's memory in sbuf");
+ /* the visualiser's picture: what the sound left for it, worked out in sbuf (lent: the editor's read starts again) */
+@@ -1842,6 +1847,248 @@ COLD static void vis_pass(void)
+     in.beats256 = b256; in.style = vis_style; in.name = vis_named; if (vis_named) vis_named--;
+     sbuf_used(); vis_frame(sbuf, &in);
+ }
++#endif
++/* TEACHIE BEACHIE: the guide (ED_GUIDE). A lesson on the computer shows a card (the screen peach, its words dark red), lights
++ * buttons and keys, takes some of them for itself (their presses reported, not acted on) and reads every press and
++ * turn. Nothing here acts by itself: with no lesson running, SLOOP 3 is as it was.
++ *   ED_GUIDE op ...  ->  op, the page (PG_*), the track, state (bit 0 a card, 1 the start's card, 2 START pressed,
++ *                        waiting for the computer; bits 4-7 the drum picked, the one boxes write), n, then n presses
++ *                        and turns: kind, which
++ *     0                    everything off
++ *     1 style words 0 left 0 right 0    a card: style bit 0 shown, bit 1 its words large and centred (a reply), bits
++ *                          2-3 a strip (1 at the top, 2 at the bottom: a band over the page, which stays live; 3 a
++ *                          tag in the top left corner, as wide as its words); the
++ *                          words (a name in [ ] is framed: a button's), the OCT- answer, the OCT+ answer
++ *     2 only (id how)...   the lights: only 1 puts SLOOP's own out; id 0..13 a button, 14..40 a key; how 1..4 a level,
++ *                          5 the double blink (the guide points)
++ *     3 keys(u32) buttons(u16) knobs(u8)   what the guide takes for itself
++ *     4                    nothing: the presses since the last answer
++ *     5                    the start's card again, START and JUST PLAY
++ *     7 tracks             (SLOOP 3.4) these tracks' patterns and sounds, as they play now, made their saved copy
++ *                          (keep[]): a lesson's setup, written by the editor's messages, kept on a change of pattern
++ *     8 knob fill side     a knob's framed name: how much of the frame is filled (0..255), from the left (side 0) or
++ *                          the right (1): how far the turn a step asks for is done. A new card starts them empty
++ *   kinds: 1 a key down, 2 up, 3 a button down, 4 up, 5 a knob a click right, 6 left */
++/* (its look: peach paper, dark red ink, nothing else; SLOOP's pages are dark, so a card is plainly not SLOOP's) */
++#define G_PAPER TP_PAPER                          /* (app/vis.h: the start screen's too) */
++#define G_INK TP_INK
++static struct {
++    uint8_t card, big, strip, only, gen, home, ask;   /* home: the card of the start; ask: START pressed (1 waiting, 2 no answer) */
++    uint32_t ask_t;           /* strip: 0 a whole card, 1 a band at the top, 2 at the bottom, 3 a tag in the top left corner */
++    char text[176], left[16], right[16];
++    uint8_t ls[8], ll[8], nl;                       /* the words' lines: where each starts, how long */
++    uint8_t led[41];
++    uint32_t cap_keys, cap_btn, took_keys, took_btn; uint8_t cap_enc;
++    uint8_t ev[32][2], ev_r, ev_w;
++    /* (the frames answer the controls) fr: each framed name of the words, in order: 1.. a button, 16.. a knob, 32.. a key, 0 none;
++     * fb, fk: the buttons and keys that have a frame; hb, hk: those of them held now; kf: each knob's frame, how much of
++     * it is filled (0..255: how far the turn the step asks for is done; the lesson says); kdir: bit e, from the right */
++    uint8_t fr[12], kf[7], kdir; uint16_t fb, hb; uint32_t fk, hk;
++} G;
++static uint8_t g_drawn;
++/* (Teachie Beachie: the lesson remembered, fw/course.inc) a record the course asks for: the byte tp_rec_b to be written at
++ * the flash offset tp_rec_at, in the blank part of the lessons' slot. The loop below starts the write, from RAM, when
++ * the flash is free; tp_rec_done: where it went, for the window's cache once the write is over */
++static uint32_t tp_rec_at, tp_rec_done; static uint8_t tp_rec_b;
++COLD static void guide_ev(int kind, int id)
++{
++    G.ev[G.ev_w & 31][0] = (uint8_t)kind; G.ev[G.ev_w & 31][1] = (uint8_t)id; G.ev_w++;
++    if ((uint8_t)(G.ev_w - G.ev_r) > 32) G.ev_r = (uint8_t)(G.ev_w - 32);
++}
++/* the presses (pr) and releases (rel) of the n keys or buttons: all reported; those the guide takes, taken out (a
++ * release is taken only if its press was) */
++COLD static uint32_t guide_edges(int kind, uint32_t *pr, uint32_t *rel, int n, uint32_t cap, uint32_t *took)
++{
++    for (int i = 0; i < n; i++) { if (*pr & (1u << i)) guide_ev(kind, i); if (*rel & (1u << i)) guide_ev(kind + 1, i); }
++    uint32_t p = *pr & cap; *took |= p; *pr &= ~p;
++    uint32_t r = *rel & *took; *took &= ~r; *rel &= ~r;
++    return p;
++}
++/* the guide's fonts: the lessons' own, from the pack (course.inc: sentences in small letters), or SLOOP's when no pack is
++ * on the FM-1; SLOOP's have capitals only, so then the words are put in capitals first */
++static gfx_font tp_font[2]; static uint8_t tp_fonts;      /* tp_fonts: the pack's two fonts are in tp_font (filled when the pack is found) */
++#define GF_S (tp_fonts ? &tp_font[0] : &font_s)
++#define GF_L (tp_fonts ? &tp_font[1] : &font_l)
++COLD static int guide_w(const gfx_font *f, const char *s, int n) { char b[44]; if (n > 43) n = 43; for (int i = 0; i < n; i++) b[i] = s[i]; b[n] = 0; return gfx_text_w(f, b); }
++/* (the frames answer the controls) a framed name's control: 1.. a button (SLOOP's names for them, CAL_BTN), 16.. a knob
++ * (CAL_ENC; "KNOB1" is its "KNOB 1"), 32.. a key ([5] or [KEY 5]: the fifth white key; the black key's picture, '@', and
++ * its number: that black key). 0: no control the firmware can see ([MASTER]) */
++COLD static int g_same(const char *a, const char *b) { for (;; a++) { if (*a == ' ') continue; if (*a != *b) return 0; if (!*a) return 1; b++; } }
++COLD static int guide_ctl(const char *s, int n)
++{
++    char b[12]; int k = 0, v = 0;
++    for (int i = 0; i < n && k < 11; i++) if (s[i] != ' ' && s[i] != '{' && s[i] != '}' && s[i] != '|') b[k++] = s[i];   /* (a knob's turn icon, in its frame: not part of the name) */
++    b[k] = 0;
++    for (int i = 0; i < 14; i++) if (g_same(CAL_BTN[i], b)) return 1 + i;
++    for (int i = 0; i < 7; i++) if (g_same(CAL_ENC[i], b)) return 16 + i;
++    const char *c = b; int black = *c == '@';
++    if (black) c++; else if (c[0] == 'K' && c[1] == 'E' && c[2] == 'Y') c += 3;
++    if (!*c) return 0;
++    for (; *c; c++) { if (*c < '0' || *c > '9') return 0; v = v * 10 + (*c - '0'); }
++    if (black) return v >= 1 && v <= 11 ? 32 + DB_KEY[v - 1] : 0;
++    return v >= 1 && v <= 16 ? 32 + white_key[v - 1] : 0;
++}
++COLD static void guide_wrap(void)                   /* the words cut into lines: at '\n', and at a space before the edge */
++{
++    const char *t = G.text; int i = 0; G.nl = 0;
++    if (!tp_fonts) for (char *p = G.text; p < G.right + sizeof G.right; p++) if (*p >= 'a' && *p <= 'z') *p -= 32;   /* (text, left, right: one after the other in G) */
++    while (t[i] && G.nl < 8) {
++        const gfx_font *f = G.big && (t[i] | 1) != '_' ? GF_L : GF_S;   /* (a large card's line that starts with ^ or _: small, a heading) */
++        int s = i, e = i, last = -1, in = 0;
++        while (t[e] && t[e] != '\n') {
++            if (t[e] == '[') in = 1; else if (t[e] == ']') in = 0;
++            if (t[e] == ' ' && !in) last = e;        /* (a framed name, [KEY 12], is never cut in two) */
++            if (last > s && guide_w(f, t + s, e - s + 1) > GFX_W - 28) { e = last; break; }
++            e++;
++        }
++        G.ls[G.nl] = (uint8_t)s; G.ll[G.nl] = (uint8_t)(e - s); G.nl++;
++        i = e; if (t[i] == ' ' || t[i] == '\n') i++;
++    }
++    {   /* (the frames answer the controls) each framed name matched once to its button, knob or key */
++        int k = 0; G.fb = 0; G.fk = 0;
++        for (const char *p = G.text; *p; p++) if (*p == '[') {
++            const char *e = p + 1; while (*e && *e != ']') e++;
++            int c = guide_ctl(p + 1, (int)(e - p - 1));
++            if (k < 12) G.fr[k++] = (uint8_t)c;
++            if (c >= 32) G.fk |= 1u << (c - 32); else if (c && c < 16) G.fb |= (uint16_t)(1u << (c - 1));
++        }
++        while (k < 12) G.fr[k++] = 0;
++    }
++}
++/* (the frames answer the controls) the frame at x, y of the name at `at` in the words: filled while its button or key is
++ * held, or as far as its knob's turn is done (from the left, or from the right for a turn to the left). Paper and ink
++ * are swapped pixel by pixel inside it, so the letters keep their soft edges; then the frame is drawn again */
++COLD static void guide_fill(const char *at, int x, int y, int w, int h)
++{
++    int k = 0, a = 1, b = 1;
++    for (const char *p = G.text; p < at; p++) k += *p == '[';
++    int c = k < 12 ? G.fr[k] : 0;
++    if (c >= 32) { if ((G.hk >> (c - 32)) & 1u) b = w - 1; }
++    else if (c >= 16) { int e = c - 16, n = G.kf[e] * (w - 2) / 255; if ((G.kdir >> e) & 1u) { a = w - 1 - n; b = w - 1; } else b = 1 + n; }
++    else if (c && (G.hb >> (c - 1)) & 1u) b = w - 1;
++    if (b <= a) return;
++    int tx, ty, tw, th; gfx_tile(&tx, &ty, &tw, &th);
++    int x0 = x + a - tx, x1 = x + b - tx, y0 = y + 1 - ty, y1 = y + h - 1 - ty;      /* the part of it in this tile */
++    if (x0 < 0) x0 = 0;
++    if (x1 > tw) x1 = tw;
++    if (y0 < 0) y0 = 0;
++    if (y1 > th) y1 = th;
++    /* (paper + ink - the pixel, the three colours at once: every pixel in a frame is between ink and paper in each of
++     * them, and so is the answer, so nothing carries from one colour into the next) */
++    for (int py = y0; py < y1; py++) for (int px = x0; px < x1; px++) { uint16_t *q = &tilebuf[py * tw + px]; *q = (uint16_t)(G_PAPER + G_INK - *q); }
++    gfx_rframe(x, y, w, h, 3, 1, G_INK);
++}
++/* a line's words from x: a name in [ ] is drawn in a thin frame (a button's name). Where the line ends; draw 0: measured only */
++COLD static int guide_seg(const gfx_font *f, int x, int y, const char *s, int n, int draw)
++{
++    char b[44]; int i = 0;
++    while (i < n) {
++        int key = s[i] == '[', j = key ? i + 1 : i, k = 0;
++        while (j < n && s[j] != (key ? ']' : '[') && k < 43) b[k++] = s[j++];
++        b[k] = 0;
++        int w = gfx_text_w(f, b);
++        if (key) {
++            if (draw) {
++                gfx_rframe(x, y - 4, w + 8, f->cap + 8, 3, 1, G_INK); gfx_text(f, x + 4, y, b, G_INK);
++                if (s >= G.text && s < G.text + sizeof G.text) guide_fill(s + i, x, y - 4, w + 8, f->cap + 8);   /* (the words' own names; not the [OCT-] and [OCT+] answers) */
++            }
++            x += w + 8; i = j < n ? j + 1 : j;
++        } else { if (draw) gfx_text(f, x, y, b, G_INK); x += w; i = j; }
++    }
++    return x;
++}
++COLD static void guide_line(const gfx_font *f, int x, int y, const char *s, int n, int centre)
++{
++    int u = n && *s == '_';                           /* (_: a heading underlined; ^: without the line) */
++    if (n && (*s | 1) == '_') { s++; n--; }           /* (a heading's mark, not drawn) */
++    if (n && *s == '~') { s++; n--; centre = 1; x = GFX_W / 2; }   /* (~: this line in the middle, on any card) */
++    if (centre) x -= guide_seg(f, 0, y, s, n, 0) / 2;
++    int e = guide_seg(f, x, y, s, n, 1);
++    if (u) gfx_fill(x, y + f->cap + 3, e - x, 2, G_INK);
++}
++COLD static void guide_draw(void)                   /* the card, over whatever the page drew in this tile */
++{
++    if (!G.card || V.page == UI_SPLASH) return;      /* (the start's logo first) */
++    if (G.strip) {                                   /* a band: the page above or below it stays as it is */
++        int tag = G.strip == 3, x = tag ? 6 : 10, w = GFX_W;   /* (3: a tag in the top left corner, as wide as its words) */
++        int h = (tag ? 3 : 12) + G.nl * 23, y0 = G.strip == 2 ? GFX_H - h : 0;
++        if (tag) for (int k = w = 0; k < G.nl; k++) { int e = guide_seg(GF_S, x + 6, 0, G.text + G.ls[k], G.ll[k], 0); if (e > w) w = e; }
++        gfx_fill(0, y0, w, h, G_PAPER);
++        for (int k = 0; k < G.nl; k++) guide_line(GF_S, x, y0 + (tag ? 6 : 8) + 23 * k, G.text + G.ls[k], G.ll[k], 0);
++        return;
++    }
++    gfx_fill(0, 0, GFX_W, GFX_H, G_PAPER);
++    const gfx_font *f = G.big ? GF_L : GF_S; int step = G.big ? 36 : 23;
++    int y = G.big ? (GFX_H - 30 - G.nl * step) / 2 + 6 : 18;
++    for (int k = 0; k < G.nl; k++) {
++        if (!G.ll[k]) { y += 8; continue; }           /* (an empty line: a gap of 8 px between two thoughts, not a line) */
++        int sm = G.big && (G.text[G.ls[k]] | 1) == '_';   /* (a heading, ^ or _: small) */
++        if (sm && k && (G.text[G.ls[k - 1]] | 1) != '_') y += 6;   /* (small words under large ones: a little air) */
++        guide_line(sm ? GF_S : f, G.big ? GFX_W / 2 : 12, y, G.text + G.ls[k], G.ll[k], G.big);
++        y += sm ? 28 : step;
++    }
++    if (G.left[0]) { guide_line(GF_S, 12, 192, "[OCT-]", 6, 0); gfx_text(GF_S, 12, 216, G.left, G_INK); }
++    if (G.right[0]) {
++        guide_line(GF_S, GFX_W - 20 - gfx_text_w(GF_S, "OCT+"), 192, "[OCT+]", 6, 0);
++        gfx_text(GF_S, GFX_W - 12 - gfx_text_w(GF_S, G.right), 216, G.right, G_INK);
++    }
++}
++/* the start: Teachie Beachie's own card, not SLOOP's page. OCT+ START asks the computer for a lesson (it sees G.ask
++ * in the guide's answers, and its lesson's first card takes this one's place); OCT- JUST PLAY leaves it for SLOOP */
++COLD static void guide_card_text(const char *t, const char *l, const char *r)
++{
++    uint32_t i = 0; for (; t[i] && i + 1 < sizeof G.text; i++) G.text[i] = t[i];
++    G.text[i] = 0;
++    for (i = 0; l[i] && i + 1 < sizeof G.left; i++) G.left[i] = l[i];
++    G.left[i] = 0;
++    for (i = 0; r[i] && i + 1 < sizeof G.right; i++) G.right[i] = r[i];
++    G.right[i] = 0;
++    guide_wrap(); G.gen++;
++}
++COLD static void guide_home_off(void) { uint8_t *z = (uint8_t *)&G; uint8_t gen = G.gen; for (uint32_t i = 0; i < sizeof G; i++) z[i] = 0; G.gen = (uint8_t)(gen + 1); }
++COLD static void guide_home(void)
++{
++    guide_home_off();
++    G.card = 1; G.big = tp_fonts; G.home = 1; G.cap_btn = 1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN; G.led[BTN_OCT_UP] = 5; G.led[BTN_OCT_DOWN] = 5;
++    guide_card_text(tp_fonts ? "Teachie\nBeachie\n^Ready for a lesson?\n^Or just play in SLOOP." : "Teachie Beachie\nReady for a lesson?\nOr just play in SLOOP.", "Just play", "Start");   /* (its name large, the rest a heading's size; with SLOOP's wide capitals, no pack, a plain card: those lines would not fit) */
++}
++COLD static void guide_home_ask(void)                /* START: the computer is asked (it sees G.ask) */
++{
++    G.ask = 1; G.ask_t = time_ticks(); G.led[BTN_OCT_UP] = 0; G.led[BTN_OCT_DOWN] = 2;
++    if (!hs[HS_LIGHTS]) hs[HS_LIGHTS] = 3;           /* a lesson: the buttons glow (HOME > LIGHTS was OFF: HIGH; KEYS as it is, the lesson blinks a key) */
++    G.big = 1; guide_card_text("Teachie\nBeachie\n^Starting...", "Just play", "");
++}
++#define CCOLD COLD __attribute__((minsize))
++CCOLD static int course_find(void); CCOLD static void course_start(void); CCOLD static void course_stop(void); CCOLD static void course_tick(void);
++CCOLD static void course_forget(int k); CCOLD static int course_found(void);
++CCOLD static void course_state(uint8_t *o);         /* (the course with no computer: course.inc, below) */
++COLD static void guide_home_tick(void)               /* no lesson 4 s after START: the computer did not answer */
++{
++    if (G.home && G.ask == 1 && (uint32_t)(time_ticks() - G.ask_t) > 1000000u * lsb && course_find()) { course_start(); return; }   /* no computer by now, and the lessons are on the FM-1: its own course */
++    if (G.home && G.ask == 1 && (uint32_t)(time_ticks() - G.ask_t) > 4000000u * lsb) {
++        G.ask = 2; G.big = 0; G.led[BTN_OCT_UP] = 5; G.led[BTN_OCT_DOWN] = 5;   /* (many words: a plain card) */
++        guide_card_text("Teachie Beachie\nThe computer did not answer.\nCheck the USB cable, then press [OCT+] again.", "Just play", "Start");
++    }
++}
++/* HOME > LIGHTS, the glow: every button, and the keys that KEYS names (from leds; and again under a guide's card, which
++ * puts SLOOP's own lights out: the buttons' names stay readable all through a lesson) */
++COLD static void leds_glow(void)
++{
++    if (!hs[HS_LIGHTS]) return;
++    for (int b = 0; b < 14; b++) panel_glow(b);
++    for (int k = 0; k < 27; k++) {
++        int n = (53 + k) % 12, white = n == 0 || n == 2 || n == 4 || n == 5 || n == 7 || n == 9 || n == 11;
++        if (hs[HS_KEYS] == 3 || (hs[HS_KEYS] == 2 && white) || (hs[HS_KEYS] == 1 && n == 0)) panel_glow(14 + k);
++    }
++}
++COLD static void guide_leds(void)                   /* after SLOOP's own lights: the guide's, over them */
++{
++    guide_home_tick(); course_tick();
++    uint32_t ph = (time_ticks() / (62500u * lsb)) & 7u;      /* sixteenths of a second: two short pulses, twice a second */
++    int on = ph == 0 || ph == 2;
++    if (G.only) { panel_glow_clear(); for (int i = 0; i < 41; i++) panel_level(i, 0); leds_glow(); }
++    for (int i = 0; i < 41; i++) { int m = G.led[i]; if (m) panel_level(i, m == 5 ? (on ? 4 : 0) : m); }
++}
+ /* one step of drawing: a few tiles drawn (a quarter of a millisecond at most), the first that changed sent (its
+  * DMA runs on alone). A pass starts only when the view changed. 1 while a pass is under way */
+ COLD static int ui_step(void)
+@@ -1854,21 +2101,29 @@ COLD static int ui_step(void)
+         uint8_t *z = (uint8_t *)&W; for (uint32_t i = 0; i < sizeof W; i++) z[i] = 0;   /* (the padding too) */
+         fill_view(&W);
+         if (W.page == UI_SPLASH) {                           /* the start's logo: a picture each pass */
++#ifdef TP_SPLASH_MOVES                               /* (Teachie Beachie: its start is a still picture: drawn when it changes, as any other page; SLOOP's logo drew itself in) */
+             { uint16_t c[5]; for (int t = 0; t < NTRK; t++) c[POS[t]] = TRK_COL[t]; vis_splash((now - splash_t0) / lsb / 1000u, 0, c);   /* (3.3: the logo alone; the version is in HOME) */ } V = W; gen_drawn = msg_gen; tile_i = 0;
++#else
++            static const uint8_t *logo_drawn; static uint8_t splash_drawn;   /* (.bss: zero at the start; V is not) */
++            if (splash_drawn && logo_drawn == tp_logo) return 0;
++            splash_drawn = 1; logo_drawn = tp_logo; V = W; gen_drawn = msg_gen; tile_i = 0;
++#endif
++#ifdef TP_VISUALIZER
+         } else if (W.page == UI_VIS) {                       /* the visualiser: a new picture each pass, in sbuf when free */
+             if (vis_busy()) return 0;
+             vis_pass(); V = W; gen_drawn = msg_gen; tile_i = 0;
++#endif
+         } else {
+             const uint8_t *a = (const uint8_t *)&W, *b = (const uint8_t *)&V;
+             uint32_t i = 0; while (i < sizeof W && a[i] == b[i]) i++;
+-            if (i == sizeof W && gen_drawn == msg_gen) return 0;      /* nothing new to show */
+-            V = W; gen_drawn = msg_gen; tile_i = 0;
++            if (i == sizeof W && gen_drawn == msg_gen && g_drawn == G.gen) return 0;      /* nothing new to show */
++            V = W; gen_drawn = msg_gen; g_drawn = G.gen; tile_i = 0;
+         }
+     }
+     for (int n = 0; n < 8 && tile_i < NTILES && (uint32_t)(time_ticks() - now) < 250u * lsb; n++) {
+         int i = tile_i++, tx = (i % (GFX_W / TILE_W)) * TILE_W, ty = (i / (GFX_W / TILE_W)) * TILE_H;
+         gfx_target(tilebuf, tx, ty, TILE_W, TILE_H);
+-        ui_draw(&V);
++        ui_draw(&V); guide_draw();
+         uint32_t h = gfx_finish(tilebuf, TILE_W * TILE_H);
+         if (!tile_sent[i] || h != tile_hash[i]) { tile_hash[i] = h; tile_sent[i] = 1; lcd_tile_start(tx, ty, TILE_W, TILE_H, tilebuf); break; }
+     }
+@@ -2093,7 +2348,7 @@ static struct { uint8_t on; uint32_t next; } roll[27];      /* ARP + a key: it r
+ /* the free take (REC on an empty project, then play freely): the notes as played, in microseconds from the first;
+  * REC on the "1" after the last bar closes it: 1, 2 or 4 bars at the tempo nearest the one set (kept within 3 %) */
+ #define FT_MAX 256
+-static struct { uint32_t on, off; uint8_t note, vel, trk, open; } ft_ev[FT_MAX] __attribute__((section(".lowbss")));   /* (written before read) */
++static struct { uint32_t on, off; uint8_t note, vel, trk, open; } ft_ev[FT_MAX] GB_SECT(".lowbss");   /* (written before read) */
+ static int ft_on, ft_n;
+ static uint32_t ft_t0, ft_said;
+ static uint32_t ft_us(void) { return (uint32_t)(time_ticks() - ft_t0) / lsb; }   /* since the take began (< 72 s) */
+@@ -2387,7 +2642,9 @@ COLD static int sbuf_held(void) { return ed_wr.on || ed_sm.on || ed_bk.on || ed_
+ static uint32_t ed_t_last;           /* (3.1.1) the editor's last request: a transfer left 10 s without one is dropped */
+ COLD static void sbuf_used(void) { ed_rd.ok = 0; }
+ /* sbuf needed elsewhere: a save, the editor's transfer, its read of a file (2 s since its last request) */
++#ifdef TP_VISUALIZER
+ COLD static int vis_busy(void) { return saving || sbuf_held() || (ed_rd.ok && (uint32_t)(time_ticks() - ed_t_last) < 2000000u * lsb); }
++#endif
+ static int ed_job(uint32_t sector, uint32_t off, const uint8_t *d, uint32_t n, int erase)
+ {
+     if (store_raw_begin(sector, off, d, n, erase)) return -1;
+@@ -2888,6 +3145,7 @@ COLD static void ed_request(void)
+         ed_rep[0] = (uint8_t)sub; ed_rep[1] = (uint8_t)k; ed_rep_n = 2; ed_rep_cmd = cmd;
+         if (sub == 1 || sub == 4) {                           /* BEGIN, ERASE: the slot out, its header's sector erased */
+             smp_user_drop(k); snd_kill(&S);
++            course_forget(k);                                 /* (Teachie Beachie: its lessons, if this is their slot: course.inc) */
+             ed_sm.on = sub == 1; ed_sm.k = (uint8_t)k; ed_sm.cur = 0; ed_sm.got = 0; ed_sm.crc = 0; ed_sm.phase = 0; ed_sm.buf = 0; ed_sm.half = 0;
+             for (int i = 0; i < 8192; i++) sbuf[i] = 0xFF;
+             if (ed_job(SLOT_AT[k], 0, sbuf, 0, 1)) { ed_sm.on = 0; ed_err(ED_ERR_FLASH); }
+@@ -2922,7 +3180,8 @@ COLD static void ed_request(void)
+             uint8_t *h = sbuf + 8192;
+             for (int i = 0; i < 480; i++) h[i] = r[2 + i];
+             uint32_t len = h[16] | h[17] << 8 | h[18] << 16 | (uint32_t)h[19] << 24, crc = h[20] | h[21] << 8 | h[22] << 16 | (uint32_t)h[23] << 24;
+-            if (!smp_user_head_ok(h) || len != ed_sm.got || crc != ed_sm.crc) { ed_sm.on = 0; ed_err(ED_ERR_CRC); return; }
++            int tp = h[0] == 'T' && h[1] == 'P' && h[2] == 'C' && h[3] == 'O';   /* (Teachie Beachie's lessons: course.inc) */
++            if (!(tp || smp_user_head_ok(h)) || len != ed_sm.got || crc != ed_sm.crc) { ed_sm.on = 0; ed_err(ED_ERR_CRC); return; }
+             uint32_t abs = 512u + ed_sm.got;
+             ed_sm.phase = 1;
+             if (abs % 4096u) {                                /* the last sector, part full */
+@@ -3075,6 +3334,42 @@ COLD static void ed_request(void)
+         r[0] = (uint8_t)op;
+         ed_send(cmd, 1 + 45 + 22 * NTRK + 16); return;
+     }
++    case ED_GUIDE: {                                          /* Teachie Beachie's guide (see G above) */
++        int op = n ? r[0] : 4;
++        if (op != 4 && op != 6) course_stop();                /* (a computer leads now: the FM-1's own course gives way) */
++        if (op == 6) { course_state(r + 1); r[0] = 6; ed_send(cmd, 5); return; }   /* the course on the FM-1: its phase, lesson, step, how many lessons */
++        if (op == 0) guide_home_off();
++        else if (op == 5) guide_home();                       /* the start's card again (a lesson over) */
++        else if (op == 1 && n >= 2) {
++            if (G.home) guide_home_off();
++            G.card = r[1] & 1u; G.big = (r[1] >> 1) & 1u; G.strip = (r[1] >> 2) & 3u;
++            char *dst[3] = { G.text, G.left, G.right }; const uint32_t cap[3] = { sizeof G.text, sizeof G.left, sizeof G.right };
++            uint32_t i = 2;
++            for (int k = 0; k < 3; k++) { uint32_t j = 0; while (i < n && r[i]) { if (j + 1 < cap[k]) dst[k][j++] = (char)r[i]; i++; } dst[k][j] = 0; i++; }
++            for (int e = 0; e < 7; e++) G.kf[e] = 0;
++            G.kdir = 0; guide_wrap(); G.gen++;
++        }
++        else if (op == 8 && n >= 4 && r[1] < 7) {            /* a knob's frame: how much of it is filled, and from which side */
++            G.kf[r[1]] = r[2]; G.kdir = (uint8_t)(r[3] ? G.kdir | 1u << r[1] : G.kdir & ~(1u << r[1])); G.gen++;
++        }
++        else if (op == 2) {
++            for (int i = 0; i < 41; i++) G.led[i] = 0;
++            G.only = n > 1 ? r[1] : 0;
++            for (uint32_t i = 2; i + 1 < n; i += 2) if (r[i] < 41 && r[i + 1] <= 5) G.led[r[i]] = r[i + 1];
++        }
++        else if (op == 3 && n >= 8) {
++            G.cap_keys = (uint32_t)r[1] | (uint32_t)r[2] << 8 | (uint32_t)r[3] << 16 | (uint32_t)r[4] << 24;
++            G.cap_btn = (uint32_t)r[5] | (uint32_t)r[6] << 8; G.cap_enc = r[7];
++        }
++        else if (op == 7 && n >= 2) { for (int t = 0; t < NTRK; t++) if ((r[1] >> t) & 1u) commit_trk(t); }
++        uint32_t k = 0;
++        while (G.ev_r != G.ev_w && k < 32) { r[5 + 2 * k] = G.ev[G.ev_r & 31][0]; r[6 + 2 * k] = G.ev[G.ev_r & 31][1]; G.ev_r++; k++; }
++        /* (Teachie Beachie: bits 4..7, what a key writes to: the drum picked (last_notes[3]: the drum track's, C_DRUM); on NOTES
++         * of another track the step shown, bit 3 set when it is past the 16th) */
++        r[0] = (uint8_t)op; r[1] = (uint8_t)sticky; r[2] = (uint8_t)trk; r[4] = (uint8_t)k;
++        r[3] = (uint8_t)(G.card | G.home << 1 | (G.ask == 1) << 2 | (sticky == PG_NOTES && !is_drum(trk) ? (ne_step > 15) << 3 | (ne_step & 15) << 4 : (last_notes[3] & 15) << 4));
++        ed_send(cmd, 5 + 2 * k); return;
++    }
+     default: ed_err(ED_ERR_BAD); return;
+     }
+ }
+@@ -3101,7 +3396,7 @@ COLD static void ed_job_done(int ok)
+         flash_xip_forget(SLOT_AT[ed_sm.k], SMP_USR_SIZE);
+         smp_user_scan(ed_sm.k, (const uint8_t *)(uintptr_t)(FLASH_WIN + SLOT_AT[ed_sm.k] - 0x4000u));
+         grain_forget(); ed_rep[2] = (uint8_t)smp_user_nz(ed_sm.k); ed_rep_n = 3;
+-        say_imp(smp_user_nz(ed_sm.k) ? "SAMPLE RECEIVED" : "SAMPLE: BAD SLOT");
++        say_imp(smp_user_nz(ed_sm.k) ? "SAMPLE RECEIVED" : course_found() ? "LESSONS RECEIVED" : "SAMPLE: BAD SLOT");
+     }
+     for (uint32_t i = 0; i < ed_rep_n; i++) ed_raw[i] = ed_rep[i];
+     ed_send(ed_rep_cmd, ed_rep_n);
+@@ -3234,13 +3529,8 @@ COLD static void leds(void)
+     if (hs[HS_NOTES] && !is_drum(trk)) for (int k = 0; k < 27; k++) if (key_nn[k]) led_(14 + k, 1);
+     static const uint8_t GLOW[4] = { 5, 3, 6, 12 };
+     glow_us = GLOW[hs[HS_LIGHTS] & 3]; panel_glow_us(glow_us);
+-    if (hs[HS_LIGHTS]) {
+-        for (int b = 0; b < 14; b++) panel_glow(b);
+-        for (int k = 0; k < 27; k++) {
+-            int n = (53 + k) % 12, white = n == 0 || n == 2 || n == 4 || n == 5 || n == 7 || n == 9 || n == 11;
+-            if (hs[HS_KEYS] == 3 || (hs[HS_KEYS] == 2 && white) || (hs[HS_KEYS] == 1 && n == 0)) panel_glow(14 + k);
+-        }
+-    }
++    leds_glow();
++    guide_leds();
+ }
+ static uint32_t taps[4]; static int ntaps;
+ COLD static void tap_tempo(void)
+@@ -3386,6 +3676,7 @@ COLD static void home_do(int w)
+ COLD static void keys(void)
+ {
+     uint32_t rel, pr = panel_key_edges(&rel);
++    guide_edges(1, &pr, &rel, 27, G.cap_keys, &G.took_keys);
+     pr |= ek_pr; rel |= ek_rel; ek_pr = ek_rel = 0;
+     pat_tick(rel);
+     if (pr | rel) t_input = time_ticks();
+@@ -3552,7 +3843,9 @@ static uint8_t grp_last[16];                         /* (4.0) the page each butt
+ COLD static void open_page(int b)
+ {
+     int pg = sticky;
++#ifdef TP_VISUALIZER                                 /* (Teachie Beachie: left out, for the room its course needs: app/vis.c's pictures) */
+     if (b == BTN_HOME && sticky == PG_TRACKS && !vis_on) { vis_on = 1; vis_named = 25; S.vis_ring = vis_ring; return; }
++#endif
+     if (vis_on) { vis_on = 0; S.vis_ring = 0; if (b == BTN_HOME) return; }
+     if (b == BTN_HOME) { sticky = PG_TRACKS; return; }
+     if (b == BTN_EDIT && sticky == PG_SND && sb_back >= 0) { sb_back = -1; grp_last[BTN_EDIT] = 5; return; }   /* (PRESETS' SOUNDS: it stays, the keys choose) */
+@@ -3587,10 +3880,18 @@ COLD static void open_page(int b)
+ COLD static void buttons(void)
+ {
+     uint32_t rel, pr = panel_button_edges(&rel);
++    {   uint32_t gp = guide_edges(3, &pr, &rel, 14, G.cap_btn, &G.took_btn);   /* the start's card: JUST PLAY, START */
++        if (G.home && (gp & (1u << BTN_OCT_DOWN))) guide_home_off();
++        else if (G.home && (gp & (1u << BTN_OCT_UP)) && G.ask != 1) guide_home_ask();
++    }
+     pr |= rm_pr | eb_pr; rel |= rm_rel | eb_rel; rm_pr = rm_rel = eb_pr = eb_rel = 0;   /* (REMOTE: the buttons over MIDI; the editor's) */
+     if (!m_rmch) rm_held = 0;
+     if (pr | rel) t_input = time_ticks();
+-    held_btn = panel_buttons() | rm_held | eb_held;
++    held_btn = (panel_buttons() & ~G.took_btn) | rm_held | eb_held;
++    {   /* (the frames answer the controls) a framed button or key went down or up: the card is drawn again */
++        uint16_t hb = (uint16_t)((panel_buttons() | rm_held | eb_held) & G.fb); uint32_t hk = (panel_keys() | ek_held) & G.fk;
++        if (hb != G.hb || hk != G.hk) { G.hb = hb; G.hk = hk; G.gen++; }
++    }
+     if (t_octup) {                                                   /* NOTES: OCT+ held, the sheet; let go soon, an octave */
+         int g = grid_on();                                           /* (3.3.8) the DRUMS grid: the hit's sheet; let go soon, the next page */
+         if (!notes_on() && !g) t_octup = 0;
+@@ -3968,7 +4269,9 @@ static int pg_walk(int d)                                /* (4.0) SELECT on a pa
+ COLD static void encoders(void)
+ {
+     for (int e = 0; e < 7; e++) {
+-        int d = panel_enc_take(e) + ee[e]; ee[e] = 0;
++        int d = panel_enc_take(e);
++        if (d) { for (int c = d < 0 ? -d : d; c > 0; c--) guide_ev(d < 0 ? 6 : 5, e); if (G.cap_enc & (1u << e)) d = 0; }
++        d += ee[e]; ee[e] = 0;
+         if (!d) continue;
+         /* the acceleration: a fast turn goes further (lists and names stay one a click) */
+         static uint32_t t_enc[7];
+@@ -3978,9 +4281,11 @@ COLD static void encoders(void)
+         int kn = e >= ENC_KNOB1 && e <= ENC_KNOB4 ? e - ENC_KNOB1 : -1;
+         if (kn >= 0) { hot_k = (uint8_t)kn; t_hot = tn; }            /* (4.0, as SLOOP 2.8.5: its value white a moment) */
+         uint32_t L = lay();
++#ifdef TP_VISUALIZER
+         if (vis_on && sticky == PG_TRACKS && !L && e == ENC_SELECT && hold_step < 0) {   /* the visualiser: SELECT its style */
+             vis_style = (uint8_t)(((vis_style + d) % VIS_N + VIS_N) % VIS_N); vis_named = 25; continue;
+         }
++#endif
+         if ((L & (1u << BTN_HOME)) && hold_step < 0) {          /* HOME: SELECT the sections, the knobs their settings */
+             if (e == ENC_SELECT) { layer_used = 1; home_sec = home_sec + d < 1 ? 1 : home_sec + d > HOME_NSEC - 1 ? HOME_NSEC - 1 : home_sec + d; home_last = home_sec; continue; }
+             if (home_sec && kn >= 0) { layer_used = 1; home_knob(home_sec, kn, d); continue; }
+@@ -4482,6 +4787,7 @@ COLD static void encoders(void)
+ static void tick(void) { static uint8_t odd; panel_tick(); if ((odd ^= 1u)) usb_tick(); }
+ static uint32_t t_ui;                       /* the last pass of the panel and the screen (3.3) */
+ static uint32_t t_pot, t_stat, t_autosave, ld_sum, ld_halves, ld_peak;
++#include "course.inc"
+ COLD __attribute__((noinline)) static void ui_round(void)
+ {
+     if (cal_step >= 0) { cal_tick(); leds(); msg_tick(); panel_dark(); ui_step(); return; }
+@@ -4596,11 +4902,18 @@ COLD __attribute__((noinline)) static void boot_flash(void)
+         {                                                 /* your sounds: ours, else SLOOP 2.8's user presets (once); first (3.1.2):
+                                                            * a project's tracks on one of them are known as such when it loads */
+             int n = store_sounds_load(sbuf, sizeof sbuf);
++#ifdef TP_SLOOP28_DATA                               /* (Teachie Beachie: SLOOP 2.8's sounds, favourites and theme left out, for the room) */
+             if (n != US_FILE && (n == US_LEN || n == US_FILE_FV || us_from_sloop(flash_read, sbuf + 4096, sbuf) >= 0)) {   /* (a bank without favourites or theme: SLOOP's, once) */
++#else                                                /* (no bank yet: an empty one, which us_from_sloop() made before anything else; SLOOP's editor keeps a sound in that file) */
++            if (!US_LEN_OK(n)) for (int k = 0; k < US_N; k++) us_put(sbuf, k, 0);
++            if (n != US_FILE) {
++#endif
+                 int had = n == US_FILE_FV;
+                 us_from_bytes(sbuf, had ? n : US_LEN);        /* (the places used: the favourites check them) */
++#ifdef TP_SLOOP28_DATA
+                 if (!had) sloop_favs(flash_read, sbuf + 8000, us_fav);   /* its favourites */
+                 sloop_theme(flash_read, sbuf + 8000, us_theme);         /* its colour theme */
++#endif
+                 us_fav_put(sbuf);
+                 if (!store_sounds_begin(sbuf, US_FILE)) { int r = ram_store_run(); n = r == 2 ? US_FILE : -1; }
+             }
+@@ -4623,6 +4936,7 @@ COLD __attribute__((noinline)) static void boot_flash(void)
+                 if (save_now() == 2) { static char m[40]; char *p = put_s(m, "ONE PROJECT NOW: YOUR PROJECT "); p = put_u(p, (uint32_t)old + 1); *p = 0; boot_msg = m; }
+             }
+         }
++#ifdef TP_SLOOP28_PROJECT                            /* (Teachie Beachie: left out, for the room its own course needs: fw/course.inc) */
+         if (!proj_used && !safe_start) {                  /* SLOOP 2.8's (never written by SLOOP 3): the project */
+             uint8_t *b = (uint8_t *)fxmem;                /* (the delay's memory: free until the sound starts) */
+             const uint8_t *secs[4]; int have = 0;
+@@ -4662,6 +4976,7 @@ COLD __attribute__((noinline)) static void boot_flash(void)
+             }
+             memset(fxmem, 0, sizeof fxmem);
+         }
++#endif
+         BOOT_STEP(11);
+         if (!safe_start && proj_used) load_project(0);
+         if (safe_start && proj_used) safe_hold = 1;       /* (the empty project never over yours: saved only when asked twice, HOME) */
+@@ -4673,6 +4988,7 @@ COLD __attribute__((noinline)) static void boot_flash(void)
+         }
+         slice_scan_all();                                 /* (SLICE's tables: BREAK, the user slots; before the sound) */
+         BOOT_STEP(13);
++#ifdef TP_SLOOP28_DATA                               /* (Teachie Beachie: SLOOP 2.8's SYN kits, MIDI and FM6 bank left out, for the room) */
+         {                                                 /* SYN1..SYN4: SLOOP's (else as SLOOP starts them); its MIDI */
+             int n = sloop_obj(flash_read, 0, sbuf, 3840u);
+             if (n > 0 && sloop_synkits(sbuf, n, gb_dsyn, gb_dsyn_crush)) syn_src = 1;
+@@ -4690,6 +5006,7 @@ COLD __attribute__((noinline)) static void boot_flash(void)
+                 fm6_src = 1;
+             }
+         }
++#endif
+         {                                                 /* yours, once saved from the editor (app/xbank.h): over SLOOP 2.8's */
+             uint32_t u;
+             if (!flash_read(XB_SYN_AT, sbuf, XB_SYN_LEN) && !xb_check(sbuf, XB_SYN_LEN, 0, 0)) {
+@@ -4784,6 +5101,12 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
+     splash_bad = (uint8_t)(!two || crash_msg[0]); splash_say = !two ? "CORE 2: SILENT" : crash_msg[0] ? crash_msg : safe_start ? "SAFE START: AN EMPTY PROJECT" : boot_msg;   /* (3.3: no popup with the name and version) */
+     if ((panel_raw_buttons() & 3u) == 3u) { cal_start(); if (splash_bad) say_bad(splash_say); }   /* OCT- and OCT+ held: the calibration, as on SLOOP */
+     else { splash_on = 1; splash_t0 = time_ticks(); }
++    course_find();                                    /* (the lessons' fonts, if the pack is there) */
++#ifdef HOST
++    extern char *getenv(const char *);
++    if (getenv("TP_HOME"))
++#endif
++    guide_home();
+     BOOT_STEP(17);
+     ui_flush();                                           /* the first screen, whole, before the sound */
+     BOOT_STEP(18);
+@@ -4856,6 +5179,9 @@ int app_main(uint32_t arg)
+             if (r == 3) { if (ed_wr.on && ed_wr.kind == 0) ed_proj_pump(); else proj_feed(); }   /* (the flash idle, the window on: its next part) */
+             else if (r == 2 || r < 0) { flash_wait_idle(); saving = 0; save_said = r == 2 ? 1 : r == -2 ? -2 : -1; }
+         }
++        /* (Teachie Beachie: the lesson remembered) one byte into blank flash, no erase: started here, in RAM, when no save
++         * and no job of the editor's has the flash; the window is then off until the write is done, as for any other */
++        if (tp_rec_at && !saving && flash_xip_on() && !sbuf_held()) { uint32_t a = tp_rec_at; tp_rec_at = 0; if (!flash_program_start(a, &tp_rec_b, 1)) tp_rec_done = a; }
+         if (!flash_xip_on()) {                              /* the flash at work: the window is off, only RAM code */
+             crumb_at(W_FLASH);
+             panel_step();
+@@ -4863,6 +5189,7 @@ int app_main(uint32_t arg)
+             else led_dwell();
+             continue;
+         }
++        if (tp_rec_done) { flash_xip_forget(tp_rec_done, 1); tp_rec_done = 0; }   /* (Teachie Beachie: the record written; the window reads that byte again) */
+         if (overload_say) { overload_say = 0; say_bad("CPU OVERLOAD: VOICES CUT"); }   /* (the window on: 3.4.1) */
+         slice_scan_poll();                                  /* (SLICE: a user slot just written, scanned a part at a time) */
+         if (save_said) {
+diff --git a/fw/unpack.c b/fw/unpack.c
+index 3ad258e..16bbf2b 100644
+--- a/fw/unpack.c
++++ b/fw/unpack.c
+@@ -15,7 +15,12 @@
+ #define RAM_AT 0x01C30000u          /* (tests/unpack_test.c gives its own) */
+ #endif
+ 
+-__attribute__((section(".stubc"), used)) int xip_unpack(const uint8_t *s, const uint8_t *end)
++#ifdef __MACH__                     /* (tests/unpack_test.c on a Mac: Mach-O names its sections segment,section) */
++#define STUBC __attribute__((used))
++#else
++#define STUBC __attribute__((section(".stubc"), used))
++#endif
++STUBC int xip_unpack(const uint8_t *s, const uint8_t *end)
+ {
+     uint32_t len = (uint32_t)s[0] | (uint32_t)s[1] << 8 | (uint32_t)s[2] << 16 | (uint32_t)s[3] << 24;
+     uint32_t want = (uint32_t)s[4] | (uint32_t)s[5] << 8 | (uint32_t)s[6] << 16 | (uint32_t)s[7] << 24;
+diff --git a/hal/fm1/board.c b/hal/fm1/board.c
+index 3b95709..1ed145f 100644
+--- a/hal/fm1/board.c
++++ b/hal/fm1/board.c
+@@ -82,6 +82,25 @@ int lcd_tile_busy(void)
+     tile_on = 0;
+     return 0;
+ }
++/* (Teachie Beachie, until SLOOP has its own: sloop-fm1 issue 269) The panel's voltages, VCOM and gamma, as M-VAVE's own
++ * firmware (V15, V16) sets them at the start on every FM-1. Left at the controller's reset values, the newer panels
++ * show faded colours: greys turn white, and soft, normal and hard look alike. Each entry: the register, how many
++ * values, the values. -DTP_LCD_RESET builds without it. */
++#ifndef TP_LCD_RESET
++static const uint8_t LCD_SETUP[] = {
++    0xB2, 5, 0x0C, 0x0C, 0x0C, 0x00, 0x33,                                                           /* PORCTRL */
++    0xB7, 1, 0x56,                                                                                   /* GCTRL */
++    0xBB, 1, 0x18,                                                                                   /* VCOMS */
++    0xC0, 1, 0x2C,                                                                                   /* LCMCTRL */
++    0xC2, 1, 0x01,                                                                                   /* VDVVRHEN */
++    0xC3, 1, 0x1F,                                                                                   /* VRHS */
++    0xC4, 1, 0x20,                                                                                   /* VDVS */
++    0xC6, 1, 0x0F,                                                                                   /* FRCTRL2 */
++    0xD0, 2, 0xA6, 0xA1,                                                                             /* PWCTRL1 */
++    0xE0, 14, 0xD0, 0x0D, 0x14, 0x0B, 0x0B, 0x07, 0x3A, 0x44, 0x50, 0x08, 0x13, 0x13, 0x2D, 0x32,   /* PVGAMCTRL */
++    0xE1, 14, 0xD0, 0x0D, 0x14, 0x0B, 0x0B, 0x07, 0x3A, 0x44, 0x50, 0x08, 0x13, 0x13, 0x2D, 0x32,   /* NVGAMCTRL */
++};
++#endif
+ void lcd_init(void)
+ {
+     pin_out(LCD_CS, 1); pin_out(LCD_DC, 0); pin_out(LCD_CLK, 0); pin_out(LCD_MOSI, 0);
+@@ -93,6 +112,9 @@ void lcd_init(void)
+     uint8_t v = 0x55; lcd_cmd(0x3A); lcd_data(&v, 1);
+     v = 0x00; lcd_cmd(0x36); lcd_data(&v, 1);
+     lcd_cmd(0x21); lcd_cmd(0x13);
++#ifndef TP_LCD_RESET
++    for (const uint8_t *p = LCD_SETUP; p < LCD_SETUP + sizeof LCD_SETUP; p += 2 + p[1]) { lcd_cmd(p[0]); lcd_data(p + 2, p[1]); }
++#endif
+     lcd_fill(0, 0, 240, 240, 0x0000);
+     lcd_cmd(0x29);
+     pin_set(LCD_BL, 0);
+diff --git a/host/hal.c b/host/hal.c
+index 7aa6bc4..d5517fb 100644
+--- a/host/hal.c
++++ b/host/hal.c
+@@ -170,7 +170,11 @@ int flash_busy(void)
+ void flash_wait_idle(void) { while (flash_busy()) { } }
+ /* (3.3.8) the window off, the code that started the work must be RAM's: the twin runs the store's window functions
+  * (XT) natively, so a call from one is caught here (3.3.8's store_proj_prep: the FM-1 froze at the logo) */
++#ifdef __MACH__
++static char *const __start_tw_xt = 0, *const __stop_tw_xt = 0;   /* (Teachie Beachie: a Mac's twin has no tw_xt, Mach-O: these checks are off there) */
++#else
+ extern char __start_tw_xt[] __attribute__((weak)), __stop_tw_xt[] __attribute__((weak));
++#endif
+ static void from_ram(const void *ret, const char *what)
+ {
+     if (__start_tw_xt && (const char *)ret >= __start_tw_xt && (const char *)ret < __stop_tw_xt) {
+diff --git a/host/twin.c b/host/twin.c
+index 483e9ce..c6a6688 100644
+--- a/host/twin.c
++++ b/host/twin.c
+@@ -12,6 +12,7 @@
+ #include <pthread.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <unistd.h>                  /* (_exit: on Linux another header brings it, on a Mac not) */
+ #include <string.h>
+ #include <stdarg.h>
+ #include <math.h>
+@@ -278,6 +279,7 @@ static void sc_boot(void)                     /* a blank FM-1: it starts, it pla
+     EXPECT(tw_audio_on, "no sound started");
+     shot("boot");                                         /* (the start's logo, 3.1.6; 3.3: no popup with the version after it) */
+     EXPECT(splash_on, "the start: no logo");
++    wait_ms(1700); if (splash_on) shot("boot-name");      /* (Teachie Beachie: the name written in, before the logo goes) */
+     for (int i = 0; i < 400 && splash_on; i++) wait_ms(10);
+     wait_ms(100);
+     EXPECT(!splash_on && !msg_live && !said_since(0, "SLOOP " VERSION), "a popup at the start (3.3: none, unless something is wrong)");
+@@ -1098,6 +1100,13 @@ static void sc_vis(void)
+      * the visualiser's cost; a sum over 20 failed now and then on a busy PC) */
+     double c0 = cost20();
+     tap(B_HOME); wait_ms(300);
++#ifndef TP_VISUALIZER                                  /* (Teachie Beachie: the visualiser left out, for the room: HOME on TRACKS opens
++                                                        * nothing; SAVE on the SONG pages, below, still checked) */
++    (void)c0;
++    EXPECT(!vis_on && V.page == UI_TRACKS && sticky == PG_TRACKS, "HOME on TRACKS: not the tracks (the visualiser is left out)");
++    shot("home-on-tracks");
++    tap(B_PLAY); wait_ms(300);
++#else
+     EXPECT(vis_on && V.page == UI_VIS, "HOME on TRACKS: no visualiser");
+     for (int st = 0; st < VIS_N; st++) {
+         if (st) turn(ENC_SELECT, 1);
+@@ -1135,6 +1144,7 @@ static void sc_vis(void)
+     EXPECT(VIS_N == 6 && !strcmp(vis_name[vis_from12[0]], "OSCILLOSCOPE") && !strcmp(vis_name[vis_from12[1]], "SPECTRUM") && !strcmp(vis_name[vis_from12[4]], "VU METERS") &&
+            !strcmp(vis_name[vis_from12[7]], "LCD") && !strcmp(vis_name[vis_from12[10]], "WIRES") && !strcmp(vis_name[vis_from12[11]], "SLOOP") && vis_from12[2] == 0 && vis_from12[9] == 0,
+            "the twelve styles' places among the six");
++#endif
+     /* SAVE on the SONG pages (3.1.6): tapped, the song saved and the page kept, as SLOOP 2.8.5's SONG screen */
+     /* (4.0, as SLOOP 2.8.5) SAVE tapped on TRACKS: the SONG screen; SAVE on it: saved, the screen kept */
+     tap(B_SAVE); wait_ms(700); EXPECT(sticky == PG_SONG2, "SAVE tapped: not the SONG screen (%d)", sticky);
+@@ -1171,6 +1181,11 @@ static void sc_serve(void)
+             line[ln] = 0; ln = 0;
+             if (line[0] == 'Q') return;
+             if (line[0] == 'S') { shot(line + 2); printf("SHOT %s\n", line + 2); fflush(stdout); continue; }
++            /* (Teachie Beachie) a learner's hands: K key 0|1, B button 0|1, E knob clicks; L: the lights, 41 levels (0 off .. 4 full) */
++            if (line[0] == 'K' || line[0] == 'B') { int a = 0, d = 0; sscanf(line + 1, "%d %d", &a, &d); uint32_t *w = line[0] == 'K' ? &tw_keys : &tw_btn; if (a >= 0 && a < 27) { if (d) *w |= 1u << a; else *w &= ~(1u << a); } continue; }
++            if (line[0] == 'W') { if (line[1]) { wav_on(line + 2); printf("WAV %s\n", line + 2); } else { tw_wav_close(); printf("WAV\n"); } fflush(stdout); continue; }   /* the sound kept as a file, from here; W alone: to here */
++            if (line[0] == 'E') { int a = 0, d = 0; sscanf(line + 1, "%d %d", &a, &d); if (a >= 0 && a < 7) tw_enc[a] += d; continue; }
++            if (line[0] == 'L') { printf("L"); for (int i = 0; i < 41; i++) printf(" %d", tw_led[i] ? 4 : tw_lvl[i] ? tw_lvl[i] : tw_glow[i] ? 1 : 0); printf("\n"); fflush(stdout); continue; }
+             if (line[0] == 'M') { uint8_t m[2048]; uint32_t n = 0; for (char *p = line + 1; *p && n < sizeof m; ) { while (*p == ' ') p++; if (!*p) break; m[n++] = (uint8_t)strtoul(p, &p, 16); } serve_in(m, n); }
+         }
+         if (r == 0) return;                                   /* (stdin closed) */
+@@ -2830,7 +2845,11 @@ static void *tw_script(void *arg)
+ }
+ /* the RAM the FM-1 never clears (fw/ram.ld .lowbss, .bootbss: m-bootloader's and the loader's left-overs): garbage
+  * at the start, as there; what reads it before writing it shows (TWIN_RAM=zero: cleared, as before) */
++#ifdef __MACH__                              /* (a Mac: the linker's names for a section's ends, Mach-O's way) */
++extern uint8_t __start_twlow[] __asm("section$start$__DATA$twlow"), __stop_twlow[] __asm("section$end$__DATA$twlow");
++#else
+ extern uint8_t __start_twlow[], __stop_twlow[];
++#endif
+ __attribute__((no_sanitize_address)) static void garble(void *p, size_t n)
+ {
+     volatile uint8_t *b = p; for (size_t i = 0; i < n; i++) b[i] = (uint8_t)(tw_rnd() >> 3);
+diff --git a/host/twin.sh b/host/twin.sh
+index f09bde7..eace248 100644
+--- a/host/twin.sh
++++ b/host/twin.sh
+@@ -7,6 +7,7 @@ export ASAN_OPTIONS=detect_leaks=0:handle_segv=0:allow_user_segv_handler=1:handl
+ export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
+ MS=${1:-120}; SEEDS=${2:-"1 2 3"}; CUTS=${CUTS:-"11 12 13 14 15 16 17 18"}
+ fail=0
++command -v timeout > /dev/null 2>&1 || timeout() { perl -e 'alarm shift; exec @ARGV or die "no $ARGV[0]\n"' "$@"; }   # (a Mac has no timeout: perl's alarm)
+ same() {  # the state a scenario saved, found again by the next start
+   if diff -q $O/$1/end-state.txt $O/$2/boot-state.txt > /dev/null 2>&1; then printf '%-22s ok  the state saved came back\n' "$1 = $2"
+   else printf '%-22s FAIL\n' "$1 = $2"; diff $O/$1/end-state.txt $O/$2/boot-state.txt | head -6; fail=1; fi

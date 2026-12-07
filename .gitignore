@@ -1,0 +1,13 @@
+# Facts of one computer and one FM-1: never committed
+LOCAL.md
+
+# Builds and tools brought in by a fitting
+build/
+toolchain/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Backups of an FM-1 (they can hold a person's own music)
+backups/

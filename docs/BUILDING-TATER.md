@@ -1,0 +1,80 @@
+# Building TATER itself
+
+For the assistant who builds the kit. On 2026-12-07 this repository was set up and nothing in it was built: the
+guides are drafts written from how Teachie Beachie works on SLOOP 3, and `player/` and `tools/` do not exist. This
+is the work list.
+
+**Build it while fitting the first firmware, not before.** The first fitting is SLOOP 2.8.5
+(`docs/first-test/SLOOP-2.8.5.md`). Take each part out of Teachie Beachie when the fitting needs it, shape it so that
+nothing of SLOOP is left in it, and correct the guide that describes it in the same change. A kit designed ahead of a
+second firmware would be designed around guesses.
+
+## Two repositories, side by side
+
+- **This one, the kit:** `player/`, `tools/`, `docs/`, `reference/`. What is true for every firmware.
+- **The fitted copy,** made from this one: adds `firmware/`, `port/`, `lessons/`. What is true for SLOOP 2.8.5.
+
+Keep the kit as a git remote of the copy. Change `player/`, `tools/` and `docs/` here and pull them into the copy;
+never change them only in the copy. If a file needs a line that is true of one firmware only, the line belongs in
+`port/`.
+
+## The work
+
+**A. Split the player.** `reference/teachie-beachie-sloop3/fw/course.inc` (648 lines) and the guide in SLOOP's
+`fw/main.c` (about 290 lines; see `changes-to-sloop-3.4.2.patch`) become:
+
+- `player/`: the player and the guide with no name of SLOOP's in them, calling the hooks;
+- a header that declares the hooks, which replaces the draft in `docs/HOOKS.md`;
+- for SLOOP 2.8.5, the fit's own file that fills the hooks in.
+
+Measured in Teachie Beachie's last build: about 7.6 KB of code and 557 bytes of variables, 8.5 to 9 KB in all. The
+parts bound to SLOOP, in bytes: `c_setup` 860, `c_true` 1,012, `c_num` 836, `c_clip_load` 364, `c_add` 182, `c_goto`
+94, `c_preset` 68, `c_miss` 68. Those are level 3 and become the fit's. The split must not make the whole bigger:
+measure before and after.
+
+**B. The pack and its numbers.** `tools/mkcourse.py` packs the lessons, their song, the two sizes of the lessons'
+font and the start card, and writes `app/tp_course.h`. The numbers that are the same on every firmware (the kinds of
+step `CK_`, the fields `CT_`, the answers `CE_`, the moves `CD_`, the waits `CW_`, the comparisons `CM_`) stay
+TATER's. The ones that are a firmware's (setups `CS_`, checks `CC_`, numbers `CN_`, settings `CP_`) come from the
+fit's words file. The pack's mark names the fit, so an FM-1 never plays another fit's lessons. Teachie Beachie's
+marks are `TPCO` on the slot and `TPC4` on the pack.
+
+**C. The rule for knobs** (`docs/HOOKS.md`). The one behaviour Teachie Beachie left unfinished: every knob's frame
+fills by what its dial reads, and a knob step is done when the dial reads right. Build it as the only way, with
+counted clicks as the fallback. `c_fills` in `course.inc` has the three cases there are today; `framecheck.py` and
+`rollcheck.py` test them.
+
+**D. The other thing left to do:** a step with no `Do` gets no offer from the lesson to be done for the learner. It
+should at least offer to move on.
+
+**E. The lesson tools.** `tutorial/tp/lesson.py` (906 lines: reads a lesson, leads it from the computer),
+`tutorial/check.py`, `tutorial/device.py`, `tutorial/tp/teach.py`, `tutorial/tp/fm1.py` (the connector, which speaks
+SLOOP 3's editor messages). Make the connector two layers: what a lesson tool asks for (press, turn, read the screen,
+read the lights, send a pack, show a card), and under it one backend for each way of reaching an FM-1. The backend
+to write first is an FM-1 emulator that runs firmware packages (`joakimeriksson/fm1-emu`, MIT: press a button, turn
+a knob, send MIDI, read the screen and the lights), because it serves every firmware. SLOOP 3's own PC twin was the
+backend Teachie Beachie used.
+
+**F. The checker's measuring.** Line widths are measured with the lessons' font
+(`assets/fonts/lessons-font.bin`, made by `tools/mklessonfont.py` from Google Sans SemiBold, SIL OFL 1.1: keep its
+license with it). The sizes: a card 8 lines, 7 with answers; a strip 3; a big card 4.
+
+**G. The install page piece.** `web/teachie_lessons.js` sends the lessons from the page; `tools/teachie_page.py`
+rewrites the firmware's own finished page instead of editing its template. Keep that way: the firmware's page stays
+its own.
+
+**H. The guides.** Each file in `docs/` says at its top if it is a draft. When the part it describes is built,
+rewrite it against the code and take the word "draft" out. `docs/LESSONS.md` must end up complete in itself, with no
+need to open `reference/`.
+
+**I. The proof.** When SLOOP 2.8.5 plays Teachie Beachie's lessons: give this repository, and nothing else, to a
+fresh assistant with a second firmware, and watch where it gets stuck. Every place it gets stuck is a hole in a
+guide. Not before the first test is done.
+
+## Rules for this work
+
+- The person who owns TATER decides what it is. Ask before changing a decision in `docs/DESIGN.md`.
+- `reference/` is a record. Do not edit it; copy out of it.
+- Keep the license notices and the credit to Teachie Beachie, SLOOP and Felucca in every file that came from them.
+- Measure room and load whenever the player changes, and write the numbers down.
+- Everything in `AGENTS.md`, "Always".

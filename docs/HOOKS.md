@@ -1,0 +1,112 @@
+# The hooks
+
+What the lesson player needs from a firmware. Fitting a firmware means filling in this list, in a file of the fit's
+own, with as few lines in the firmware's own files as possible.
+
+**This is a draft,** written on 2026-12-07 from how Teachie Beachie does it on SLOOP 3, before the player was taken
+out of SLOOP. The names are suggestions. When the player is split (`docs/BUILDING-TATER.md`), this file is rewritten
+against the real code, and the header file the player ships with becomes the list that counts.
+
+In Teachie Beachie the same things are done by a marked part of SLOOP's `fw/main.c` (the "guide") and by
+`fw/course.inc`, which reads SLOOP's variables directly: about 45 of them to decide whether a step is done, about 35
+to set a lesson up, 9 for input. The patch in `reference/` shows every place.
+
+## Level 1: where the firmware touches the FM-1
+
+| Hook | What it does | Where it goes in a firmware |
+|---|---|---|
+| **Draw** | The player draws a card, a strip or a reply over the page the firmware just drew | After the firmware has drawn its page into its buffer, before the buffer goes to the display |
+| **Redraw, please** | The player asks for the screen to be drawn again (a new step, a frame that filled) | The firmware's own "this page changed" flag |
+| **Text** | Draw a line of words in the lessons' font at a place, in a color; say how wide a line would be | The firmware's own drawing code, with the lessons' font read from the pack |
+| **A press** | The firmware tells the player of each button down and up, each key down and up, each knob click and its direction, **before acting on it.** The player answers "mine" or "yours": a button a lesson takes for itself (an answer on `[OCT+]`, a silent key) is not acted on | Where the firmware first learns of each |
+| **Held** | The player asks whether a button or key is down now (for a framed name that fills while held) | The firmware's own table of what is held |
+| **Do it** | The player presses a button, turns a knob or plays a key as if the learner had ("show me", and the setup's moves) | The same place the firmware's own reading feeds |
+| **Lights** | The player sets a light under a button or key: off, dim, on, blinking. When the lesson lets go, the firmware's own lights come back | Where the firmware sets its lights, with the player's on top |
+| **A tick** | Called once each round of the main loop, with the time. Everything the player does happens here | The main loop |
+| **The pack** | Where the lesson pack is in the flash and how long it is, readable in place. Nothing when there is none | The firmware's sample or file storage; the pack starts with its own mark |
+| **Remember** | Write one byte into a blank part of the pack's place (which lesson the learner is on), and read it back | The firmware's flash writing, when the flash is free |
+| **Forget** | The firmware tells the player when the pack's place was erased or written again | Where a sample slot is cleared or filled |
+| **A message** | One kind of message in the firmware's own USB protocol by which a computer leads a lesson: show this card, set these lights, fill this frame; and by which the FM-1 asks the computer for a lesson | Where the firmware takes a message from its editor apart |
+| **A note** | Play a note on the track that is selected, and stop it (for "play" and "echo") | The firmware's own note on and off |
+| **The start** | The first card after power-up: "Ready for a lesson?", with `[OCT-]` to just play and `[OCT+]` to start | In place of, or after, the firmware's start screen |
+
+With these alone a lesson can do everything of level 1 (`docs/DESIGN.md`). A step is done when its move was seen.
+
+## Level 2: the page and the dials
+
+| Hook | What it does |
+|---|---|
+| **Which page** | A number for the page that is showing, the layer held included (`[FX]` held is its own page). `port/WORDS.md` gives each number the name the screen shows |
+| **A dial** | For a knob, what its dial reads **on the page that is showing now**: a number, or "nothing" when the knob does nothing here or the firmware cannot say |
+
+## The rule for knobs
+
+**A knob step is checked, and its frame filled, by what the knob's dial reads.** Not by counting clicks.
+
+A lesson says where a knob should end up, in the words the screen uses:
+
+```
+9. **Strip top:** [KNOB3] until QNT says SNAP.
+   - **Do:** turn KNOB 3
+   - **Until:** KNOB 3 says SNAP
+```
+
+and the player does the rest, the same way for every knob on every page:
+
+- **The step is done when the dial reads right,** however the learner got there: fast or slow, from the left or the
+  right, in one go or after overshooting.
+- **The frame around the knob's name fills as the dial nears the value.** It is empty at what the dial read when the
+  step began and full only when it reads right. Turning away takes the fill back.
+- **The fill comes from the side the turn comes from:** from the left when the dial has to go up, from the right when
+  it has to go down. If the learner overshoots, the fill now comes from the other side.
+- **A dial that reads names** (SNAP, TRIAD, a kit's name) reads as the name's place in its list. The packer turns the
+  name in the lesson into that number, from `port/WORDS.md`.
+- **Comparisons** work as for any number: `says 7`, `above 50`, `below 20`, `is not OFF`, `changed`.
+- **The knobs are all seven:** `KNOB 1` to `KNOB 4`, `SELECT`, `ALGORITHM`, `PRESETS`. `[MASTER]` cannot be seen and
+  stays a plain frame.
+
+**Why this rule.** Teachie Beachie began by counting clicks, and found on a real FM-1 that clicks are not the way to
+a value: turned quickly a knob moves more than one step a click, a learner who overshoots and comes back empties the
+frame while getting nearer, and one who starts from somewhere else needs other clicks, perhaps the other way. The
+robot learner always turns exactly the clicks written, so no check showed it. Teachie Beachie then let the frame
+follow a value for the values its lessons could already read (the tempo, the swing, a filter, a level, a sound's
+value) and, on 2026-11-29, the piano roll's STEP dial. It was never finished for the rest: the drum grid's STEP dial,
+the key, the scale, the chords, the arpeggiator, the song's line. This rule finishes it by asking the firmware one
+question for all of them.
+
+**Where the seam is.** A firmware that draws four dials on a page already knows, in one place, what each of them
+reads. Hook there, once, not at each setting. In a firmware whose pages are tables of settings this is a few lines.
+
+**When a firmware cannot say** what a dial reads, the hook answers "nothing" for it. Then, and only then, the player
+counts the clicks the `Do` gives (`turn KNOB 2 right 3`), fills the frame a part for each click, and the checker
+warns that the step counts clicks. A turn of one click on a step that ends at that click fills nothing: it is over
+at once.
+
+**Still open:** a dial that goes round (a list that wraps); a setting with no dial on the screen; what a frame shows
+while a second knob in the same step is still to be turned.
+
+## Level 3: the firmware's own state
+
+Added one word at a time, as a lesson needs it. Each is one case in two functions of the fit:
+
+| Hook | What it does | Teachie Beachie's words on SLOOP 3, as examples |
+|---|---|---|
+| **Is it true?** | A yes or no about the firmware | `playing`, `stopped`, `recording`, `track is drums`, `drums has KICK on boxes 1 5 9 13`, `lead muted` |
+| **A number** | A number to compare | `tempo above 135`, `lead delay above 50`, `drums has 8 notes or more`, `2 patterns or more` |
+| **Set it up** | Make the FM-1 ready for a lesson, with nothing to see | `song HOUSE ONE section C`, `drums empty`, `mute lead chords`, `track drums`, `page TRACKS`, `tempo 100`, `play`, `stop` |
+
+`reference/teachie-beachie-sloop3/app/tp_course.h` lists Teachie Beachie's (the `CC_`, `CN_` and `CS_` numbers), and
+`tutorial/lessons/README.md` beside it says what each means. A fit's own list is `port/WORDS.md`.
+
+Where a level 2 dial can answer, use the dial and add no word: `Until: KNOB 2 says 50` needs nothing new, where
+`lead delay above 50` needed a case of its own.
+
+## Rules for a fit
+
+- **The player's own files are not changed by a fit.** What differs for a firmware goes into the fit's file.
+- **In the firmware's own files: a call, not code.** One marked line at each seam.
+- **Everything the player does happens in the tick,** outside the sound's own timing. Measure the load with the
+  lesson that draws most, on a real FM-1: a simulated one may report no load at all.
+- **Code that runs once a round can be small and slow.** Teachie Beachie's player sits in the slow part of the flash
+  and is built for size.
+- **Every hook's cost is measured** when it goes in, and written into `port/ROOM.md`.
