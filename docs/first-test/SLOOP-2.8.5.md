@@ -1,6 +1,7 @@
 # The first test: Teachie Beachie's lessons on SLOOP 2.8.5
 
-For the assistant doing it. Read `AGENTS.md`, `LOCAL.md`, `docs/DESIGN.md` and `docs/BUILDING-TATER.md` first. This
+For the assistant doing it. Read `AGENTS.md`, `LOCAL.md`, `docs/DESIGN.md` and `docs/BUILDING-TATER.md` first, and
+start with `QUESTIONS-BEFORE-STARTING.md` beside this file. This
 file is what was already found out, so that it is not found out twice. Everything here was read from files on
 2026-12-02 to 2026-12-07. **Nothing was built or run:** check each fact before leaning on it.
 
@@ -95,6 +96,8 @@ need the owner's ear again.
 
 ## The order
 
+0. **Before anything else:** read everything, write what the files do not answer into
+   `QUESTIONS-BEFORE-STARTING.md` beside this file, and wait for the answers. That file says how.
 1. Ask the owner the questions of `docs/QUESTIONS.md` that this file does not answer: what the copy is called (9),
    whether you may set up the build tools (5), where the lessons live (7), what to leave out (6).
 2. `docs/FITTING.md`, stages 1 to 3, on SLOOP 2.8.5 unchanged.

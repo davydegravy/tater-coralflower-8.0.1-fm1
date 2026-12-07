@@ -20,7 +20,9 @@ echo, lessons loaded with no reflash.
 **Set up on 2026-12-07. Not built yet.** This repository holds the design, the guides an AI works from, and Teachie
 Beachie's own player and tools as the worked example (`reference/`). The player has not yet been taken out of SLOOP 3
 into a form any firmware can use: [docs/BUILDING-TATER.md](docs/BUILDING-TATER.md) is that work list. The first
-firmware it is fitted to is SLOOP 2.8.5 ([docs/first-test/SLOOP-2.8.5.md](docs/first-test/SLOOP-2.8.5.md)).
+firmware it is fitted to is SLOOP 2.8.5 ([docs/first-test/SLOOP-2.8.5.md](docs/first-test/SLOOP-2.8.5.md)). The assistant
+doing that first writes its questions into
+[docs/first-test/QUESTIONS-BEFORE-STARTING.md](docs/first-test/QUESTIONS-BEFORE-STARTING.md).
 
 ## How to use it
 
