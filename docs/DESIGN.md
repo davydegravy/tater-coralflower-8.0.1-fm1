@@ -84,7 +84,8 @@ Made by TATER's owner on 2026-12-07 unless another date is given.
 9. **The first test is Teachie Beachie's lessons on SLOOP 2.8.5,** with the player kept apart from the hooks into
    SLOOP and the fitting written down as it goes. A second firmware, and proof that the guides alone are enough for a
    fresh assistant, come after.
-10. **GPL-3.0,** as the firmwares are. Private until the first test works.
+10. **GPL-3.0,** as the firmwares are. Public since 2026-12-07 ("we can just make it public, I don't care"), before
+    anything in it was built: `README.md` says where it stands.
 11. **The default font is Google Sans.** "I also want to have the default font be google sans." See "The font", below.
 
 ## The font
