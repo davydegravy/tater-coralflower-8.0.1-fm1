@@ -44,8 +44,10 @@ fills by what its dial reads, and a knob step is done when the dial reads right.
 counted clicks as the fallback. `c_fills` in `course.inc` has the three cases there are today; `framecheck.py` and
 `rollcheck.py` test them.
 
-**D. The other thing left to do:** a step with no `Do` gets no offer from the lesson to be done for the learner. It
-should at least offer to move on.
+**D. The same help from both players.** When a step has hints and no `Do`, the FM-1 leading itself already offers,
+after the last hint, to move the learner on (`fw/course.inc`; lesson 18's "find CRUSH" is the case). The computer's
+player (`tutorial/tp/lesson.py`) still needs a `Do` to offer anything. Make the computer's match the FM-1's when the
+lesson tools are rebuilt (item E). (An earlier draft of this item said the FM-1 lacked it: that was from an old note.)
 
 **E. The lesson tools.** `tutorial/tp/lesson.py` (906 lines: reads a lesson, leads it from the computer),
 `tutorial/check.py`, `tutorial/device.py`, `tutorial/tp/teach.py`, `tutorial/tp/fm1.py` (the connector, which speaks
@@ -55,7 +57,9 @@ to write first is an FM-1 emulator that runs firmware packages (`joakimeriksson/
 a knob, send MIDI, read the screen and the lights), because it serves every firmware. SLOOP 3's own PC twin was the
 backend Teachie Beachie used.
 
-**F. The checker's measuring.** Line widths are measured with the lessons' font
+**F. The font, and the checker's measuring.** Google Sans is the default font of every fit (`docs/DESIGN.md`, "The
+font"): ship the rendered file and its license in the kit, have the packer put it into every pack without being
+asked, and keep the tool that renders it. Line widths are measured with the lessons' font
 (`assets/fonts/lessons-font.bin`, made by `tools/mklessonfont.py` from Google Sans SemiBold, SIL OFL 1.1: keep its
 license with it). The sizes: a card 8 lines, 7 with answers; a strip 3; a big card 4.
 

@@ -34,7 +34,8 @@ Three to five things, in their words ("make a beat", "save a song", "design a so
 **4. Do you have an FM-1 to try this on, and what does it run today?**
 *Why:* nothing counts as working until it ran on a real FM-1. *Then ask:* is there a backup of it? If not, the first
 job on the FM-1 is the backup (`docs/FITTING.md`, "On the real FM-1"). *Write the facts into `LOCAL.md`,* not into
-the repository.
+the repository. *Then ask when* they want the first trial on it: as soon as a card shows, or after more works on the
+simulated FM-1. Fewer installs is a fair wish: group what is tried into each one.
 
 **5. May I set up the tools to build this firmware on your computer?**
 *Homework:* read the firmware's build notes; say exactly what would be installed, where, and how big it is. Keep
@@ -71,7 +72,13 @@ One song written for the lessons, the firmware's own demo, or the learner's own?
 the lessons easy to check.
 *Rule:* the assistant teaches; it does not compose the person's music for them unless asked.
 
-**12. How will it be shared?**
+**12. What may a lesson do to the learner's own music?**
+*Homework:* find where the firmware keeps a person's work (a working loop, sections, projects), what a lesson's setup
+would replace, and what survives switching off. *Ask:* may a lesson replace it, with a warning on the start card and
+the install page, or must it be kept? *Say* what keeping it would cost. A firmware with one song on the device and
+no projects has nowhere else to put it.
+
+**13. How will it be shared?**
 Private, or public with an install page? Who answers when someone reports a problem?
 *Say:* a public page needs the license named and the source reachable.
 

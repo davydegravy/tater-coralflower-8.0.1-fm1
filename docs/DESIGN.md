@@ -54,7 +54,8 @@ Teachie Beachie has all three on SLOOP 3: about 45 kinds of check and 40 kinds o
 
 **The same,** because the FM-1 is: the screen, 14 buttons (`OCT-` `OCT+` `FX` `SEL` `ENV` `LFO` `EDIT` `GLO` `HOME`
 `SAVE` `ARP` `SEQ` `PLAY` `REC`), the knobs (`SELECT` `ALGORITHM` `PRESETS` `KNOB 1` to `KNOB 4`), 27 keys (16 white,
-11 black), the lights under them, USB MIDI. `[MASTER]`, the volume knob, cannot be seen by any firmware. So the
+11 black), the lights under them, USB MIDI. `[MASTER]`, the volume control, is not one of the seven: it is a position, not clicks, and not every firmware reads it.
+So the
 kinds of step, the words of `Do`, the cards, the fonts, the sizes and the robot learner are TATER's own and need no
 work per firmware.
 
@@ -84,6 +85,28 @@ Made by TATER's owner on 2026-12-07 unless another date is given.
    SLOOP and the fitting written down as it goes. A second firmware, and proof that the guides alone are enough for a
    fresh assistant, come after.
 10. **GPL-3.0,** as the firmwares are. Private until the first test works.
+11. **The default font is Google Sans.** "I also want to have the default font be google sans." See "The font", below.
+
+## The font
+
+Every lesson's words are drawn in **Google Sans SemiBold**, on every fitted firmware, with nothing for a lesson maker
+to choose or set up. It is the font Teachie Beachie's lessons were written and measured in.
+
+- **It travels in the lesson pack, not in the firmware.** The kit renders the typeface once into a small file of two
+  sizes (in Teachie Beachie 14 KB, with one picture among its letters: a black key), and the packer puts that file
+  into every pack. So it costs none of the firmware's code room, only room where the lessons live, and a fit has no
+  font work to do beyond the one hook that draws text.
+- **The checker measures with the same file,** so a line that fits on the computer fits on the FM-1.
+- **The firmware's own screens keep the firmware's own fonts.** Only cards, strips and replies are TATER's.
+- **With no lessons on the FM-1,** the start card is drawn in the firmware's own font, as that font allows (on SLOOP:
+  capitals only).
+- **The install page uses it too,** carried inside the page, which loads nothing from the web.
+- **Another font is possible, not needed:** a fit that wants one renders it with the same tool and measures its
+  lessons again. Sizes and line counts in `docs/LESSONS.md` are for the default.
+- **Its license goes where it goes.** Google Sans is (c) The Google Sans Project Authors, under the SIL Open Font
+  License 1.1. The license and Google's note on its trademarks are kept beside the rendered file and named on the
+  install page. The typeface's own file is not kept in the repository: it is `GoogleSans[GRAD,opsz,wght].ttf` from
+  `github.com/google/fonts`, folder `ofl/googlesans`, needed only to render the font again.
 
 ## The limits, said plainly
 

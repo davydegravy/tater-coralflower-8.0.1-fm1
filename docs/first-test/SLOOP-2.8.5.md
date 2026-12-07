@@ -31,7 +31,8 @@ So: no new lessons, no better wording, no new features. A lesson changes only wh
 
 ## SLOOP 2.8.5
 
-- **Source:** `isod89/sloop-fm1`, tag `v2.8.5` (2026-11-04), GPL-3.0-only. Built on Felucca. It is a different
+- **Source:** `isod89/sloop-fm1`, tag `v2.8.5` (2026-11-04), GPL-3.0-only. GitHub labels it a release; its README at
+  the tag still calls it a beta. Built on Felucca. It is a different
   program from SLOOP 3, not an older version of the same code: its files, its state and its editor's messages are its
   own.
 - **Building:** its `BUILDING.md`: the JieLi toolchain and three files of the AC79 SDK, then `./build.sh` (Linux and
@@ -76,13 +77,30 @@ SLOOP 3.4.0 took over "SLOOP 2.8.5's pages, gestures and way of saving", so much
 - The lessons use about 45 kinds of `Until` and 40 kinds of `Setup`. The most used: `page TRACKS` (38 setups), `song
   HOUSE` (29), `playing` and `stopped` (23 each). Build them in the order the lessons need them, lesson 1 first.
 
+By the first reading of the lessons themselves: lesson 21 names a project only in its notes, and lesson 25 stays on
+TRACKS.
+
+## The owner's decisions
+
+Given on 2026-12-07 in answer to the first reading (`QUESTIONS-BEFORE-STARTING.md` has the questions and the words):
+
+- **Lessons own the song.** A lesson may replace the working loop and sections A to D. The start card and the
+  install page say so first: save your own song with SLOOP's editor before starting.
+- **The first trial on a real FM-1** comes after lesson 1 and the knob's frame both work on the emulator: one
+  install, after a full backup, on the owner's word.
+- **Saving is taught with sections:** one section saved on the FM-1 and brought back. Whole-song saving is left to
+  SLOOP's editor. Lesson 29's change is shown to the owner first.
+- **After a restore with SLOOP's editor** the lessons are sent again and the course starts from its lesson list.
+  The install page says so.
+- **The font is Google Sans,** as it is in Teachie Beachie.
+
 ## The song, HOUSE ONE
 
 `tutorial/songs/house-one.json` in Teachie Beachie. It already has SLOOP 2.8.5's shape: four sections A to D of
 four bars each (64 steps, SLOOP 2.8.5's longest), played A B C C D C (6 song steps of 16). Every sound and kit it
 names is in SLOOP 2.8.5's own list (MONO BASS, FM PLUCK, M1 PIANO, the HOUSE kit, and the alternatives), checked
-against a list read off an FM-1 running 2.8.5. **One change:** five tracks to four. The pad goes: eight notes in
-sections B, C and D, the quietest part. The drums' level against the rest was balanced by ear for SLOOP 3 and will
+against a list read from an emulator running 2.8.5, through its web editor. **One change:** five tracks to four. The
+pad goes: eight notes in each of sections B, C and D, the quietest part. The drums' level against the rest was balanced by ear for SLOOP 3 and will
 need the owner's ear again.
 
 ## Where things are
@@ -101,9 +119,11 @@ need the owner's ear again.
 1. Ask the owner the questions of `docs/QUESTIONS.md` that this file does not answer: what the copy is called (9),
    whether you may set up the build tools (5), where the lessons live (7), what to leave out (6).
 2. `docs/FITTING.md`, stages 1 to 3, on SLOOP 2.8.5 unchanged.
-3. Stage 4 with Teachie Beachie's lesson 1, which needs little of level 3. Show it on the simulated FM-1, then on
-   the owner's FM-1.
-4. The rule for knobs, with lesson 8 (the piano roll's STEP dial) as its test.
+3. Stage 4 with a small test lesson of five steps (a card, a press, a hold, a turn, a key), which needs nothing from
+   inside SLOOP. Then Teachie Beachie's lesson 1, "Hello", the first piece of level 3: its song, playing and
+   stopped, a wait in bars. Show both on the simulated FM-1. The test lesson is not part of the course.
+4. The rule for knobs, with lesson 8 (the piano roll's first dial) as its test. Then the first trial on a real FM-1:
+   lesson 1 and the knob's frame in one install, on the owner's word ("The owner's decisions", below).
 5. The other lessons in order, adding each word a lesson needs. Leave the project lessons for last.
 6. The install page.
 

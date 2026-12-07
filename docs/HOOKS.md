@@ -62,8 +62,9 @@ and the player does the rest, the same way for every knob on every page:
 - **A dial that reads names** (SNAP, TRIAD, a kit's name) reads as the name's place in its list. The packer turns the
   name in the lesson into that number, from `port/WORDS.md`.
 - **Comparisons** work as for any number: `says 7`, `above 50`, `below 20`, `is not OFF`, `changed`.
-- **The knobs are all seven:** `KNOB 1` to `KNOB 4`, `SELECT`, `ALGORITHM`, `PRESETS`. `[MASTER]` cannot be seen and
-  stays a plain frame.
+- **The knobs are all seven:** `KNOB 1` to `KNOB 4`, `SELECT`, `ALGORITHM`, `PRESETS`. `[MASTER]`, the volume
+  control, is kept apart: it is a position, not clicks, and not every firmware reads it (SLOOP 3 does not, SLOOP
+  2.8.5 does). Its frame stays plain unless a fit says otherwise.
 
 **Why this rule.** Teachie Beachie began by counting clicks, and found on a real FM-1 that clicks are not the way to
 a value: turned quickly a knob moves more than one step a click, a learner who overshoots and comes back empties the
