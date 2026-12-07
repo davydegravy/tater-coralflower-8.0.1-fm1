@@ -36,8 +36,8 @@ So: no new lessons, no better wording, no new features. A lesson changes only wh
   program from SLOOP 3, not an older version of the same code: its files, its state and its editor's messages are its
   own.
 - **Building:** its `BUILDING.md`: the JieLi toolchain and three files of the AC79 SDK, then `./build.sh` (Linux and
-  macOS). **Not tried.** Whether the tools can be had on the owner's computer is the first thing to find out, and to
-  ask about before installing anything.
+  macOS). **Not tried.** By the owner's decision it is built on GitHub Actions, on a Linux x86-64 runner, where the
+  JieLi compiler runs directly: nothing is installed on the owner's computer.
 - **Tests without an FM-1:** `tests/run_tests.sh` (sound against known hashes, the sequencer's timing, the pages and
   layers, the knobs), and `tests/hostsim.c`.
 - **Room:** 9,744 bytes of code room free of 581,564, measured from the published package. Memory not measured. The
@@ -93,6 +93,8 @@ Given on 2026-12-07 in answer to the first reading (`QUESTIONS-BEFORE-STARTING.m
 - **After a restore with SLOOP's editor** the lessons are sent again and the course starts from its lesson list.
   The install page says so.
 - **The font is Google Sans,** as it is in Teachie Beachie.
+- **The firmware is built on GitHub,** not on the owner's computer: "Can we just build it on github". No Docker and
+  no JieLi toolchain are installed here.
 
 ## The song, HOUSE ONE
 

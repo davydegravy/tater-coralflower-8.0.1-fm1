@@ -63,7 +63,14 @@ source references below are from tag `v2.8.5`.
      Docker on this Mac, or the same build on a hosted Linux x86-64 runner (GitHub Actions), where the compiler runs
      directly and nothing is installed here. The owner's other FM-1 firmware is built only that way, with the run's
      log as its size check, so it is familiar; its cost is a slower loop, a few minutes a build.
-   - **The owner's:** which of the two, once you have the sizes. Not asked yet.
+   - **The owner's,** 2026-12-07, without waiting for the sizes: "Can we just build it on github". So: build on
+     GitHub Actions. Do not install Docker or the JieLi toolchain on this Mac.
+   - **So:** the fitted copy gets a workflow that fetches the pinned compiler and the three SDK files, checks them
+     against their published hashes, runs SLOOP's own build and tests, prints the rooms, and keeps the package as
+     the run's artifact. The first run builds SLOOP 2.8.5 unchanged and compares it with the published package. The
+     package is then brought down to this Mac for the emulator. Things to settle by doing: whether the three SDK
+     files may be fetched by a workflow under their own terms (if not, stop and say so); how long a run takes; and
+     how many minutes a month a private repository's runs may use. Ask before the first push that starts a run.
 
 2. **At stage 4, did you intend lesson 1 to replace the five-step player test, or to follow it?**
    - **Where I looked.** `FITTING.md` calls for a card, press, hold, turn and key. The first-test brief calls for
