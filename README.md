@@ -1,66 +1,62 @@
+# TATER for CoralFlower
+
+Private work in progress: unchanged CoralFlower 8.0.1 baseline only. No lesson player has been integrated.
+
+See [agreed scope](port/ANSWERS.md), [source and build record](port/SEAMS.md), and [room measurements](port/ROOM.md). CoralFlower source and its own README are under [firmware/](firmware/).
+
+Built on the universal TATER kit, Teachie Beachie, and CoralFlower (after ChoralRoot and Felucca). Preserve all licenses and credits.
+
+---
+
 # TATER for the FM-1
 
-**TATER** is the Tutorial Authoring Toolkit and Execution Runtime: lessons that run on the M-VAVE FM-1 itself, over
-whatever firmware you choose.
+**TATER** (Tutorial Authoring Toolkit and Execution Runtime) is a framework for creating and taking interactive music lessons on the M-VAVE FM-1. A lesson can light a button, ask you to play a phrase, and listen for your answer while you use the instrument.
 
-TATER is **not a firmware**. It is a kit that you copy, and then you and an AI assistant (Codex, Claude Code or
-another) use it to:
+Different FM-1 firmwares can use the same lesson player and authoring tools. Each firmware connects the player to its own controls, sounds, and screens. Once that connection is in place, anyone can write and share lessons for that firmware.
 
-1. **Fit the lesson player to an FM-1 firmware** you choose, so that firmware can show lesson cards over its own
-   screens, light the buttons to press, and notice what the learner does.
-2. **Write lessons for it,** in plain text files, and send them to the FM-1 over USB.
+## Get started with TATER
 
-It comes out of [Teachie Beachie](https://github.com/davydegravy/teachie-beachie-fm1), thirty lessons on SLOOP 3.
-Everything a Teachie Beachie lesson can do is what TATER is to offer on any firmware: cards, strips, framed button
-names that fill while held, knob frames that fill as the knob is turned, lights, hints, "show me", quizzes, play and
-echo, lessons loaded with no reflash.
+- **Take a lesson.** Choose a [firmware build](#first-firmware-build), install it, and send a lesson pack over USB. Then unplug and play through the lessons on the FM-1.
+- **Teach something you know.** Start with one musical idea and [write a lesson in Markdown](docs/LESSONS.md). Use the controls your firmware supports, add optional credits or a video link, and share the pack. New lessons can be sent without reinstalling firmware.
+- **Bring lessons to your firmware.** Use this repository as a template and [connect the player to your firmware](#fit-tater-to-another-firmware).
 
-## Where it stands
+## First firmware build
 
-**Set up on 2026-12-07. Not built yet.** This repository holds the design, the guides an AI works from, and Teachie
-Beachie's own player and tools as the worked example (`reference/`). The player has not yet been taken out of SLOOP 3
-into a form any firmware can use: [docs/BUILDING-TATER.md](docs/BUILDING-TATER.md) is that work list. The first
-firmware it is fitted to is SLOOP 2.8.5 ([docs/first-test/SLOOP-2.8.5.md](docs/first-test/SLOOP-2.8.5.md)). The assistant
-doing that first writes its questions into
-[docs/first-test/QUESTIONS-BEFORE-STARTING.md](docs/first-test/QUESTIONS-BEFORE-STARTING.md).
+**[TATER for SLOOP 2.8.5](https://github.com/davydegravy/tater-sloop2)** includes the first course, **Learn How to Make a Song · 30 lessons (Teachie Beachie)**. You start by programming a drum beat and finish by arranging and saving your own song.
 
-## How to use it
+- [Install TATER for SLOOP 2.8.5 and send the lessons](https://github.com/davydegravy/tater-sloop2/blob/main/port/INSTALL-PAGE.md)
+- [Write your first SLOOP lesson](https://github.com/davydegravy/tater-sloop2/blob/main/port/CREATE-A-LESSON.md)
+- [See the playthrough results for all 30 lessons](https://github.com/davydegravy/tater-sloop2/blob/main/port/COURSE-RESULTS.md)
 
-1. Copy this repository (on GitHub: "Use this template", or fork it). One copy per firmware.
-2. Open your copy with an AI coding assistant and say: **"Fit TATER to this firmware: <its repository>."**
-3. The assistant reads [AGENTS.md](AGENTS.md), asks you a short series of questions, one at a time, and then does the
-   work in stages, showing you each stage before the next.
-4. When the firmware is fitted, say: **"Let's write a lesson."**
+The build and its guides are in a private repository and require access. This build uses [SLOOP 2.8.5](https://github.com/isod89/sloop-fm1/tree/v2.8.5), built on [Felucca](https://github.com/hugelton/Felucca). TATER grew out of [Teachie Beachie](https://github.com/davydegravy/teachie-beachie-fm1) on [SLOOP 3](https://github.com/isod89/sloop3-fm1). The [reference files](reference/README.md) preserve that original example.
 
-You do not need to program. You do need an FM-1, a USB data cable, and an assistant that can run commands.
+## Inside the kit
 
-## What a firmware needs
+The [player](player/) reads course data, recognizes the learner’s actions, and plays musical sequences. The [tools](tools/) turn Markdown lessons into packs and lay out text and outlined controls for the FM-1 display.
 
-- **Its source code,** under a license that allows changing it (the FM-1 firmwares built on Felucca are GPL-3.0).
-  TATER cannot be put under a firmware that comes only as a package.
-- **Room.** The player needs about 9 KB of the firmware's code space and under 1 KB of memory. Most firmwares are
-  nearly full, so something may have to be left out. You choose what: [docs/ROOM.md](docs/ROOM.md).
-- **A place to keep lessons** on the FM-1, such as a sample slot, so that lessons can be sent without installing the
-  firmware again.
+To check the shared components on a computer, run this command from the repository root.
+
+```sh
+python3 -B -m unittest discover -s tests
+```
+
+## Fit TATER to another firmware
+
+1. Use this repository as a GitHub template to make a copy for the new firmware.
+2. Open the copy with a coding assistant and ask it to fit TATER to the firmware’s source repository. [AGENTS.md](AGENTS.md) and the [fitting guide](docs/FITTING.md) walk through the process, starting with an unchanged build.
+3. Connect the player to that firmware’s screen, controls, sound and storage. Measure [flash space and memory](docs/ROOM.md) on the target and test a small lesson before writing a course.
+
+You need firmware source under a license that permits changes, room for the player, and a place on the FM-1 to store lessons. See [Building TATER](docs/BUILDING-TATER.md) for the shared player and tools you can reuse and the pieces you’ll need to connect to your firmware.
 
 ## The guides
 
-| File | For |
-|---|---|
-| [AGENTS.md](AGENTS.md) | The assistant's start: what to read, the order of work, the rules |
-| [docs/DESIGN.md](docs/DESIGN.md) | What TATER is made of, and the decisions behind it |
-| [docs/QUESTIONS.md](docs/QUESTIONS.md) | The questions the assistant asks you |
-| [docs/FITTING.md](docs/FITTING.md) | Fitting TATER to a firmware, stage by stage |
-| [docs/ROOM.md](docs/ROOM.md) | Making room: how you are asked what to leave out |
-| [docs/HOOKS.md](docs/HOOKS.md) | What the player needs from a firmware, and the rule for knobs |
-| [docs/LESSONS.md](docs/LESSONS.md) | Writing lessons |
-| [docs/BUILDING-TATER.md](docs/BUILDING-TATER.md) | What is still to be built in TATER itself |
+| Guide | What it covers |
+| --- | --- |
+| [Design](docs/DESIGN.md) | How the player, authoring tools and fitted firmware work together |
+| [Fitting questions](docs/QUESTIONS.md) | What to establish about a new firmware before starting |
+| [Firmware hooks](docs/HOOKS.md) | Display, controls, sound, storage and instrument state |
+| [Writing lessons](docs/LESSONS.md) | The common lesson format and how each firmware defines its teaching vocabulary |
 
 ## License and credit
 
-GPL-3.0 (see `LICENSE`), the license of the firmwares it is built into. The player and tools in `reference/` are
-Teachie Beachie's, which is built on **SLOOP 3** by the SLOOP project
-([isod89/sloop3-fm1](https://github.com/isod89/sloop3-fm1)), itself in the family of
-[Felucca](https://github.com/hugelton/Felucca). A firmware fitted with TATER keeps its own license and its own
-credits, and adds this one. TATER is unofficial: it is not made, endorsed or supported by M-VAVE or by the makers of
-the firmwares it is fitted to.
+The project code is licensed under [GPL-3.0](LICENSE). The [bundled Google Sans lesson font](tools/assets/fonts/OFL.txt) has its own license. TATER is an independent project, unaffiliated with M-VAVE and the upstream firmware projects.

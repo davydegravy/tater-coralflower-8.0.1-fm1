@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# TATER: private baseline check adapted from CoralFlower's release.yml.
+name: CoralFlower unchanged baseline
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: firmware
+    env:
+      CF_EVENT_DIAG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.11'
+      - name: Upstream build dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check --only-binary=Pillow 'Pillow==11.1.0' 'fonttools==4.66.1'
+          python3 -c 'from PIL import features; assert features.check("raqm"), "Pillow needs Raqm"'
+          echo "JIELI_TOOLCHAIN=$HOME/.jieli/toolchain" >> "$GITHUB_ENV"
+          echo "AC79_SDK=$GITHUB_WORKSPACE/firmware/tools/sdk" >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: toolchain
+        with:
+          path: ~/.jieli
+          key: coralflower-jieli-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('firmware/tools/get_toolchain.sh') }}
+      - name: Fetch upstream compiler
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: sh tools/get_toolchain.sh "$HOME/.jieli"
+      - name: Build unchanged CoralFlower 8.0.1
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          ulimit -n 8192
+          ./build.sh --release 8.0.1 2>&1 | tee build/baseline.log
+      - name: Compare with official release
+        run: |
+          set -euo pipefail
+          cd build/release-8.0.1
+          sha256sum -c SHA256SUMS
+          echo 'ba1fdd6af8a47e32cef72477a1bfbdced3396002b59b4b9347bda98bca6597ab  coralflower-8.0.1.fwsc' | sha256sum -c -
+          echo '5fd745b61124327ab0da9e81fee44c023222b59d64d1eebd5ff065490939d5ec  coralflower-8.0.1-app.bin' | sha256sum -c -
+      - name: Keep private build evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: coralflower-8.0.1-baseline
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            firmware/build/baseline.log
+            firmware/build/coralflower.sections
+            firmware/build/coralflower.symbols
+            firmware/build/release-8.0.1/

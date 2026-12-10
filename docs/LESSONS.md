@@ -1,5 +1,7 @@
 # Writing lessons
 
+Writing for SLOOP 2.8.5? Its [first-lesson walkthrough](https://github.com/davydegravy/tater-sloop2/blob/main/port/CREATE-A-LESSON.md) takes you from a Markdown file to a playable lesson, with optional credits and YouTube links. The rest of this guide covers the format shared across firmware.
+
 For the assistant, working with a lesson maker in a fitted copy. A lesson is one text file. Writing or changing one
 needs no programming and no new firmware.
 
@@ -34,7 +36,6 @@ and setups. Go by that file, never by what SLOOP 3 could do.
 
 ## Screens
 ## Notes for the AI assistant
-## Tester notes
 ```
 
 (The shape only: this is not a real lesson's words. `## Screens` holds the pictures the checks take.)
@@ -87,7 +88,7 @@ and setups. Go by that file, never by what SLOOP 3 could do.
 6. **Show the person:** today's words and yours, each screen line on its own line, with the picture of the screen
    the step sits over.
 7. **Send it to the FM-1** (ask first) and have a person go through it. Write down what they say, in their words,
-   under `## Tester notes`. What a tester says is changed nowhere until they ask.
+   in the local, Git-ignored `port/HARDWARE-TEST-NOTES.md`. Keep raw observations and photographs local. Use the lesson file for the resulting teaching changes.
 
 ## What makes a lesson good
 

@@ -4,8 +4,10 @@ TATER is a kit for putting lessons on an M-VAVE FM-1, over a firmware someone el
 there is no "TATER firmware" to install. A person copies this repository, and with an AI assistant fits the kit to
 the firmware they chose. What they install on their FM-1 is that firmware, with the lesson player built in.
 
-It was written down on 2026-12-07, before any of it was built. Where this file says how something works, it describes
-Teachie Beachie on SLOOP 3.4.2 (`reference/`), which is the thing being generalised.
+The design began with Teachie Beachie on SLOOP 3.4.2, preserved in [the reference folder](../reference/).
+The first working TATER build is [TATER for SLOOP 2.8.5](https://github.com/davydegravy/tater-sloop2).
+Its [course results](https://github.com/davydegravy/tater-sloop2/blob/main/port/COURSE-RESULTS.md)
+cover all 30 lessons. See [the kit status](BUILDING-TATER.md) for what can be reused in another firmware.
 
 ## The parts
 
@@ -84,8 +86,8 @@ Made by TATER's owner on 2026-12-07 unless another date is given.
 9. **The first test is Teachie Beachie's lessons on SLOOP 2.8.5,** with the player kept apart from the hooks into
    SLOOP and the fitting written down as it goes. A second firmware, and proof that the guides alone are enough for a
    fresh assistant, come after.
-10. **GPL-3.0,** as the firmwares are. Public since 2026-12-07 ("we can just make it public, I don't care"), before
-    anything in it was built: `README.md` says where it stands.
+10. **GPL-3.0.** The kit and the SLOOP 2.8.5 build are licensed under the GPL. As of December 9, 2026,
+    both GitHub repositories are private. The December 7 first-test notes record the earlier publication plan.
 11. **The default font is Google Sans.** "I also want to have the default font be google sans." See "The font", below.
 
 ## The font

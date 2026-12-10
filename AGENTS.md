@@ -18,8 +18,11 @@ You will be asked for one of four things. If it is not clear which, ask.
 | "I'm stuck on step 5", "what does this card mean?" | **Tutoring** a learner | The lesson's file and its notes; the firmware's own manual |
 | "Build TATER", "work on TATER itself" | **Building the kit** | `docs/BUILDING-TATER.md`, `docs/DESIGN.md`, `reference/README.md` |
 
-If `port/ANSWERS.md` does not exist, this copy has not been fitted to a firmware yet: no lesson can be written or
-played until it is. Say so, and offer to start the fitting.
+If `port/ANSWERS.md` is absent, you are in the kit or a new fit. For SLOOP 2.8.5, use the
+[existing fitted repository](https://github.com/davydegravy/tater-sloop2). It has
+[installer instructions](https://github.com/davydegravy/tater-sloop2/blob/main/port/INSTALL-PAGE.md) for learners
+and a [lesson guide](https://github.com/davydegravy/tater-sloop2/blob/main/port/CREATE-A-LESSON.md) for authors.
+For a different firmware, check for an existing fit before starting a new one.
 
 ## Where things are
 
@@ -27,8 +30,8 @@ played until it is. Say so, and offer to start the fitting.
 |---|---|
 | `docs/` | The guides. They are the instructions for the jobs above |
 | `reference/teachie-beachie-sloop3/` | Teachie Beachie's player, tools and lesson guide as they run on SLOOP 3.4.2: the worked example. Read it; do not build from this folder |
-| `player/` | The lesson player, free of any one firmware. **Not there until `docs/BUILDING-TATER.md` is done** |
-| `tools/` | The lesson tools on the computer: packer, checker, robot learner, connector. **Not there yet either** |
+| `player/` | Shared card, scene and sequence formats, readers and input matchers |
+| `tools/` | Packers, computer-led interpreters, scene layout and the default font with its license |
 | `firmware/` | In a fitted copy: the chosen firmware's source, brought in by the fitting |
 | `port/` | In a fitted copy: everything about this firmware's fit. `port/README.md` names the files |
 | `lessons/` | In a fitted copy: the lessons, one file each |
@@ -49,6 +52,8 @@ played until it is. Say so, and offer to start the fitting.
   beginner their confidence.
 
 ## Always
+
+- Keep raw hardware observations in the Git-ignored `port/HARDWARE-TEST-NOTES.md`. Keep test photos and other local attachments under `build/`.
 
 - **Ask before** installing a package or a toolchain, committing, pushing, or writing anything to the FM-1.
 - **Never install firmware on the FM-1** unless asked in so many words, and never without a full backup of the FM-1

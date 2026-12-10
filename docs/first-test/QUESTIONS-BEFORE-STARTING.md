@@ -1,5 +1,9 @@
 # Questions before starting
 
+> **Historical questions, December 7, 2026.** The first SLOOP 2.8.5 build has been completed.
+> The kit and the fitted repository are now private. See the
+> [current build and lessons](https://github.com/davydegravy/tater-sloop2) for the installer and authoring guide.
+
 The guides in this repository and the brief beside this file (`SLOOP-2.8.5.md`) were written by one assistant, from
 reading, with nothing built. The first test is done by another. This file is where the second asks the first what
 the files do not say, **before any work begins.**

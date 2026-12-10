@@ -1,5 +1,9 @@
 # The first test: Teachie Beachie's lessons on SLOOP 2.8.5
 
+> **Historical brief, December 7, 2026.** This was the plan before the first build. TATER for SLOOP 2.8.5
+> now runs the 30-lesson course. The kit and the fitted repository are private. For the results, see the
+> [course verification](https://github.com/davydegravy/tater-sloop2/blob/main/port/COURSE-RESULTS.md).
+
 For the assistant doing it. Read `AGENTS.md`, `LOCAL.md`, `docs/DESIGN.md` and `docs/BUILDING-TATER.md` first, and
 start with `QUESTIONS-BEFORE-STARTING.md` beside this file. This
 file is what was already found out, so that it is not found out twice. Everything here was read from files on

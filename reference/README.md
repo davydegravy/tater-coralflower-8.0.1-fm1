@@ -20,8 +20,7 @@ lines of SLOOP's own files around each change.
 | `tutorial/check.py`, `tutorial/device.py` | The three checks | `tools/` |
 | `tutorial/upgrade/*check.py` | Checks of single behaviours: the framed names, the piano roll, the drum picked, the lesson remembered | Tests of the player |
 | `tutorial/lessons/README.md` | How a lesson file is written, with every word as it is on SLOOP 3 | `docs/LESSONS.md` and a fit's `port/WORDS.md` |
-| `tutorial/lessons/01-hello.md`, `08-a-bass-line-in-boxes.md` | Two of the thirty lessons, as examples | The first test brings all thirty over |
+| `tutorial/lessons/01-hello.md`, `08-a-bass-line-in-boxes.md` | Two original SLOOP 3 lesson examples | All 30 adaptations are in the [SLOOP 2.8.5 course](https://github.com/davydegravy/tater-sloop2/tree/main/lessons) |
 | `tutorial/AI.md`, `AGENTS.md` | Teachie Beachie's guides for a person with an assistant, and for the assistant | The model for a fitted copy's own |
 
-Not copied: the other lessons, their song, the day-by-day notes and the record of the move to SLOOP 3.4.2. They are
-in Teachie Beachie's repository (`tutorial/`).
+The [original SLOOP 3 course](https://github.com/davydegravy/teachie-beachie-fm1/tree/main/tutorial) includes the remaining lessons and their song. To create a new lesson for the current fit, use the [SLOOP 2.8.5 authoring guide](https://github.com/davydegravy/tater-sloop2/blob/main/port/CREATE-A-LESSON.md).
