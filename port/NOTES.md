@@ -1,6 +1,6 @@
 # First lesson verification
 
-2026-12-10. The unchanged baseline matched official CoralFlower 8.0.1 byte for byte. The fitted player then passed [build 48659447338](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48659447338) at `584b535`, including upstream target checks and the native emulator lesson test. A final upload-abort regression fix and expanded checks follow that build; see the latest first-lesson Actions run for their result.
+2026-12-10. The unchanged baseline matched official CoralFlower 8.0.1 byte for byte. The final fitted player passed [build 48660786270](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48660786270) at `95d8435`, including upstream target checks and the native emulator lesson test with the upload-abort regression fix and expanded checks. Build files, logs and screenshots were saved locally under ignored `build/final-first-lesson/` before the seven-day artifact expiry.
 
 `port/test_lesson.c` embeds CoralFlower's existing native emulator and emulated NOR flash. It sends the real transfer messages to the firmware dispatcher and drives the real input/UI paths. It checks:
 

@@ -46,11 +46,11 @@ The bundled lesson font is 14,910 bytes. The candidate appears ample for one sma
 
 ## First lesson measurements
 
-The sections above record the unchanged baseline. After approval, [fitted build 48659447338](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48659447338) at `584b535` passed:
+The sections above record the unchanged baseline. After approval, [final fitted build 48660786270](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48660786270) at `95d8435` passed:
 
 | Region | Used bytes | Change from baseline | Free bytes |
 |---|---:|---:|---:|
-| Application code and stored data | 480,760 | +5,104 | 92,680 |
+| Application code and stored data | 480,776 | +5,120 | 92,664 |
 | Ordinary RAM | 96,812 | 0 | 1,492 |
 | Buffer pool | 329,940 | +640 | 14,124 |
 | RAM-resident code | 23,756 | 0 | 820 |
