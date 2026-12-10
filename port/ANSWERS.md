@@ -23,3 +23,7 @@ Proposed first lesson: select the major chord in Top + Lock, then play a root. C
 ## First lesson approval
 
 2026-12-10. After the baseline result, the learner said "yes proceed" and "ok please proceed" for implementation, builds and focused emulator verification. Continue with one agent; no Extra High or Ultra upgrade was requested. Physical flashing remains a separate approval and backup step. The first fit implements one lesson, not the full teaching vocabulary or a course.
+
+## Visual language correction
+
+The learner chose "Existing SLOOP TATER style" and said: "The button and the icons and the way the knobs are displayed are essential". The fit now uses the kit’s scene compiler and SLOOP’s colors, control borders and glyphs. Knob turn detection is not implemented; this was explicitly clarified when asked.

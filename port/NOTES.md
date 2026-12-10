@@ -29,3 +29,5 @@ This is a native build of the source, not execution of the pi32v2 firmware binar
 ## SLOOP visual style correction
 
 The initial plain-text renderer omitted the documented control frames. At the learner’s request, the fit now uses the universal scene compiler and SLOOP’s exact peach/red RGB565 ramps, rounded rings and knob/key glyphs. Native screenshots cover the musical cards, held-key inversion and a visual-only knob fixture; the latter does not demonstrate knob turn recognition. Native lesson and restart checks still pass. The new envelope requires the matching `8.0.1-tater2` firmware.
+
+The corrected `8.0.1-tater2` firmware and scene pack passed [build 48663209095](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48663209095) at `3b19d16`. Native transfer, musical recognition, settings restoration, palette restoration and restart checks passed. The artifacts are saved locally under ignored `build/final-tater2/`. Physical USB/display/sound/flash operation remains untested.
