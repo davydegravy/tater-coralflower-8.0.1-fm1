@@ -27,3 +27,7 @@ Proposed first lesson: select the major chord in Top + Lock, then play a root. C
 ## Visual language correction
 
 The learner chose "Existing SLOOP TATER style" and said: "The button and the icons and the way the knobs are displayed are essential". The fit now uses the kit’s scene compiler and SLOOP’s colors, control borders and glyphs. Knob turn detection is not implemented; this was explicitly clarified when asked.
+
+## Strips
+
+After seeing a SLOOP strip, the learner said "ok lets keep going". This pass connects live top/bottom strips and uses a top strip for the root-playing step. The revised wording was shown before the edit. Knob operation remains the next missing piece, not part of this pass.
