@@ -1,0 +1,66 @@
+# Parity with TATER for SLOOP: acceptance checklist
+
+## Scope and reference
+
+The learner requested feature parity before spending time testing the physical FM-1. This supersedes the earlier plan to trial each incremental feature on hardware. Keep one agent; ask before Extra High or Ultra. Do not flash hardware, remove firmware features, or change the upstream kit/SLOOP repositories. A full course and custom installer remain deferred.
+
+Reference: local SLOOP 2.8.5 fit at `106e81643e61b80a7e05af8423a963b4fc983fd4`, especially `port/WORDS.md`, `CREATE-A-LESSON.md`, `tater_course_run.h`, `tater_lesson.h`, and its C4 reader/compiler. CoralFlower baseline for this audit: `8.0.1-tater4`, implementation commit `419fb62`, evidence commit `1244eba`.
+
+Parity means equivalent learner and authoring capabilities using CoralFlower's native musical concepts. It does not mean importing SLOOP's songs, inventing missing CoralFlower features, or claiming identical page names. Each firmware-specific operation needs an explicit mapping or a documented non-equivalence. No silent fallback from an unsupported instruction.
+
+## Current gaps
+
+| Capability | Current CoralFlower fit | Acceptance evidence required |
+|---|---|---|
+| Lesson navigation | One lesson; reboot to reopen; completion only | Multiple lessons, titles/overview, previous/next/retry/exit/reopen, retained lesson selection across restart |
+| Shared display vocabulary | Cards and top/bottom strips; five authored-line legacy limit | Big cards, timed replies, corner reminders, complete shared scene layout including control/knob icons and clipping |
+| Input vocabulary | Key taps and HOME knob turns | Printed buttons, all seven encoders, held-button turns, key sequences/holds, any-key and silent-key steps; ownership retained through release |
+| Page and dial observations | HOME controls and three custom conditions | Page-aware value reads, named/numeric targets and comparisons; hidden/disabled controls return unavailable |
+| Dial progress | Click count plus separate KEY D gate | Fill/completion from the displayed value, approach from either side, overshoot/reversal and changed initial value; explicit warning only for genuinely unreadable click-only controls |
+| Hints and help | Absent | Timed hints, retry, continue and show-me behavior with no input leaking into the instrument |
+| Demonstration/echo | Absent | Named phrases, ordinary instrument sound, guide lights, note order matching, cleanup on exit and rejection of early input |
+| Musical waits | Absent | Timed replies and waits measured against actual musical time; pause/resume and natural arrangement end |
+| Choices/branching | OCT+ advances only | Two answers, right/wrong replies, jumps, setup effects and author validation of destinations |
+| Musical setup/state bindings | Fixed temporary chord setup; three checks | Reusable native page/dial/transport/track/note/effect/pattern/arrangement bindings exercised by fixtures; explicit handling of destructive setup choices |
+| Shared local/host execution | Standalone only; upload protocol | Same compiled steps and semantics when instrument-led or computer-led; revision/time ownership, timeout cleanup and reconnect behavior |
+| Authoring/credits | Single Markdown lesson; author notes only | Multi-lesson packer, validated metadata, device author/video credit cards and reproducible author fixtures |
+| Transfer/storage | Bounded CRC transfer and completion log | Revised format validation, retained selection, interruption/replacement tests, no writes outside the allocation, loader-record exclusion |
+
+Existing passing tests are useful regression coverage, not proof that these missing rows are complete.
+
+## Architecture direction to review before the larger rewrite
+
+1. Use the universal kit's `course4_stream.h`, `tater_course_stream.py`, `tater_author.py`, scene compiler and credit tools as the foundation. The kit already has the portable C4 directory and field format. Stop expanding the single-lesson TC1 envelope into a separate full-course implementation.
+2. Consult SLOOP's complete runtime for specific phase, input-ownership, navigation and help semantics. Its full C4 validator and operation schemas are partly SLOOP-specific; do not copy their page IDs, musical conditions or setup assumptions into CoralFlower.
+3. Define a CoralFlower binding boundary for observing pages/dials/state, applying explicit setup actions, routing real input, playing demonstrations and reading musical time. Keep common lesson execution independent of the firmware's individual settings.
+4. Establish ownership of changed music before enabling arbitrary pages and setup commands. Temporary tutorial settings must be restored; authored music edits and explicitly chosen fresh-song setups need clear semantics. A general "snapshot everything in RAM" solution is not viable.
+5. Have the local and computer-led paths consume the same validated records and instrument observations. Do not implement a second interpreter with different completion rules.
+6. Retain the working chord lesson as a regression fixture, add compact capability fixtures, and batch native verification. Measure target memory after each structural integration, not after each wording change.
+
+## Measured constraints
+
+The last successful target build uses 96,812/98,304 bytes of ordinary RAM and 329,952/344,064 bytes of pool. Preserving the existing 8,192-byte pool margin leaves **5,920 bytes** for additional persistent working state. Application code has 91,048 bytes free.
+
+A read-only native size probe of the existing firmware types reports:
+
+```text
+settings=188 chord_config=114 sequencer=25408
+track=2528 track_parameters=182 sound_record=376
+```
+
+These are native `sizeof` measurements, not a substitute for the target linker report. They show why copying the entire 25 KB sequencer into spare RAM is not a reasonable restoration strategy. The current lesson allocation is 53,248 bytes plus a separate completion sector; larger courses and musical resources must be budgeted against it. No additional flash region has been approved or allocated.
+
+## Completion gate before requesting a learner trial
+
+- Every applicable row above implemented, with explicit documented mappings for CoralFlower-specific musical actions.
+- One automated capability suite plus the complete example lesson pass both local and computer-led execution without hardware.
+- Negative tests cover wrong/early/stale input, overshoot, release ownership, interruption, malformed packs, storage boundaries and preservation of unrelated music/settings.
+- Successful target build with memory/storage measurements and no removed CoralFlower features.
+- Author guide and supported-word inventory match the implementation; no claims based on an icon or a stub alone.
+- Report remaining physical-only checks separately. Do not ask the learner to discover software omissions by testing the instrument.
+
+This document records the audit and proposed architecture. It does **not** mark parity implemented.
+
+## Review checkpoint
+
+The authorized Extra High review is complete; decisions are recorded in [ARCHITECTURE.md](ARCHITECTURE.md). Work has begun on the C4 validation boundary in `port/c4/`: 28 native schema cases pass. This is an offline foundation, not execution support; the installed player and all missing runtime rows above remain unchanged.

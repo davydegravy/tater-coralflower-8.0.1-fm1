@@ -35,3 +35,7 @@ After seeing a SLOOP strip, the learner said "ok lets keep going". This pass con
 ## Knob connection
 
 The learner said "ok continue" after the strip result and the proposed next step of connecting knobs. This pass enables the four HOME knobs on playable steps, with the original SLOOP-style turn fill, and adds a KNOB2 KEY-to-D step. The proposed words were shown before editing. Other pages, SELECT/ALGORITHM/PRESETS and held-button knob gestures remain outside this pass. No model upgrade, package installation or physical flashing was needed.
+
+## Full parity before hardware
+
+The learner requested feature parity with TATER for SLOOP before any learner hardware testing and authorized Extra High for one architecture review, followed by continued implementation. The review was performed with the chat configured for Extra High. Its decisions and the remaining acceptance gate are in ARCHITECTURE.md and PARITY.md. Keep the existing single-agent and no-flash constraints.
