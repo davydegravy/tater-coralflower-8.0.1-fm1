@@ -274,7 +274,10 @@ static int tcf_wire(const uint8_t *f,uint32_t n)
     uint32_t op=n>=9?f[8]:127, rc=1;
     if (n<9 || memcmp(f+4,"TCF1",4)) goto reply;
     if (op==0 && n==9) rc=0;
-    else if (op==4 && n==9) { tcf.transfer=0; tcf_mount(); tcf.view=TCF_WELCOME; rc=0; }
+    else if (op==4 && n==9) {
+        if (tcf.transfer) { tcf.transfer=0; tcf_mount(); tcf.view=TCF_WELCOME; tcf.painted=0; }
+        rc=0;
+    }
     else if (op==1) {
         if (tcf.prepared || cu.keys || fm1_in.buttons || cf_sn.out.sounding || cf_sn.running ||
             cf_sn.sq_on || cf_sn.dm_on || cf_sn.sq_rec!=255 || cr_safe || cfs_restore_lock) { rc=2; goto reply; }

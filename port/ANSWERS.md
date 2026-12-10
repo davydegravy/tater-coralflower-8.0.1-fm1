@@ -18,4 +18,8 @@ Proposed first lesson: select the major chord in Top + Lock, then play a root. C
 
 2026-12-10. The learner requested the repository name `tater-coralflower-fm1`. The repository and its local checkout were renamed; its public visibility and build scope are unchanged.
 
-2026-12-10. The learner then requested the version in the name. The final name is `tater-coralflower-8.0.1-fm1` (public). The baseline check is complete; lesson implementation awaits approval.
+2026-12-10. The learner then requested the version in the name. The final name is `tater-coralflower-8.0.1-fm1` (public).
+
+## First lesson approval
+
+2026-12-10. After the baseline result, the learner said "yes proceed" and "ok please proceed" for implementation, builds and focused emulator verification. Continue with one agent; no Extra High or Ultra upgrade was requested. Physical flashing remains a separate approval and backup step. The first fit implements one lesson, not the full teaching vocabulary or a course.

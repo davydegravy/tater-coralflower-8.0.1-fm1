@@ -1,8 +1,10 @@
 # TATER for CoralFlower 8.0.1 on FM-1
 
-Work in progress: unchanged CoralFlower 8.0.1 baseline only. No lesson player has been integrated.
+First lesson implemented: **One key, a major chord.** Select major on a black key, then play its root on a white key. The lesson checks CoralFlower's resulting chord and advances after release.
 
-The unchanged build passes and matches the official release byte for byte. Code has room; ordinary RAM is tight. The proposed lesson storage has no saved-data overlap but needs update-record validation. See the [build and room report](port/ROOM.md).
+The fitted firmware builds and the lesson passes in CoralFlower's native emulator. **Physical FM-1 operation and USB transfer remain untested.** No firmware features were removed. See [verification](port/NOTES.md) and [memory/storage measurements](port/ROOM.md).
+
+Start with the [lesson source](lessons/01-major-chord.md), [author guide](port/CREATE-A-LESSON.md) and [loading guide](port/INSTALL-PAGE.md). Supported lesson changes load over USB without reflashing, once this fitted firmware is installed. This first fit supports one lesson per pack and the checks listed in [WORDS.md](port/WORDS.md).
 
 See [agreed scope](port/ANSWERS.md), [source and build record](port/SEAMS.md), and [room measurements](port/ROOM.md). CoralFlower source and its own README are under [firmware/](firmware/).
 

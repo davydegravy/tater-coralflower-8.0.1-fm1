@@ -1,0 +1,26 @@
+# First lesson verification
+
+2026-12-10. The unchanged baseline matched official CoralFlower 8.0.1 byte for byte. The fitted player then passed [build 48659447338](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48659447338) at `584b535`, including upstream target checks and the native emulator lesson test. A final upload-abort regression fix and expanded checks follow that build; see the latest first-lesson Actions run for their result.
+
+`port/test_lesson.c` embeds CoralFlower's existing native emulator and emulated NOR flash. It sends the real transfer messages to the firmware dispatcher and drives the real input/UI paths. It checks:
+
+- A complete pack installs and can be opened; wrong fit, out-of-order data, incomplete and corrupt transfers are rejected.
+- Major selection followed by the requested root completes the musical step. Wrong chord, wrong root and OCT+ do not.
+- Nondefault original chord settings return on exit; saved settings and song data remain unchanged.
+- A refused upload and subsequent abort do not discard the active lesson's saved setup.
+- Flash outside the lesson allocation remains unchanged.
+- A second emulator process reads the installed lesson and completion record after restart.
+
+To repeat with existing upstream-generated headers:
+
+```sh
+python3 -B port/pack_lesson.py lessons/01-major-chord.md build/major-chord.tcf
+mkdir -p build/lesson-test
+cc -O1 -g -w -std=gnu11 -Ifirmware/tools/emu/web/compat -Ifirmware/build/gen -Ifirmware/firmware/src -DEMU_WEB -o build/lesson-test/check port/test_lesson.c
+build/lesson-test/check build/major-chord.tcf build/lesson-test/flash.bin fresh
+build/lesson-test/check build/major-chord.tcf build/lesson-test/flash.bin resume
+```
+
+The workflow generates headers using upstream's existing build tools. Screenshots use the emulator's byte-swapped RGB565 layout. Cards were inspected for fit/readability.
+
+This is a native build of the source, not execution of the pi32v2 firmware binary. Physical display, sound, USB MIDI transport and flash timing have not been checked. The test invokes the SysEx dispatcher directly; successful simulated upload does not prove the host MIDI backend or real USB connection. No physical FM-1 was accessed. Keep future hardware observations in ignored `port/HARDWARE-TEST-NOTES.md` and attachments under `build/`.

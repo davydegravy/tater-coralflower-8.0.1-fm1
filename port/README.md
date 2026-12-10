@@ -1,5 +1,7 @@
 # port/: the record of one fitting
 
+This checkout fits **CoralFlower 8.0.1**. Start with [the author guide](CREATE-A-LESSON.md), [supported words](WORDS.md), [loading guide](INSTALL-PAGE.md), [verification notes](NOTES.md), [memory report](ROOM.md) and [integration record](SEAMS.md). The material below describes the kit's general layout.
+
 Each firmware keeps its own teaching vocabulary and device integration in `port/`. For **SLOOP 2.8.5**, see the [working fit](https://github.com/davydegravy/tater-sloop2/tree/main/port), its [lesson vocabulary](https://github.com/davydegravy/tater-sloop2/blob/main/port/WORDS.md) and [tested course](https://github.com/davydegravy/tater-sloop2/blob/main/port/COURSE-RESULTS.md).
 
 For a new firmware, follow the [fitting guide](../docs/FITTING.md) and create the following files in your copy as you work.

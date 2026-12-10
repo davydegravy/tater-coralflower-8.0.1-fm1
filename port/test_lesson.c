@@ -13,7 +13,8 @@ static void shot(const char *name)
     FILE *f=fopen(p,"wb"); assert(f); fprintf(f,"P6\n240 240\n255\n");
     const uint16_t *pix=web_fb();
     for (unsigned i=0;i<240*240;i++) {
-        uint16_t v=pix[i]; uint8_t rgb[]={ (uint8_t)((v>>11)*255/31), (uint8_t)(((v>>5)&63)*255/63), (uint8_t)((v&31)*255/31) };
+        uint16_t v=(uint16_t)((pix[i]>>8)|(pix[i]<<8)); /* Same byte swap as upstream cf_headless.c. */
+        uint8_t rgb[]={ (uint8_t)((v>>11)*255/31), (uint8_t)(((v>>5)&63)*255/63), (uint8_t)((v&31)*255/31) };
         fwrite(rgb,1,3,f);
     }
     fclose(f);
@@ -69,13 +70,23 @@ int main(int argc,char **argv)
     assert(test_send(2,pack+64,128,64)==0);
     assert(test_send(3,0,0,0)==1); /* incomplete commit */
     assert(test_send(4,0,0,0)==0 && !tcf.mounted);
+    pack[100]^=1; /* Valid transfer with a damaged payload must never commit its header. */
+    assert(test_send(1,pack,64,0)==0);
+    for (unsigned off=64;off<packlen;off+=256) assert(test_send(2,pack+off,packlen-off<256?packlen-off:256,off)==0);
+    assert(test_send(3,0,0,0)==4 && !tcf.mounted && memcmp(tcf_flash(TCF_BASE),"TCF1",4));
+    assert(test_send(4,0,0,0)==0); pack[100]^=1;
     load_pack();
     assert(!memcmp(outside,web_flash(),TCF_BASE));
     assert(!memcmp(outside+TCF_PROGRESS+4096,web_flash()+TCF_PROGRESS+4096,sizeof outside-TCF_PROGRESS-4096));
     web_step(150); shot("01-welcome");
+    /* Deliberately non-default settings prove restoration, rather than comparing defaults with defaults. */
+    cs.chord.algo=CF_ALG_SIDE; cs.chord.tonic=7; cs.chord.quantize=CF_Q_FULL;
+    cs.chord.top[8].type=CF_T_MIN; cu.arp_on=cs.arp_keep=1; cf_send_config(); settings_save(); web_step(100);
     cf_chord_cfg_t before=cs.chord;
     uint32_t music=st_crc32(&sq_st,sizeof sq_st);
     button(13); assert(tcf.view==TCF_STEP && tcf.step==1);
+    assert(test_send(1,pack,64,0)==2); assert(test_send(4,0,0,0)==0);
+    assert(tcf.view==TCF_STEP && tcf.prepared); /* A refused upload/abort cannot discard the saved settings. */
     button(13); assert(tcf.step==2); shot("02-choose-major");
     key(22); assert(tcf.step==2); /* wrong chord */
     key(20); assert(tcf.step==3); shot("03-play-root");
@@ -88,6 +99,9 @@ int main(int argc,char **argv)
     button(13); assert(tcf.step==5); button(13); assert(tcf.view==TCF_DONE); shot("05-complete");
     assert(tcf.progress_at==1); button(12);
     assert(tcf.view==TCF_CLOSED && !tcf.prepared && !memcmp(&before,&cs.chord,sizeof before));
+    assert(cu.arp_on==1);
+    cf_rec_t saved; assert(st_load(CF_SET_OBJ,&saved,sizeof saved)==sizeof saved);
+    assert(!memcmp(&before,&saved.s.chord,sizeof before));
     assert(st_crc32(&sq_st,sizeof sq_st)==music);
     assert(!cfc.out.sounding); save_flash(argv[2]);
     puts("PASS transfer: wrong fit, incomplete/out-of-order writes, abort, bounds and commit");

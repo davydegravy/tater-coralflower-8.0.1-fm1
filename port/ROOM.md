@@ -44,6 +44,16 @@ The updater writes application sectors below `0x93000`, but its cleanup in `firm
 
 The bundled lesson font is 14,910 bytes. The candidate appears ample for one small lesson and progress, but no lesson has yet been packed or stored. Transfer must use CoralFlower's existing flash coordination, bounds/identity validation and safe final commit; its ordinary object records hold at most 3,840 bytes, so one object is not a whole-pack container.
 
-## Stop point
+## First lesson measurements
 
-The build gate passes. No pack area has been allocated, player added, emulator run, or physical FM-1 accessed. Proceed only after approval for the first lesson implementation; measure RAM again as soon as the minimal player is linked. The radio-table licensing caution in `SEAMS.md` remains unresolved.
+The sections above record the unchanged baseline. After approval, [fitted build 48659447338](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48659447338) at `584b535` passed:
+
+| Region | Used bytes | Change from baseline | Free bytes |
+|---|---:|---:|---:|
+| Application code and stored data | 480,760 | +5,104 | 92,680 |
+| Ordinary RAM | 96,812 | 0 | 1,492 |
+| Buffer pool | 329,940 | +640 | 14,124 |
+| RAM-resident code | 23,756 | 0 | 820 |
+| NOINIT | 6,896 | 0 | 8,768 |
+
+The pool retains the required 8,192-byte margin. No features were removed. The pack is 15,447 bytes in a 53,248-byte allocation at `0xA4000`; completion uses the following sector at `0xB1000`. Firmware and packer now enforce update-record exclusion. Native emulator tests verify writes stay inside this reserved range. Physical flash behavior remains untested. The radio-table licensing caution in `SEAMS.md` remains unresolved.

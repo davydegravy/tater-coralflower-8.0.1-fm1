@@ -1,0 +1,34 @@
+# Write a CoralFlower lesson
+
+The first example teaches a real CoralFlower feature: choose a chord type on a black key, then play its root with one white key.
+
+1. Copy or edit [01-major-chord.md](../lessons/01-major-chord.md).
+2. Keep one musical idea. Use the fields in [WORDS.md](WORDS.md).
+3. Pack it from the repository root:
+
+```sh
+python3 -B port/pack_lesson.py lessons/01-major-chord.md build/major-chord.tcf
+```
+
+The packer uses Python's standard library and the kit's existing packer/font. It checks card width, format, musical checks, fit identity, checksum and storage limits. It does not rebuild the firmware.
+
+An explanation card:
+
+```markdown
+1. **Card:** Pick a chord type. / Then play its root.
+   - **OCT+:** Next
+```
+
+A musical card:
+
+```markdown
+2. **Card:** Now play its root. / Hold [5], the fifth white key. / Hear C major, then let go.
+   - **Do:** tap C4
+   - **Until:** major played
+```
+
+Keep the major-selection step before that musical card. The instrument checks the resulting chord, not just a button press. See the example's author notes for physical key names and octave details.
+
+Add explanation, attribution and a video link under `Notes for the lesson author`; those notes stay in the readable source and are not displayed on the FM-1. Avoid personal details. Share the Markdown source alongside its pack so another author can adapt it.
+
+Follow [the loading guide](INSTALL-PAGE.md) only after the matching fitted firmware is installed. This first fit accepts one lesson per pack, not a whole course. A new feature outside [WORDS.md](WORDS.md) needs a firmware change first.
