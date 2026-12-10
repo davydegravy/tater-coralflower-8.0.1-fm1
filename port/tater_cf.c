@@ -13,7 +13,7 @@ enum { TCF_CLOSED, TCF_WELCOME, TCF_STEP, TCF_DONE };
 /* Larger state belongs in the existing pool, not the nearly full ordinary RAM. */
 static struct {
     const uint8_t *course, *record, *checks;
-    uint32_t length, pos, serial, lost, captured, forwarded, pending_ms;
+    uint32_t length, pos, serial, lost, captured, forwarded, pending_ms, buttons;
     uint16_t flat, revision, progress_at;
     uint8_t view, mounted, transfer, prepared, painted, armed, evidence, released;
     uint8_t lesson, step, read, write, overflow, page, arp, error, menu_down;
@@ -151,6 +151,9 @@ static int tcf_key(unsigned key,int down)
 }
 static int tcf_controls(uint32_t pr,uint32_t rel)
 {
+    /* The upstream native HAL reports presses only; retain levels to observe releases in both paths. */
+    rel |= (tcf.buttons & ~fm1_in.buttons) | (pr & ~fm1_in.buttons);
+    tcf.buttons=fm1_in.buttons;
     if (!tcf.view && !tcf.transfer) return 0;
     /* Consume encoders while a card owns the controls; MASTER remains the physical volume. */
     for (unsigned e=0;e<NE;e++) (void)panel_enc(e);
@@ -235,12 +238,12 @@ static void tcf_center(int y,const char *s)
     if (tcf_font()) tcf_text((240-(int)tcf_width(s))/2,y,s);
     else fb_text_c(&CF_FONT_UI,120,y,s,FL_INK,1);
 }
-static void tcf_draw(void)
+static int tcf_draw(void)
 {
-    if (!tcf.view && !tcf.transfer) return;
+    if (!tcf.view && !tcf.transfer) return 0;
     fb_unclip(); fb_fill(FL_BG);
     fb_text_c(&CF_FONT_UI,120,8,"TATER / CoralFlower 8.0.1",FL_INK2,1);
-    if (tcf.transfer) { tcf_center(90,"Loading lessons..."); return; }
+    if (tcf.transfer) { tcf_center(90,"Loading lessons..."); return 1; }
     if (tcf.view==TCF_WELCOME) {
         tcf_center(45,"Play a major chord");
         tcf_center(78,tcf.mounted?(tcf.progress_at?"Completed. Try again?":"Ready for a lesson?"):"No lessons loaded.");
@@ -257,6 +260,7 @@ static void tcf_draw(void)
         tcf_center(185,tcf.record[3]==TC_PRESS?"OCT+ Next":"Follow the blinking key.");
     }
     tcf_center(215,"OCT- Just play");
+    return 1;
 }
 static void tcf_painted(void) { tcf.painted=1; }
 

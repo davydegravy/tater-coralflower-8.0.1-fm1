@@ -20,7 +20,7 @@ static void shot(const char *name)
 }
 static uint8_t pack[TCF_SIZE], outside[0x100000];
 static unsigned packlen;
-static uint32_t send(unsigned op,const uint8_t *raw,unsigned len,unsigned pos)
+static uint32_t test_send(unsigned op,const uint8_t *raw,unsigned len,unsigned pos)
 {
     uint8_t frame[400]={0x7d,0x46,0x4c,TCF_CMD,'T','C','F','1',0}; unsigned n=9;
     frame[8]=(uint8_t)op;
@@ -37,12 +37,12 @@ static uint32_t send(unsigned op,const uint8_t *raw,unsigned len,unsigned pos)
 }
 static void load_pack(void)
 {
-    assert(send(1,pack,64,0)==0);
+    assert(test_send(1,pack,64,0)==0);
     for (unsigned off=64;off<packlen;off+=256) {
         unsigned n=packlen-off<256?packlen-off:256;
-        assert(send(2,pack+off,n,off)==0);
+        assert(test_send(2,pack+off,n,off)==0);
     }
-    assert(send(3,0,0,0)==0 && tcf.mounted);
+    assert(test_send(3,0,0,0)==0 && tcf.mounted);
 }
 static void save_flash(const char *path)
 { FILE *f=fopen(path,"wb"); assert(f); assert(fwrite(web_flash(),1,web_flash_size(),f)==web_flash_size()); fclose(f); }
@@ -62,13 +62,13 @@ int main(int argc,char **argv)
     web_boot(); web_step(2000); assert(!tcf.mounted); shot("00-no-pack");
     memcpy(outside,web_flash(),sizeof outside);
     unsigned writes=web_flash_dirty();
-    uint8_t old=pack[8]; pack[8]='X'; assert(send(1,pack,64,0)==1); pack[8]=old;
+    uint8_t old=pack[8]; pack[8]='X'; assert(test_send(1,pack,64,0)==1); pack[8]=old;
     assert(web_flash_dirty()==writes);
-    assert(send(1,pack,64,0)==0);
-    assert(send(2,pack+64,128,65)==1); /* out of order */
-    assert(send(2,pack+64,128,64)==0);
-    assert(send(3,0,0,0)==1); /* incomplete commit */
-    assert(send(4,0,0,0)==0 && !tcf.mounted);
+    assert(test_send(1,pack,64,0)==0);
+    assert(test_send(2,pack+64,128,65)==1); /* out of order */
+    assert(test_send(2,pack+64,128,64)==0);
+    assert(test_send(3,0,0,0)==1); /* incomplete commit */
+    assert(test_send(4,0,0,0)==0 && !tcf.mounted);
     load_pack();
     assert(!memcmp(outside,web_flash(),TCF_BASE));
     assert(!memcmp(outside+TCF_PROGRESS+4096,web_flash()+TCF_PROGRESS+4096,sizeof outside-TCF_PROGRESS-4096));
