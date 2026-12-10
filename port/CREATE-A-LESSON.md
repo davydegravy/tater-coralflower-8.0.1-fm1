@@ -33,4 +33,6 @@ Add explanation, attribution and a video link under `Notes for the lesson author
 
 Follow [the loading guide](INSTALL-PAGE.md) only after the matching fitted firmware is installed. This first fit accepts one lesson per pack, not a whole course. A new feature outside [WORDS.md](WORDS.md) needs a firmware change first.
 
-For a live instruction, use `Strip top` or `Strip` instead of `Card` on a key-tap step. Keep it to three wrapped lines and omit OCT choice fields. `[OCT-]` still exits. The example now uses a top strip while playing the root. This needs the `8.0.1-tater3` fit once; subsequent card/strip edits only need a new pack.
+For a live instruction, use `Strip top` or `Strip` instead of `Card` on a key-tap step. Keep it to three wrapped lines and omit OCT choice fields. `[OCT-]` still exits. The example now uses a top strip while playing the root. This needs the `8.0.1-tater4` fit once; subsequent card/strip edits only need a new pack.
+
+A HOME knob step can use `Do: turn KNOB 2 right 2` with `[KNOB2]` in the card/strip. The compiler adds its direction icon. Optional `Until: key D` checks the actual KEY value as well as the turn. HOME KNOB 1–4 are supported; other pages and held-button turns still need fitting work. See the example’s fourth step.

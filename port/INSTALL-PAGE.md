@@ -4,7 +4,7 @@
 
 ## Firmware comes first, once
 
-The FM-1 must run this repository's `8.0.1-tater3` fitted firmware. Stock CoralFlower and TATER for SLOOP cannot load this pack. Installing that firmware is a separate hardware step requiring explicit approval, a fresh full backup and a known recovery route. No physical instrument was flashed during development. A custom installer is deferred; do not send a raw `.fwsc` directly to m-bootloader.
+The FM-1 must run this repository's `8.0.1-tater4` fitted firmware. Stock CoralFlower and TATER for SLOOP cannot load this pack. Installing that firmware is a separate hardware step requiring explicit approval, a fresh full backup and a known recovery route. No physical instrument was flashed during development. A custom installer is deferred; do not send a raw `.fwsc` directly to m-bootloader.
 
 ## Send or replace a lesson
 
@@ -19,7 +19,7 @@ Use the exact name shown by the first command. A Mac may retain an old firmware'
 
 ## Take the lesson
 
-At the welcome card press `[OCT+]` to start. Follow the cards: select major with BLACK 9, then hold and release white key 5 to play C major. A wrong key or `[OCT+]` cannot answer the musical step. `[OCT-]` leaves and restores the original chord settings. Restart to reopen the welcome card after leaving. Completion survives a restart.
+At the welcome card press `[OCT+]` to start. Follow the cards: select major with BLACK 9, then hold and release white key 5 to play C major. Next, turn `[KNOB2]` right twice to change KEY to D. A wrong key or `[OCT+]` cannot answer the musical step. `[OCT-]` leaves and restores the original chord settings. Restart to reopen the welcome card after leaving. Completion survives a restart.
 
 New supported lesson text and steps need only a new pack, **no firmware reflash**. See [Write a lesson](CREATE-A-LESSON.md).
 

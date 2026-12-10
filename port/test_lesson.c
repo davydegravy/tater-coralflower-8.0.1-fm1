@@ -7,6 +7,7 @@
 
 static void button(unsigned b) { web_buttons(1u<<b); web_step(80); web_buttons(0); web_step(100); }
 static void key(unsigned k) { web_keys(1u<<k); web_step(100); web_keys(0); web_step(100); }
+static void turn(unsigned k,int d) { web_enc(EMU_E_K1+k,d); web_step(120); }
 static void shot(const char *name)
 {
     char p[256]; snprintf(p,sizeof p,"build/lesson-test/%s.ppm",name);
@@ -98,6 +99,9 @@ int main(int argc,char **argv)
     cs.chord.algo=CF_ALG_SIDE; cs.chord.tonic=7; cs.chord.quantize=CF_Q_FULL;
     cs.chord.top[8].type=CF_T_MIN; cu.arp_on=cs.arp_keep=1; cf_send_config(); settings_save(); web_step(100);
     cf_chord_cfg_t before=cs.chord;
+    int glide=trk[CF_PART_CHORD].p[P_GLIDE];
+    uint8_t edited=cu.edited[CF_PART_CHORD],kept=cfk_on[CF_PART_CHORD],kept_gen=cfk_gen[CF_PART_CHORD];
+    turn(1,2); assert(!memcmp(&before,&cs.chord,sizeof before)); /* Welcome turns cannot leak into a step. */
     uint32_t music=st_crc32(&sq_st,sizeof sq_st);
     button(13); assert(tcf.view==TCF_STEP && tcf.step==1);
     assert(test_send(1,pack,64,0)==2); assert(test_send(4,0,0,0)==0);
@@ -114,11 +118,25 @@ int main(int argc,char **argv)
     assert(check_strip()!=live_before); /* Instrument display continues to react while the strip stays open. */
     shot("03-root-held");
     web_keys(0); web_step(150); assert(tcf.step==4); shot("04-recognized");
+    check_strip();
+    turn(0,-1); assert(cs.chord.quantize==CF_Q_OFF);
+    turn(1,2); assert(tcf.step==4 && tcf.gesture.turns==2 && cs.chord.tonic==0); /* Turns alone cannot satisfy KEY D. */
+    turn(1,-2); turn(0,1); assert(tcf.gesture.turns==0 && cs.chord.quantize==CF_Q_BASIC);
+    unsigned scale=cs.chord.scale; turn(2,1); assert(cs.chord.scale==scale+1 && tcf.gesture.turns==0); turn(2,-1);
+    turn(3,1); assert(trk[CF_PART_CHORD].p[P_GLIDE]!=glide && tcf.step==4); /* Wrong knob still performs its real HOME action. */
+    turn(1,1); assert(cs.chord.tonic==1 && tcf_control_fill(TC_DIAL_FRAME+3)==127 && tcf.step==4);
+    shot("04-knob-half");
+    turn(1,-1); assert(cs.chord.tonic==0 && tcf_control_fill(TC_DIAL_FRAME+3)==0 && tcf.step==4);
+    turn(1,1); web_keys(1u<<7); web_step(100); assert(cfc.out.sounding && tcf.step==4);
+    turn(1,1); assert(cs.chord.tonic==2 && tcf.step==5);
+    web_keys(0); web_step(100); assert(!cfc.out.sounding); shot("04-knob-recognized");
     assert(!tcf_strip() && tcf.overlay_end==0); /* Back to a full card, without stale strip ownership. */
-    button(13); assert(tcf.step==5); button(13); assert(tcf.view==TCF_DONE); shot("05-complete");
+    button(13); assert(tcf.step==6); button(13); assert(tcf.view==TCF_DONE); shot("05-complete");
     assert(tcf.progress_at==1); button(12);
     assert(tcf.view==TCF_CLOSED && !tcf.prepared && !memcmp(&before,&cs.chord,sizeof before));
     assert(cu.arp_on==1);
+    assert(trk[CF_PART_CHORD].p[P_GLIDE]==glide && cu.edited[CF_PART_CHORD]==edited &&
+        cfk_on[CF_PART_CHORD]==kept && cfk_gen[CF_PART_CHORD]==kept_gen);
     cf_rec_t saved; assert(st_load(CF_SET_OBJ,&saved,sizeof saved)==sizeof saved);
     assert(!memcmp(&before,&saved.s.chord,sizeof before));
     assert(st_crc32(&sq_st,sizeof sq_st)==music);
@@ -133,5 +151,6 @@ int main(int argc,char **argv)
     cf_palette_build();
     puts("PASS transfer: wrong fit, incomplete/out-of-order writes, abort, bounds and commit");
     puts("PASS lesson: wrong chord/root rejected; major chord recognized; settings/music restored");
+    puts("PASS knobs: real HOME actions, target-state check, wrong knob/direction, half-fill and GLIDE restoration");
     return 0;
 }

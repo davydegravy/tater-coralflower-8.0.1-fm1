@@ -5,18 +5,20 @@ This first fit plays **one lesson per pack**, using the universal TATER card and
 | Field | Supported behavior |
 |---|---|
 | `Card` | Up to five authored lines, separated by ` / `. The shared scene compiler wraps them and checks the footer space. |
-| `Strip` / `Strip top` | Up to three wrapped lines at the bottom/top over CoralFlower’s live screen. Key-tap steps only; no OCT choice labels. `[OCT-]` still exits. |
+| `Strip` / `Strip top` | Up to three wrapped lines at the bottom/top over CoralFlower’s live screen. Key-tap or HOME knob-turn steps; no OCT choice labels. `[OCT-]` still exits. |
 | `OCT+` | Advance an explanation card. |
 | `Do: tap C#5` | Press and release physical BLACK 9. The prompted key lights. |
 | `Until: major selected` | Check the major selection after that tap. Must accompany `tap C#5`. |
 | `Do: tap C4` | Press and release physical white key 5. |
 | `Until: major played` | Require a fresh press of the requested white root, an actual major chord in CoralFlower's output, and release. |
+| `Do: turn KNOB 1 right 2` | Turn a HOME knob left/right by the stated count (1–63). KNOB 1–4 use CoralFlower’s own handlers: QUANTIZE, KEY, SCALE and GLIDE. The named knob’s frame fills with progress; reverse turns reduce it. |
+| `Until: key D` | For a KNOB 2 turn, additionally require QUANTIZE enabled and the actual KEY value D. |
 | `Do: tap <note>` | Other physical key taps accepted by the shared packer. Without `Until`, this checks the gesture only. |
 
-The lesson temporarily uses Top + Lock, the C major scale, Basic quantize and arpeggiator off. It keeps the sound and song. Original chord settings return on exit. Playback/recording must be stopped and keys released before starting. `[OCT-]` exits. Restart to reopen the welcome card after leaving.
+The lesson temporarily uses Top + Lock, the C major scale, Basic quantize and arpeggiator off. It keeps the sound and song. Original chord settings, chord-sound GLIDE and sound-edit flags return on exit. Playback/recording must be stopped and keys released before starting. `[OCT-]` exits. Restart to reopen the welcome card after leaving.
 
 Completion is saved; an unfinished lesson starts again at its beginning. Sending a pack replaces the old lesson and clears completion.
 
-Cards use the SLOOP TATER peach/red palette, rounded control borders, key icons and knob direction glyphs from the universal scene compiler. Bracketed key names fill while held. Bottom OCT choices use the same borders and placement as SLOOP. Knob pictures are supported; knob turns are currently consumed and neither change instrument settings nor complete steps while a lesson is open.
+Cards use the SLOOP TATER peach/red palette, rounded control borders, key icons and knob direction glyphs from the universal scene compiler. Bracketed key names fill while held. Bottom OCT choices use the same borders and placement as SLOOP. HOME KNOB 1–4 work during key-tap and knob-turn steps, using the live CoralFlower settings. They remain captured on explanation/welcome cards. SELECT, ALGORITHM and PRESETS remain captured during lessons. MASTER retains its normal volume function.
 
-Knob checks, quizzes, corner strips, a lesson browser and other setup choices are not connected in this fit. Adding a new check or setup behavior requires firmware work; changing supported lesson text and steps does not.
+Knobs on other pages, held-button knob gestures, quizzes, corner strips, a lesson browser and other setup choices are not connected in this fit. Adding a new check or setup behavior requires firmware work; changing supported lesson text and steps does not.

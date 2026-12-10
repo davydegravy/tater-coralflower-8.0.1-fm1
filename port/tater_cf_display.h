@@ -7,7 +7,7 @@ static const uint16_t tcf_colors[32] = {
     0xfe54,0xd40d,0xb226,0x9000,
     0xfe54,0xbaa8,0x9061,0xbaa8,0xb247,0xf5d2,0x9061,0xf5d2,0xfe54,
     0xfe54,0xa123,0x9000,0xa123,0xa984,0x9061,0x9000,0x9061,0x9000,
-    0xfe54,0xfe54
+    0x98c2,0xed70
 };
 static void tcf_palette(void)
 {
@@ -45,24 +45,33 @@ static void tcf_text(int center,int y,unsigned large,const char *s,unsigned n)
         x+=g[4];
     }
 }
-static void tcf_frame(unsigned x,unsigned y,unsigned w,unsigned h,int held)
+static void tcf_frame(unsigned x,unsigned y,unsigned w,unsigned h,int fill)
 {
     /* Same three-pixel rounded corners and one-pixel ring as the SLOOP lesson player. */
+    unsigned amount=fill<0?-fill:fill,columns=w>2?amount*(w-2)/255:0,start=fill<0?w-1-columns:1;
+    static const uint8_t other_corner[9]={0,22,7,22,30,31,7,31,0};
     for (unsigned row=0;row<h;row++) for (unsigned col=0;col<w;col++) {
         unsigned dx=col<w-1-col?col:w-1-col,dy=row<h-1-row?row:h-1-row;
-        if (dx<3 && dy<3) fb_pset(x+col,y+row,(held?21:12)+dy*3+dx);
+        unsigned inked=amount==255 || (col>=start && col<start+columns);
+        if (dx<3 && dy<3) fb_pset(x+col,y+row,inked?21+dy*3+dx:columns?other_corner[dy*3+dx]:12+dy*3+dx);
         else if (!dx || !dy) fb_pset(x+col,y+row,7);
-        else if (held && x+col<240 && y+row<240) fb[(y+row)*240+x+col]^=32;
+        else if (inked && x+col<240 && y+row<240) fb[(y+row)*240+x+col]^=32;
     }
 }
-static int tcf_control_held(unsigned tag)
+static int tcf_control_fill(unsigned tag)
 {
-    if (tag<TC_CONTROL_FRAME || tag>=TC_DIAL_FRAME) return 0;
+    if (tag>=TC_DIAL_FRAME) {
+        if (!tcf.record || tcf.record[3]!=TC_TURN || tcf.record[4]!=41+tag-TC_DIAL_FRAME) return 0;
+        int goal=(int8_t)tcf.record[5],n=goal<0?-goal:goal;
+        int amount=clampi(tcf.gesture.turns,0,n)*255/n;
+        return goal<0?-amount:amount;
+    }
+    if (tag<TC_CONTROL_FRAME) return 0;
     unsigned id=tag-TC_CONTROL_FRAME;
-    if (id>=14) return ((cu.pkeys|tcf.captured|tcf.forwarded)>>(id-14))&1u;
+    if (id>=14) return (((cu.pkeys|tcf.captured|tcf.forwarded)>>(id-14))&1u)?255:0;
     /* Universal control IDs follow the printed names; CoralFlower uses panel mappings. */
     static const uint8_t map[14]={B_OCTDN,B_OCTUP,B_FX,B_SCL,B_ENV,B_LFO,B_EDIT,B_GLO,B_HOME,B_SAVE,B_ARP,B_SEQ,B_PLAY,B_REC};
-    return (fm1_in.buttons>>panel.btn[map[id]])&1u;
+    return ((fm1_in.buttons>>panel.btn[map[id]])&1u)?255:0;
 }
 static void tcf_scene(const uint8_t *p,unsigned size)
 {
@@ -74,7 +83,7 @@ static void tcf_scene(const uint8_t *p,unsigned size)
         else {
             unsigned w=*p++,h=*p++;
             if (tag==TC_RECT) fb_rect(x,y,w,h,7);
-            else tcf_frame(x,y,w,h,tcf_control_held(tag));
+            else tcf_frame(x,y,w,h,tcf_control_fill(tag));
         }
     }
 }

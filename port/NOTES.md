@@ -37,3 +37,7 @@ The corrected `8.0.1-tater2` firmware and scene pack passed [build 48663209095](
 The root-playing step now uses `Strip top`. Top and bottom strips share the universal scene format and existing musical checks. The native test checks that the display outside the band matches CoralFlower’s own pixels/palette, that it changes during playing, and that the next full card clears strip ownership. Knob turns remain unsupported during lessons.
 
 The strip-enabled `8.0.1-tater3` build passed [run 48666428746](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48666428746) at `c1e5e33`. The top-strip lesson passed in CI, including transfer/recognition/state/restart checks. A locally packed bottom-strip variant passed the same fresh-run check. The target adds 496 code bytes over tater2 and no RAM/pool bytes. Artifacts are saved locally in ignored `build/final-tater3/`. Physical display timing and USB remain untested; no FM-1 was accessed.
+
+## HOME knob actions
+
+The first lesson now adds a KNOB2 step from C to D. Native tests exercise the real HOME handlers for all four knobs, wrong knob/direction, half-fill and reverse progress, KEY disabled despite a completed turn count, playing during the knob step, clean note release after advancing, and restoration of chord settings/GLIDE/edit flags. The restart check also passes. Earlier notes describing unsupported knob turns are historical; the current limits are in WORDS.md.

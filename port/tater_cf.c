@@ -19,9 +19,11 @@ static struct {
     uint8_t view, mounted, transfer, prepared, painted, armed, evidence, released;
     uint8_t lesson, step, read, write, overflow, page, arp, error, menu_down;
     uint8_t overlay_top, overlay_end;
+    int16_t glide;
+    uint8_t edited, kept, kept_gen;
     cf_chord_cfg_t saved;
     tc_gesture gesture;
-    struct { uint16_t rev; uint8_t id, down; } events[32];
+    struct { uint16_t rev; uint8_t id; int8_t delta; } events[32];
     uint8_t header[TCF_HEAD], chunk[256];
 } tcf __attribute__((section(".pool"), aligned(4)));
 
@@ -37,7 +39,7 @@ static int tcf_busy(void) { return tcf.prepared || tcf.transfer; }
 static int tcf_header_ok(const uint8_t *h)
 {
     uint32_t n = tc_u32(h+24), c = tc_u32(h+32), checks = tc_u32(h+36);
-    if (memcmp(h,"TCF1",4) || h[4]!=3 || h[5]!=TCF_HEAD || h[6] || h[7] ||
+    if (memcmp(h,"TCF1",4) || h[4]!=4 || h[5]!=TCF_HEAD || h[6] || h[7] ||
         memcmp(h+8, TCF_IDENT, sizeof TCF_IDENT) || h[21] || h[22] || h[23] ||
         n<TCF_HEAD+10 || n>TCF_SIZE || c<10 || c>n-TCF_HEAD ||
         checks<1 || checks>127 || checks>n-TCF_HEAD-c || tc_u32(h+40)!=n-TCF_HEAD-c-checks) return 0;
@@ -65,10 +67,12 @@ static int tcf_payload_ok(const uint8_t *h)
     for (unsigned s=1;s<=lesson[1];s++,n++) {
         const uint8_t *r=tc_step(lesson,s);
         uint8_t check=c[len+n];
-        if (r[2]!=1 || check>2 || !((r[3]==TC_PRESS && r[4]==1 && r[1]==1 && !check) ||
-            (r[3]==TC_TAP && r[1]==0))) return 0;
+        if (r[2]!=1 || check>3 || !((r[3]==TC_PRESS && r[4]==1 && r[1]==1 && !check) ||
+            (r[3]==TC_TAP && r[1]==0 && check<3) ||
+            (r[3]==TC_TURN && r[4]>=43 && r[4]<=46 && !r[1] && (!check || check==3)))) return 0;
         if (check==1 && r[4]!=34) return 0; /* BLACK 9 = C#5, physical key 20. */
         if (check==2 && cf_key_is_upper(r[4]-14)) return 0;
+        if (check==3 && (r[3]!=TC_TURN || r[4]!=44)) return 0; /* HOME KNOB2: musical key. */
         const uint8_t *p=r+6;
         unsigned lines=1,width=0;
         const uint8_t *font=c+tc_u16(c+4)+8;
@@ -83,7 +87,7 @@ static int tcf_payload_ok(const uint8_t *h)
         if (at+2>total) return 0;
         unsigned size=tc_u16(c+at); at+=2;
         if (!size || size>total-at || !tater_scene_version_ok(c+at,size,3)) return 0;
-        if (c[at] && (tc_scene_end(c+at)-tc_scene_top(c+at)>81 || tc_step(lesson,i+1)[3]!=TC_TAP)) return 0;
+        if (c[at] && (tc_scene_end(c+at)-tc_scene_top(c+at)>81 || tc_step(lesson,i+1)[3]==TC_PRESS)) return 0;
         at+=size;
     }
     return at==total;
@@ -124,6 +128,10 @@ static void tcf_exit(void)
         /* Events are ordered with existing note releases; a panic also clears temporary Lock/HOLD. */
         cf_post(CFE_PANIC,0,0,0);
         cs.chord=tcf.saved; cu.arp_on=tcf.arp; cu.scr=tcf.page;
+        fm1_irq_off(); trk[CF_PART_CHORD].p[P_GLIDE]=tcf.glide; fm1_irq_on();
+        cu.edited[CF_PART_CHORD]=tcf.edited;
+        cfk_on[CF_PART_CHORD]=tcf.kept; cfk_gen[CF_PART_CHORD]=tcf.kept_gen;
+        cu_spell_update();
         cf_send_config();
     }
     tcf.prepared=0; tcf.view=TCF_CLOSED; tcf.record=0; tcf.revision++;
@@ -136,29 +144,32 @@ static void tcf_start(void)
         cf_sn.sq_on || cf_sn.dm_on || cf_sn.sq_rec!=255 || cf_sn.out.sounding) { tcf.error=1; return; }
     st_async_drain();
     tcf.saved=cs.chord; tcf.page=cu.scr; tcf.arp=cu.arp_on;
+    tcf.glide=trk[CF_PART_CHORD].p[P_GLIDE]; tcf.edited=cu.edited[CF_PART_CHORD];
+    tcf.kept=cfk_on[CF_PART_CHORD]; tcf.kept_gen=cfk_gen[CF_PART_CHORD];
     tcf.prepared=1; tcf.error=0;
     cf_chord_defaults(&cs.chord); cu.arp_on=0; cu.scr=SCR_HOME;
     cf_post(CFE_PANIC,0,0,0); cf_send_config();
     tcf.view=TCF_STEP; tcf.lesson=1; tcf.step=1; tcf_new_step();
 }
 static void tcf_init(void) { tcf_mount(); tcf.view=TCF_WELCOME; }
-static void tcf_enqueue(unsigned id,int down)
+static void tcf_enqueue(unsigned id,int delta)
 {
     if (!tcf.painted || !tcf.armed || tcf.view!=TCF_STEP) return;
     if ((uint8_t)(tcf.write-tcf.read)>=32) { tcf.overflow=1; return; }
     unsigned at=tcf.write++ & 31u;
-    tcf.events[at].id=(uint8_t)id; tcf.events[at].down=(uint8_t)down;
+    tcf.events[at].id=(uint8_t)id; tcf.events[at].delta=(int8_t)delta;
     tcf.events[at].rev=tcf.revision;
 }
 static int tcf_key(unsigned key,int down)
 {
     uint32_t bit=1u<<key;
     if (down) {
-        int take=tcf.transfer || (tcf.view && !(tcf.view==TCF_STEP && tcf.record && tcf.record[3]==TC_TAP));
+        int take=tcf.transfer || (tcf.view && !(tcf.view==TCF_STEP && tcf.record &&
+            (tcf.record[3]==TC_TAP || tcf.record[3]==TC_TURN)));
         if (take) tcf.captured|=bit; else tcf.forwarded|=bit;
     }
     int take=(tcf.captured&bit)!=0;
-    if (!take) tcf_enqueue(14+key,down);
+    if (!take) tcf_enqueue(14+key,down?1:-1);
     if (!down) { tcf.captured&=~bit; tcf.forwarded&=~bit; }
     return take;
 }
@@ -168,8 +179,14 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
     rel |= (tcf.buttons & ~fm1_in.buttons) | (pr & ~fm1_in.buttons);
     tcf.buttons=fm1_in.buttons;
     if (!tcf.view && !tcf.transfer) return 0;
-    /* Consume encoders while a card owns the controls; MASTER remains the physical volume. */
-    for (unsigned e=0;e<NE;e++) (void)panel_enc(e);
+    /* HOME's four knobs use the stock handlers on playable steps. Other encoders remain captured. */
+    for (unsigned e=0;e<NE;e++) {
+        int d=panel_enc(e);
+        if (!d || tcf.transfer || !tcf.armed || !tcf.painted || tcf.view!=TCF_STEP || !tcf.record ||
+            cu.scr!=SCR_HOME || (tcf.record[3]!=TC_TAP && tcf.record[3]!=TC_TURN) || e<EN_K1 || e>EN_K4) continue;
+        ui_knob_turn((int)e-EN_K1,d); cu.idle_ms=0;
+        while (d) { int part=clampi(d,-127,127); tcf_enqueue(43+e-EN_K1,part); d-=part; }
+    }
     uint32_t minus=1u<<panel.btn[B_OCTDN], plus=1u<<panel.btn[B_OCTUP];
     if (tcf.transfer) return 1;
     if (pr&minus) { tcf_exit(); return 1; }
@@ -178,7 +195,7 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
     else if (tcf.view==TCF_DONE && (rel&plus) && tcf.menu_down) { tcf.menu_down=0; tcf_exit(); tcf.view=TCF_WELCOME; }
     else if (tcf.view==TCF_STEP) {
         if (pr&plus) tcf_enqueue(1,1);
-        if (rel&plus) tcf_enqueue(1,0);
+        if (rel&plus) tcf_enqueue(1,-1);
     }
     return 1;
 }
@@ -195,11 +212,14 @@ static void tcf_tick(void)
     while (tcf.read!=tcf.write) {
         unsigned at=tcf.read++ & 31u;
         if (tcf.events[at].rev!=tcf.revision) continue;
-        if (tcf.events[at].down && tcf.events[at].id==tcf.record[4]) tcf.evidence=tcf.released=0;
-        if (tc_feed(&tcf.gesture,tcf.record,tcf.events[at].id,tcf.events[at].down?1:-1)) tcf.released=1;
+        if (tcf.events[at].delta>0 && tcf.events[at].id==tcf.record[4] && tcf.record[3]!=TC_TURN) tcf.evidence=tcf.released=0;
+        int matched=tc_feed(&tcf.gesture,tcf.record,tcf.events[at].id,tcf.events[at].delta);
+        if (tcf.record[3]==TC_TURN) { if (tcf.events[at].id==tcf.record[4]) tcf.released=matched; }
+        else if (matched) tcf.released=1;
     }
     unsigned check=tcf.checks[tcf.flat];
     if (!check) tcf.evidence=1;
+    else if (check==3) tcf.evidence=cs.chord.quantize!=CF_Q_OFF && cs.chord.tonic==2;
     else if (tcf.gesture.down) {
         const cf_chord_out_t *o=&cf_sn.out;
         if (check==1 && o->buttons==(1u<<8)) tcf.evidence=1;
@@ -221,7 +241,7 @@ static void tcf_tick(void)
     /* Overlay only the prompted light; stock lights remain underneath. */
     if (tcf.record && ((fm1_ms/350u)&1u)) {
         unsigned id=tcf.record[4];
-        cf_led(fm1_led,id<14?panel.btn[id==1?B_OCTUP:B_OCTDN]:id,1);
+        if (id<41) cf_led(fm1_led,id<14?panel.btn[id==1?B_OCTUP:B_OCTDN]:id,1);
     }
 }
 #include "tater_cf_display.h"
