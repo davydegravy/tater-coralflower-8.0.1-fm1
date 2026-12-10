@@ -46,14 +46,14 @@ The bundled lesson font is 14,910 bytes. The candidate appears ample for one sma
 
 ## First lesson measurements
 
-The sections above record the unchanged baseline. After approval, [final fitted build 48666428746](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48666428746) at `c1e5e33` passed:
+The sections above record the unchanged baseline. After approval, [final fitted build 48672769592](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48672769592) at `419fb62` passed:
 
 | Region | Used bytes | Change from baseline | Free bytes |
 |---|---:|---:|---:|
-| Application code and stored data | 482,504 | +6,848 | 90,936 |
+| Application code and stored data | 482,392 | +6,736 | 91,048 |
 | Ordinary RAM | 96,812 | 0 | 1,492 |
-| Buffer pool | 329,944 | +644 | 14,120 |
+| Buffer pool | 329,952 | +652 | 14,112 |
 | RAM-resident code | 23,756 | 0 | 820 |
 | NOINIT | 6,896 | 0 | 8,768 |
 
-The pool retains the required 8,192-byte margin. No features were removed. The pack is 16,014 bytes in a 53,248-byte allocation at `0xA4000`; completion uses the following sector at `0xB1000`. Firmware and packer now enforce update-record exclusion. Native emulator tests verify writes stay inside this reserved range. Physical flash behavior remains untested. The radio-table licensing caution in `SEAMS.md` remains unresolved.
+The pool retains the required 8,192-byte margin. No features were removed. The pack is 16,145 bytes in a 53,248-byte allocation at `0xA4000`; completion uses the following sector at `0xB1000`. Firmware and packer now enforce update-record exclusion. Native emulator tests verify writes stay inside this reserved range. Physical flash behavior remains untested. The radio-table licensing caution in `SEAMS.md` remains unresolved.

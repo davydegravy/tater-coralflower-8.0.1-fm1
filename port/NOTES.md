@@ -41,3 +41,5 @@ The strip-enabled `8.0.1-tater3` build passed [run 48666428746](https://github.c
 ## HOME knob actions
 
 The first lesson now adds a KNOB2 step from C to D. Native tests exercise the real HOME handlers for all four knobs, wrong knob/direction, half-fill and reverse progress, KEY disabled despite a completed turn count, playing during the knob step, clean note release after advancing, and restoration of chord settings/GLIDE/edit flags. The restart check also passes. Earlier notes describing unsupported knob turns are historical; the current limits are in WORDS.md.
+
+The knob-enabled `8.0.1-tater4` build passed [run 48672769592](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48672769592) at `419fb62`. All transfer, lesson, HOME-knob and restart checks passed in CI. Pool use rises by 8 bytes from tater3; ordinary RAM is unchanged. Build files, pack, logs and screenshots are saved locally under ignored `build/final-tater4/`. Physical USB, sound, display timing and flash behavior still need a hardware trial. No FM-1 was accessed.

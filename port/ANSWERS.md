@@ -31,3 +31,7 @@ The learner chose "Existing SLOOP TATER style" and said: "The button and the ico
 ## Strips
 
 After seeing a SLOOP strip, the learner said "ok lets keep going". This pass connects live top/bottom strips and uses a top strip for the root-playing step. The revised wording was shown before the edit. Knob operation remains the next missing piece, not part of this pass.
+
+## Knob connection
+
+The learner said "ok continue" after the strip result and the proposed next step of connecting knobs. This pass enables the four HOME knobs on playable steps, with the original SLOOP-style turn fill, and adds a KNOB2 KEY-to-D step. The proposed words were shown before editing. Other pages, SELECT/ALGORITHM/PRESETS and held-button knob gestures remain outside this pass. No model upgrade, package installation or physical flashing was needed.
