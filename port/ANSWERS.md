@@ -15,3 +15,7 @@ Proposed first lesson: select the major chord in Top + Lock, then play a root. C
 ## Visibility update
 
 2026-12-10. The learner changed the visibility decision: "just make it public then". This applies to `tater-coralflower`; the kit and SLOOP repository settings were not changed. Standard public GitHub runners avoid private build compute charges. This does not change Codex usage limits. Local machine facts and hardware notes remain excluded.
+
+2026-12-10. The learner requested the repository name `tater-coralflower-fm1`. The repository and its local checkout were renamed; its public visibility and build scope are unchanged.
+
+2026-12-10. The learner then requested the version in the name. The final name is `tater-coralflower-8.0.1-fm1` (public). The baseline check is complete; lesson implementation awaits approval.

@@ -1,6 +1,8 @@
-# TATER for CoralFlower
+# TATER for CoralFlower 8.0.1 on FM-1
 
 Work in progress: unchanged CoralFlower 8.0.1 baseline only. No lesson player has been integrated.
+
+The unchanged build passes and matches the official release byte for byte. Code has room; ordinary RAM is tight. The proposed lesson storage has no saved-data overlap but needs update-record validation. See the [build and room report](port/ROOM.md).
 
 See [agreed scope](port/ANSWERS.md), [source and build record](port/SEAMS.md), and [room measurements](port/ROOM.md). CoralFlower source and its own README are under [firmware/](firmware/).
 
