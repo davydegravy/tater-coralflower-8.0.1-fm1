@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# TATER: focused first-lesson build using upstream's existing Linux toolchain.
+name: CoralFlower first lesson
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/first-lesson]
+    paths: ['firmware/**', 'port/**', 'lessons/**', '.github/workflows/coralflower-lesson.yml']
+permissions:
+  contents: read
+jobs:
+  lesson:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.11'
+      - name: Existing upstream build dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check --only-binary=Pillow 'Pillow==11.1.0' 'fonttools==4.66.1'
+          python3 -c 'from PIL import features; assert features.check("raqm")'
+          echo "JIELI_TOOLCHAIN=$HOME/.jieli/toolchain" >> "$GITHUB_ENV"
+          echo "AC79_SDK=$GITHUB_WORKSPACE/firmware/tools/sdk" >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: toolchain
+        with:
+          path: ~/.jieli
+          key: coralflower-jieli-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('firmware/tools/get_toolchain.sh') }}
+      - if: steps.toolchain.outputs.cache-hit != 'true'
+        run: sh firmware/tools/get_toolchain.sh "$HOME/.jieli"
+      - name: Pack the lesson
+        run: python3 port/pack_lesson.py lessons/01-major-chord.md build/major-chord.tcf
+      - name: Generate upstream emulator assets
+        working-directory: firmware
+        run: python3 tools/build.py --gen-only
+      - name: Native emulator end-to-end check
+        run: |
+          set -euo pipefail
+          mkdir -p build/lesson-test
+          cc -O1 -g -w -std=gnu11 -Ifirmware/tools/emu/web/compat -Ifirmware/build/gen -Ifirmware/firmware/src -DEMU_WEB -o build/lesson-test/check port/test_lesson.c
+          build/lesson-test/check build/major-chord.tcf build/lesson-test/flash.bin fresh | tee build/lesson-test/fresh.log
+          build/lesson-test/check build/major-chord.tcf build/lesson-test/flash.bin resume | tee build/lesson-test/resume.log
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for p in Path('build/lesson-test').glob('*.ppm'):
+              Image.open(p).resize((480,480),Image.Resampling.NEAREST).save(p.with_suffix('.png'))
+          PY
+      - name: Build fitted firmware
+        working-directory: firmware
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          ulimit -n 8192
+          ./build.sh --release 8.0.1-tater1 2>&1 | tee build/lesson-build.log
+      - name: Keep measured result
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: coralflower-first-lesson
+          retention-days: 7
+          path: |
+            build/major-chord.tcf
+            build/lesson-test/*.log
+            build/lesson-test/*.png
+            build/lesson-test/*.ppm
+            firmware/build/lesson-build.log
+            firmware/build/coralflower.sections
+            firmware/build/coralflower.symbols
+            firmware/build/gen/
+            firmware/build/release-8.0.1-tater1/

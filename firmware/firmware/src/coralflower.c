@@ -209,12 +209,14 @@ static void cf_ui_pump(void);
 #include "cf_sound.c"
 #include "cf_state.h"
 #include "cf_draw.c"
+#include "../../../port/tater_cf.h" /* TATER: fit hooks. */
 #include "cf_settings.c"           /* the settings in flash */
 #include "cf_ui.c"
 #include "cf_screens.c"
 #include "cf_splash.c"
 #include "fm6_store.c"
 #include "cf_backup.c"                     /* backup / restore over SysEx (after usb.c, the stores, cf_ui.c, cf_settings.c) */
+#include "../../../port/tater_cf.c" /* TATER: player and USB lesson storage. */
 #include "cf_shim.c"
 #include "cf_usb_host.c"
 

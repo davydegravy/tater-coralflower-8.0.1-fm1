@@ -1,0 +1,96 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Focused integration check in CoralFlower's existing native emulator.
+ * Calls the real SysEx command handler, with real modeled NOR and instrument input.
+ * Does not claim to test physical USB, flash timing, or the target machine code. */
+#include "../firmware/tools/emu/web/emu_web.c"
+#include <assert.h>
+
+static void button(unsigned b) { web_buttons(1u<<b); web_step(80); web_buttons(0); web_step(100); }
+static void key(unsigned k) { web_keys(1u<<k); web_step(100); web_keys(0); web_step(100); }
+static void shot(const char *name)
+{
+    char p[256]; snprintf(p,sizeof p,"build/lesson-test/%s.ppm",name);
+    FILE *f=fopen(p,"wb"); assert(f); fprintf(f,"P6\n240 240\n255\n");
+    const uint16_t *pix=web_fb();
+    for (unsigned i=0;i<240*240;i++) {
+        uint16_t v=pix[i]; uint8_t rgb[]={ (uint8_t)((v>>11)*255/31), (uint8_t)(((v>>5)&63)*255/63), (uint8_t)((v&31)*255/31) };
+        fwrite(rgb,1,3,f);
+    }
+    fclose(f);
+}
+static uint8_t pack[TCF_SIZE], outside[0x100000];
+static unsigned packlen;
+static uint32_t send(unsigned op,const uint8_t *raw,unsigned len,unsigned pos)
+{
+    uint8_t frame[400]={0x7d,0x46,0x4c,TCF_CMD,'T','C','F','1',0}; unsigned n=9;
+    frame[8]=(uint8_t)op;
+    if (op==2) for (unsigned i=0;i<5;i++) frame[n++]=(pos>>(i*7))&127;
+    for (unsigned a=0;a<len;) {
+        unsigned k=len-a<7?len-a:7, m=n++;
+        frame[m]=0;
+        for (unsigned i=0;i<k;i++) { frame[m]|=(raw[a+i]>>7)<<i; frame[n++]=raw[a+i]&127; }
+        a+=k;
+    }
+    assert(crb_handle(frame,n)==1);
+    assert(CRB_OUT[4]==TCF_CMD && CRB_OUT[5]==op);
+    return CRB_OUT[6];
+}
+static void load_pack(void)
+{
+    assert(send(1,pack,64,0)==0);
+    for (unsigned off=64;off<packlen;off+=256) {
+        unsigned n=packlen-off<256?packlen-off:256;
+        assert(send(2,pack+off,n,off)==0);
+    }
+    assert(send(3,0,0,0)==0 && tcf.mounted);
+}
+static void save_flash(const char *path)
+{ FILE *f=fopen(path,"wb"); assert(f); assert(fwrite(web_flash(),1,web_flash_size(),f)==web_flash_size()); fclose(f); }
+int main(int argc,char **argv)
+{
+    assert(argc==4);
+    FILE *f=fopen(argv[1],"rb"); assert(f); packlen=(unsigned)fread(pack,1,sizeof pack,f); fclose(f);
+    if (!strcmp(argv[3],"resume")) {
+        f=fopen(argv[2],"rb"); assert(f);
+        assert(fread(web_flash_stage(),1,web_flash_size(),f)==web_flash_size()); fclose(f);
+        web_flash_stage_len(web_flash_size()); web_boot(); web_step(2000);
+        assert(tcf.mounted && tcf.progress_at==1 && tcf.view==TCF_WELCOME);
+        shot("06-reboot"); button(12); assert(tcf.view==TCF_CLOSED);
+        key(7); assert(!cfc.out.sounding);
+        puts("PASS reboot: pack and completion persist; Just play releases notes"); return 0;
+    }
+    web_boot(); web_step(2000); assert(!tcf.mounted); shot("00-no-pack");
+    memcpy(outside,web_flash(),sizeof outside);
+    unsigned writes=web_flash_dirty();
+    uint8_t old=pack[8]; pack[8]='X'; assert(send(1,pack,64,0)==1); pack[8]=old;
+    assert(web_flash_dirty()==writes);
+    assert(send(1,pack,64,0)==0);
+    assert(send(2,pack+64,128,65)==1); /* out of order */
+    assert(send(2,pack+64,128,64)==0);
+    assert(send(3,0,0,0)==1); /* incomplete commit */
+    assert(send(4,0,0,0)==0 && !tcf.mounted);
+    load_pack();
+    assert(!memcmp(outside,web_flash(),TCF_BASE));
+    assert(!memcmp(outside+TCF_PROGRESS+4096,web_flash()+TCF_PROGRESS+4096,sizeof outside-TCF_PROGRESS-4096));
+    web_step(150); shot("01-welcome");
+    cf_chord_cfg_t before=cs.chord;
+    uint32_t music=st_crc32(&sq_st,sizeof sq_st);
+    button(13); assert(tcf.view==TCF_STEP && tcf.step==1);
+    button(13); assert(tcf.step==2); shot("02-choose-major");
+    key(22); assert(tcf.step==2); /* wrong chord */
+    key(20); assert(tcf.step==3); shot("03-play-root");
+    button(13); assert(tcf.step==3); /* Next cannot answer music */
+    key(9); assert(tcf.step==3); /* wrong root */
+    key(22); key(7); assert(tcf.step==3); /* correct root with minor is wrong */
+    key(20);
+    web_keys(1u<<7); web_step(150); assert(tcf.step==3 && tcf.evidence && cf_sn.out.n>=3);
+    web_keys(0); web_step(150); assert(tcf.step==4); shot("04-recognized");
+    button(13); assert(tcf.step==5); button(13); assert(tcf.view==TCF_DONE); shot("05-complete");
+    assert(tcf.progress_at==1); button(12);
+    assert(tcf.view==TCF_CLOSED && !tcf.prepared && !memcmp(&before,&cs.chord,sizeof before));
+    assert(st_crc32(&sq_st,sizeof sq_st)==music);
+    assert(!cfc.out.sounding); save_flash(argv[2]);
+    puts("PASS transfer: wrong fit, incomplete/out-of-order writes, abort, bounds and commit");
+    puts("PASS lesson: wrong chord/root rejected; major chord recognized; settings/music restored");
+    return 0;
+}

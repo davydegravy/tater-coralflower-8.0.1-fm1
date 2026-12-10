@@ -737,6 +737,8 @@ static void crb_event_trace(uint32_t lane, uint32_t offset)
 /* f: the bytes between F0 and F7 (7D 46 4C cmd args); 1 = answered */
 static int crb_handle(const uint8_t *f, uint32_t n)
 {
+    if (tcf_wire(f, n)) return 1; /* TATER: bounded lesson transfer on the existing USB envelope. */
+    if (tcf_busy()) return 0; /* TATER: no backup/restore of temporary lesson state. */
     const uint8_t *a = f + 4;
     uint32_t cmd, na, from = 5u;
     if (n < 4u || f[0] != CRB_HDR0 || f[1] != CRB_HDR1 || f[2] != CRB_HDR2)

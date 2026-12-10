@@ -1498,11 +1498,11 @@ static void cf_ui_pump(void)
                     int down = (int)(((now | tap) >> k) & 1u), idx;
                     int btn = cf_key_role(cs.chord.algo, (int)k, &idx) == CF_ROLE_BUTTON;
                     if ((uint32_t)(down ? (btn ? 1 : 2) : 0) == pass)
-                        ui_note_key((int)k, down);
+                        if (!tcf_key(k, down)) ui_note_key((int)k, down); /* TATER: own each key through release. */
                 }
         for (k = 0; k < CF_NKEYS; k++)           /* (a tap's release, after the roots it went with) */
             if ((tap >> k) & 1u & ~(cu.xkeys >> k))
-                ui_note_key((int)k, 0);
+                if (!tcf_key(k, 0)) ui_note_key((int)k, 0); /* TATER: short-tap release. */
         cu.idle_ms = 0;
     }
     cu.pkeys = now;
@@ -1525,6 +1525,8 @@ static void cf_ui_input(void)
     uint32_t rel = 0, pr = fm1_input_edges(&rel), i;
     int32_t d;
     CFU_INPUT();
+    cf_ui_pump(); /* TATER: keys still pass through the instrument while cards own panel buttons. */
+    if (tcf_controls(pr, rel)) { st_async_poll(); return; } /* TATER */
     CFU_MARK(CFU_SOUNDS);
     sq_home_poll();                              /* (a take from HOME ended: its bars, before its undo is kept) */
     sq_snd_poll();                               /* (the current pattern's sounds: 0.5) */
@@ -2025,6 +2027,7 @@ static void cf_ui_init(void)
     fb_full = 1;                                 /* (main.c cleared the panel after the splash) */
     cu.last_ms = fm1_ms;
     cu.booted = 1;
+    tcf_init(); /* TATER: mount the separately loaded lesson pack and show the start card. */
 }
 
 static void cf_ui_frame(void)                    /* ui_leds: the snapshot, the plant, the lights */
@@ -2044,6 +2047,7 @@ static void cf_ui_frame(void)                    /* ui_leds: the snapshot, the p
     cf_snapshot();
     cf_feed_plant(dt);
     cf_leds();
+    tcf_tick(); /* TATER: interpret input against the fresh musical snapshot; guide one light. */
     if (cu.pop && (int32_t)(cu.now - cu.pop_until) > 0)
         cu.pop = POP_NONE;
     CFU_MARK(CFU_IDLE);

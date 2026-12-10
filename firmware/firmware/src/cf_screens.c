@@ -600,6 +600,8 @@ static void cf_ui_draw(void)
                                                   * screen draws it (the owner saw it over the m6 key, 2026-10-19) */
     draw_keys();
     draw_knobs();
+    tcf_draw(); /* TATER: composite the lesson over the stock framebuffer. */
     cf_present();
+    tcf_painted(); /* TATER: only accept answers after the prompt has reached the display. */
     CFU_MARK(CFU_IDLE);
 }

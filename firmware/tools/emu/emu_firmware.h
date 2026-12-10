@@ -169,6 +169,7 @@ static void cf_ui_pump(void);
 #include "../../firmware/src/cf_state.h"
 #include "../../firmware/src/cf_usb_host.h"
 #include "../../firmware/src/cf_draw.c"
+#include "../../../port/tater_cf.h" /* TATER: same fit as hardware. */
 #include "../../firmware/src/cf_settings.c"
 #include "../../firmware/src/cf_ui.c"
 #include "../../firmware/src/cf_screens.c"
@@ -180,6 +181,7 @@ static void cf_ui_pump(void);
 #define CRB_STUB_GO(w) do { printf("restart: stub request %08X\n", (unsigned)(w)); fflush(stdout); exit(0); } while (0)
 #define CRB_UPDATE_SCREEN(t) printf("update: screen '%s'\n", (t))
 #define CRB_UBOOT_GO() do { printf("restart: ROM USB boot\n"); fflush(stdout); exit(0); } while (0)
+#include "../../../port/tater_cf.c" /* TATER: same player and storage as hardware. */
 #include "../../firmware/src/cf_shim.c"
 #include "../../firmware/src/cf_usb_host.c"
 

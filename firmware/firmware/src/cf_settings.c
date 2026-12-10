@@ -771,6 +771,7 @@ static void settings_poll(void)
 {
     uint32_t now = cu.now, h;
     int quiet, rc;
+    if (tcf_busy()) return; /* TATER: temporary lesson settings must never autosave. */
     if (cr_safe || !cu.booted || cfs_restore_lock)
         return;
     if (cfs_sounding())
@@ -812,6 +813,7 @@ static void settings_poll(void)
 /* main.c, after the power-on calibration: at once */
 static void settings_save(void)
 {
+    if (tcf_busy()) return; /* TATER: do not persist temporary lesson settings. */
     if (!cr_safe && !cfs_restore_lock)
         cf_settings_write(0);
 }

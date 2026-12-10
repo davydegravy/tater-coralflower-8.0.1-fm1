@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef TATER_CF_H
+#define TATER_CF_H
+static int tcf_busy(void);
+static int tcf_key(unsigned key, int down);
+static int tcf_controls(uint32_t presses, uint32_t releases);
+static void tcf_init(void);
+static void tcf_tick(void);
+static void tcf_draw(void);
+static void tcf_painted(void);
+static int tcf_wire(const uint8_t *f, uint32_t n);
+#endif
