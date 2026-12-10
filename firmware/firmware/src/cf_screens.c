@@ -512,7 +512,7 @@ static void cf_ui_draw(void)
     CFU_MARK(CFU_DRAW);
     fb_unclip();
     if (tcf_draw()) { cf_present(); tcf_painted(); return; } /* TATER: a card owns the screen, including the intro. */
-    if (cf_intro_draw(cu.frame_dt)) {
+    if (!tcf_strip() && cf_intro_draw(cu.frame_dt)) { /* TATER: show the live instrument beneath a strip. */
         CFU_MARK(CFU_IDLE);
         return;
     }
@@ -601,6 +601,7 @@ static void cf_ui_draw(void)
                                                   * screen draws it (the owner saw it over the m6 key, 2026-10-19) */
     draw_keys();
     draw_knobs();
+    tcf_overlay(); /* TATER: compose the strip before the single LCD present; no stock-frame flicker. */
     cf_present();
     CFU_MARK(CFU_IDLE);
 }

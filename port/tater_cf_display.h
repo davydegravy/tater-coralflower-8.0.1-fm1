@@ -100,14 +100,49 @@ static void tcf_choice(unsigned right,const char *label)
     }
     tcf_frame(x,188,w+8,cap+8,0);
 }
+static const uint8_t *tcf_step_scene(void)
+{
+    if (tcf.transfer || tcf.view!=TCF_STEP || !tcf.record) return 0;
+    const uint8_t *s=tcf.scenes;
+    for (unsigned i=0;i<tcf.flat;i++) s+=2+tc_u16(s);
+    return s;
+}
+static int tcf_strip(void)
+{
+    const uint8_t *s=tcf_step_scene();
+    return s && s[2]!=0;
+}
+static uint16_t tcf_pixel(unsigned y,unsigned color)
+{
+    if (y<tcf.overlay_top || y>=tcf.overlay_end) return fb_lut[color];
+    uint16_t v=tcf_colors[color&31];
+    if (color&32) v=(uint16_t)(0xfe54+0x9000-v);
+    return (uint16_t)((v>>8)|(v<<8));
+}
+static void tcf_overlay(void)
+{
+    const uint8_t *s=tcf_step_scene();
+    if (!s || !s[2]) return;
+    fb_clip(0,tcf.overlay_top,240,tcf.overlay_end);
+    fb_rect(0,tcf.overlay_top,240,tcf.overlay_end-tcf.overlay_top,0);
+    tcf_scene(s+2,tc_u16(s));
+    fb_unclip();
+    tcf_painted();
+}
 static int tcf_draw(void)
 {
+    tcf.overlay_top=tcf.overlay_end=0;
     if (!tcf.view && !tcf.transfer) return 0;
+    if (tcf_strip()) {
+        const uint8_t *s=tcf_step_scene()+2;
+        tcf.overlay_top=(uint8_t)tc_scene_top(s); tcf.overlay_end=(uint8_t)tc_scene_end(s);
+        cf_palette_build();
+        return 0;
+    }
     tcf_palette(); fb_unclip(); fb_fill(0);
     if (tcf.transfer) { tcf_center(90,"Loading lessons..."); return 1; }
     if (tcf.view==TCF_STEP && tcf.record) {
-        const uint8_t *s=tcf.scenes;
-        for (unsigned i=0;i<tcf.flat;i++) s+=2+tc_u16(s);
+        const uint8_t *s=tcf_step_scene();
         tcf_scene(s+2,tc_u16(s));
         return 1;
     }

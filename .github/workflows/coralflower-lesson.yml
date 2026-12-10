@@ -56,7 +56,7 @@ jobs:
           set -euo pipefail
           mkdir -p build
           ulimit -n 8192
-          ./build.sh --release 8.0.1-tater2 2>&1 | tee build/lesson-build.log
+          ./build.sh --release 8.0.1-tater3 2>&1 | tee build/lesson-build.log
       - name: Keep measured result
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -72,4 +72,4 @@ jobs:
             firmware/build/coralflower.sections
             firmware/build/coralflower.symbols
             firmware/build/gen/
-            firmware/build/release-8.0.1-tater2/
+            firmware/build/release-8.0.1-tater3/

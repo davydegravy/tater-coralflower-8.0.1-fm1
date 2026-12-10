@@ -205,11 +205,11 @@ static void cf_flash_input(void);
 /* Keep autosave progressing during long draws too; no full UI reentry. */
 #define CF_PUMP() do { cf_ui_pump(); st_async_poll(); } while (0)
 static void cf_ui_pump(void);
+#include "../../../port/tater_cf.h" /* TATER: display and fit hooks. */
 #include "cf_fb.c"
 #include "cf_sound.c"
 #include "cf_state.h"
 #include "cf_draw.c"
-#include "../../../port/tater_cf.h" /* TATER: fit hooks. */
 #include "cf_settings.c"           /* the settings in flash */
 #include "cf_ui.c"
 #include "cf_screens.c"

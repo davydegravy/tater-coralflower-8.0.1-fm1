@@ -32,3 +32,5 @@ Keep the major-selection step before that musical card. The instrument checks th
 Add explanation, attribution and a video link under `Notes for the lesson author`; those notes stay in the readable source and are not displayed on the FM-1. Avoid personal details. Share the Markdown source alongside its pack so another author can adapt it.
 
 Follow [the loading guide](INSTALL-PAGE.md) only after the matching fitted firmware is installed. This first fit accepts one lesson per pack, not a whole course. A new feature outside [WORDS.md](WORDS.md) needs a firmware change first.
+
+For a live instruction, use `Strip top` or `Strip` instead of `Card` on a key-tap step. Keep it to three wrapped lines and omit OCT choice fields. `[OCT-]` still exits. The example now uses a top strip while playing the root. This needs the `8.0.1-tater3` fit once; subsequent card/strip edits only need a new pack.

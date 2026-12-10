@@ -164,12 +164,12 @@ static void cf_fx_chain(int32_t *l, int32_t *r, uint32_t n);
 #define CF_PUMP() do { cf_ui_pump(); st_async_poll(); } while (0)
 #endif
 static void cf_ui_pump(void);
+#include "../../../port/tater_cf.h" /* TATER: same display and fit hooks as hardware. */
 #include "../../firmware/src/cf_fb.c"
 #include "../../firmware/src/cf_sound.c"
 #include "../../firmware/src/cf_state.h"
 #include "../../firmware/src/cf_usb_host.h"
 #include "../../firmware/src/cf_draw.c"
-#include "../../../port/tater_cf.h" /* TATER: same fit as hardware. */
 #include "../../firmware/src/cf_settings.c"
 #include "../../firmware/src/cf_ui.c"
 #include "../../firmware/src/cf_screens.c"

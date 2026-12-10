@@ -18,6 +18,7 @@ static struct {
     uint16_t flat, revision, progress_at;
     uint8_t view, mounted, transfer, prepared, painted, armed, evidence, released;
     uint8_t lesson, step, read, write, overflow, page, arp, error, menu_down;
+    uint8_t overlay_top, overlay_end;
     cf_chord_cfg_t saved;
     tc_gesture gesture;
     struct { uint16_t rev; uint8_t id, down; } events[32];
@@ -36,7 +37,7 @@ static int tcf_busy(void) { return tcf.prepared || tcf.transfer; }
 static int tcf_header_ok(const uint8_t *h)
 {
     uint32_t n = tc_u32(h+24), c = tc_u32(h+32), checks = tc_u32(h+36);
-    if (memcmp(h,"TCF1",4) || h[4]!=2 || h[5]!=TCF_HEAD || h[6] || h[7] ||
+    if (memcmp(h,"TCF1",4) || h[4]!=3 || h[5]!=TCF_HEAD || h[6] || h[7] ||
         memcmp(h+8, TCF_IDENT, sizeof TCF_IDENT) || h[21] || h[22] || h[23] ||
         n<TCF_HEAD+10 || n>TCF_SIZE || c<10 || c>n-TCF_HEAD ||
         checks<1 || checks>127 || checks>n-TCF_HEAD-c || tc_u32(h+40)!=n-TCF_HEAD-c-checks) return 0;
@@ -81,7 +82,8 @@ static int tcf_payload_ok(const uint8_t *h)
     for (unsigned i=0;i<n;i++) {
         if (at+2>total) return 0;
         unsigned size=tc_u16(c+at); at+=2;
-        if (!size || size>total-at || c[at] || !tater_scene_version_ok(c+at,size,3)) return 0;
+        if (!size || size>total-at || !tater_scene_version_ok(c+at,size,3)) return 0;
+        if (c[at] && (tc_scene_end(c+at)-tc_scene_top(c+at)>81 || tc_step(lesson,i+1)[3]!=TC_TAP)) return 0;
         at+=size;
     }
     return at==total;
@@ -111,6 +113,7 @@ static void tcf_new_step(void)
 {
     tcf.record=tc_step(tc_lesson(tcf.course,1),tcf.step);
     tcf.flat=tcf.step-1; tcf.revision++; tcf.painted=0; tcf.armed=0;
+    fb_full=1; /* TATER: a card/strip transition changes the palette ownership of rows. */
     tcf.evidence=tcf.released=0; tcf.read=tcf.write=0;
     memset(&tcf.gesture,0,sizeof tcf.gesture);
     tcf.serial=cf_sn.out.serial; tcf.lost=cf_evq_lost;
@@ -124,6 +127,7 @@ static void tcf_exit(void)
         cf_send_config();
     }
     tcf.prepared=0; tcf.view=TCF_CLOSED; tcf.record=0; tcf.revision++;
+    tcf.overlay_top=tcf.overlay_end=0;
     tcf.read=tcf.write=0; tcf.painted=0; cf_palette_build(); fb_full=1;
 }
 static void tcf_start(void)

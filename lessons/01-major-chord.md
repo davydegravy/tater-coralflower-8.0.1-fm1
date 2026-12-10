@@ -12,7 +12,7 @@
 2. **Card:** Pick a major chord. / Tap [BLACK 9], marked M. / Count black keys / from the left.
    - **Do:** tap C#5
    - **Until:** major selected
-3. **Card:** Now play its root. / Hold [5], the fifth white key. / Hear C major, then let go.
+3. **Strip top:** Hold [5], fifth white key. / Hear C major. Let go.
    - **Do:** tap C4
    - **Until:** major played
 4. **Card:** You played three notes / with one finger. / M chose the chord type. / White key chose its root.

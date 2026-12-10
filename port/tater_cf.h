@@ -7,6 +7,9 @@ static int tcf_controls(uint32_t presses, uint32_t releases);
 static void tcf_init(void);
 static void tcf_tick(void);
 static int tcf_draw(void);
+static int tcf_strip(void);
+static void tcf_overlay(void);
+static uint16_t tcf_pixel(unsigned y, unsigned color);
 static void tcf_painted(void);
 static int tcf_wire(const uint8_t *f, uint32_t n);
 #endif

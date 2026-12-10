@@ -47,6 +47,21 @@ static void load_pack(void)
 }
 static void save_flash(const char *path)
 { FILE *f=fopen(path,"wb"); assert(f); assert(fwrite(web_flash(),1,web_flash_size(),f)==web_flash_size()); fclose(f); }
+static uint32_t check_strip(void)
+{
+    assert(tcf_strip() && tcf.overlay_end>tcf.overlay_top && tcf.overlay_end-tcf.overlay_top<=81);
+    uint16_t palette[64]; memcpy(palette,fb_lut,sizeof palette);
+    cf_palette_build(); assert(!memcmp(palette,fb_lut,sizeof palette));
+    uint32_t hash=2166136261u;
+    for (unsigned y=0;y<240;y++) for (unsigned x=0;x<240;x++) {
+        unsigned at=y*240+x;
+        if (y>=tcf.overlay_top && y<tcf.overlay_end) continue;
+        /* The live panel outside the strip must match CoralFlower's own framebuffer and palette exactly. */
+        assert(web_fb()[at]==fb_lut[fb[at]&63]);
+        hash=(hash^web_fb()[at])*16777619u;
+    }
+    return hash;
+}
 int main(int argc,char **argv)
 {
     assert(argc==4);
@@ -90,13 +105,16 @@ int main(int argc,char **argv)
     button(13); assert(tcf.step==2); shot("02-choose-major");
     key(22); assert(tcf.step==2); /* wrong chord */
     key(20); assert(tcf.step==3); shot("03-play-root");
+    uint32_t live_before=check_strip();
     button(13); assert(tcf.step==3); /* Next cannot answer music */
     key(9); assert(tcf.step==3); /* wrong root */
     key(22); key(7); assert(tcf.step==3); /* correct root with minor is wrong */
     key(20);
     web_keys(1u<<7); web_step(150); assert(tcf.step==3 && tcf.evidence && cf_sn.out.n>=3);
+    assert(check_strip()!=live_before); /* Instrument display continues to react while the strip stays open. */
     shot("03-root-held");
     web_keys(0); web_step(150); assert(tcf.step==4); shot("04-recognized");
+    assert(!tcf_strip() && tcf.overlay_end==0); /* Back to a full card, without stale strip ownership. */
     button(13); assert(tcf.step==5); button(13); assert(tcf.view==TCF_DONE); shot("05-complete");
     assert(tcf.progress_at==1); button(12);
     assert(tcf.view==TCF_CLOSED && !tcf.prepared && !memcmp(&before,&cs.chord,sizeof before));

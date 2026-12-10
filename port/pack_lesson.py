@@ -17,7 +17,7 @@ MAX_SIZE = 0xD000
 CHECKS = {'major selected': 1, 'major played': 2}
 
 def validate(blob):
-    if len(blob) < 64 or blob[:8] != b'TCF1\x02\x40\0\0' or blob[8:24] != IDENT.ljust(16, b'\0'):
+    if len(blob) < 64 or blob[:8] != b'TCF1\x03\x40\0\0' or blob[8:24] != IDENT.ljust(16, b'\0'):
         raise ValueError('not a CoralFlower 8.0.1 TATER pack')
     size, crc, course_len, count = struct.unpack_from('<4I', blob, 24)
     scene_len = struct.unpack_from('<I', blob, 40)[0]
@@ -33,8 +33,10 @@ def validate(blob):
     if course[start + 1] != count:
         raise ValueError('musical check count differs from steps')
     at = course.index(0, start + 2) + 1
+    actions = []
     for check in blob[64 + course_len:64 + course_len + count]:
         r = course[at:at + 1 + course[at]]
+        actions.append(r[3])
         if r[2] != 1 or check > 2 or not ((r[3:6] == bytes([1, 1, 1]) and r[1] == 1 and not check) or (r[3] == 3 and not r[1])):
             raise ValueError('only OCT+ choices and sounding key taps are supported')
         if check == 1 and r[4] != 34:
@@ -43,11 +45,14 @@ def validate(blob):
             raise ValueError('major played requires a white root key')
         at += len(r)
     at = 64 + course_len + count
-    for _ in range(count):
+    for step in range(count):
         if at + 2 > size: raise ValueError('missing scene length')
         n = struct.unpack_from('<H', blob, at)[0]; at += 2
-        if not n or at + n > size or blob[at] != 0: raise ValueError('invalid card scene')
+        if not n or at + n > size: raise ValueError('invalid scene')
         tater_scene.validate_scene(blob[at:at+n], version=3)
+        if blob[at]:
+            height = blob[at+1] if blob[at] == 240 else 240 - blob[at]
+            if height > 81 or actions[step] != 3: raise ValueError('strips require a key tap and at most three lines')
         at += n
     if at != size: raise ValueError('trailing scene data')
     padded = blob.ljust(MAX_SIZE, b'\xff')
@@ -59,7 +64,10 @@ def validate(blob):
 def pack(path):
     lines, checks = [], []
     for line in path.read_text().splitlines():
-        if re.match(r'\d+\. \*\*Card:', line): checks.append(0)
+        if re.match(r'\d+\. \*\*(Card|Strip|Strip top):', line):
+            checks.append(0)
+            # The shared gesture record keeps its text; the separate scene selects the display kind.
+            line = re.sub(r'\*\*Strip(?: top)?:', '**Card:', line)
         m = re.fullmatch(r'\s*- \*\*Until:\*\* (.+)', line)
         if m:
             if not checks or checks[-1] or m[1] not in CHECKS: raise ValueError('unsupported or duplicate Until')
@@ -73,11 +81,17 @@ def pack(path):
     scenes = bytearray()
     for fields in tater_scene.read_authored_lesson(path)[3]:
         # The universal compiler supplies the original control borders, icons and footer geometry.
-        fields = dict(fields, **{'OCT-': 'Just play'})
+        fields = dict(fields)
+        if 'Card' in fields:
+            fields['OCT-'] = 'Just play'
+        elif any(k in fields for k in ('Strip', 'Strip top')):
+            if 'OCT-' in fields or 'OCT+' in fields: raise ValueError('strips cannot show OCT choices')
+        else:
+            raise ValueError('this fit supports Card, Strip and Strip top')
         scene = tater_scene.compile_step_scene(fields)
         scenes.extend(struct.pack('<H', len(scene)) + scene)
     payload = original[32:32 + course_len] + bytes(checks) + scenes
-    header = struct.pack('<4sBBBB16s5I20x', b'TCF1', 2, 64, 0, 0, IDENT, 64 + len(payload), zlib.crc32(payload), course_len, len(checks), len(scenes))
+    header = struct.pack('<4sBBBB16s5I20x', b'TCF1', 3, 64, 0, 0, IDENT, 64 + len(payload), zlib.crc32(payload), course_len, len(checks), len(scenes))
     return validate(header + payload)
 
 if __name__ == '__main__':
