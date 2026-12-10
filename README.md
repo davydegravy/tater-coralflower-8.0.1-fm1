@@ -1,6 +1,6 @@
 # TATER for CoralFlower
 
-Private work in progress: unchanged CoralFlower 8.0.1 baseline only. No lesson player has been integrated.
+Work in progress: unchanged CoralFlower 8.0.1 baseline only. No lesson player has been integrated.
 
 See [agreed scope](port/ANSWERS.md), [source and build record](port/SEAMS.md), and [room measurements](port/ROOM.md). CoralFlower source and its own README are under [firmware/](firmware/).
 

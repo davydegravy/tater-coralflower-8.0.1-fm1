@@ -14,4 +14,4 @@ For updates, compare the recorded upstream commit with the proposed release, the
 
 ## License caution
 
-Keep TATER, Teachie Beachie and CoralFlower notices and bundled licenses. Both codebases use GPL-3.0-only. `firmware/LICENSING.md` flags captured M-VAVE radio tables whose upstream permission is not established. This private baseline does not resolve that issue or authorize removing Bluetooth; review it before sharing a derived build.
+Keep TATER, Teachie Beachie and CoralFlower notices and bundled licenses. Both codebases use GPL-3.0-only. `firmware/LICENSING.md` flags captured M-VAVE radio tables whose upstream permission is not established. Making this baseline public at the learner's request does not resolve that issue or authorize removing Bluetooth; the source retains upstream's warning. Review this before distributing a fitted firmware.

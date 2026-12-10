@@ -11,3 +11,7 @@
 The learner approved creating the private repository, committing and pushing the starting point, and running an unchanged build-and-room check. Stop with those results before lesson implementation. The check uses CoralFlower 8.0.1 and its upstream Linux build dependencies on an ephemeral GitHub runner; it installs no tools on the learner's computer.
 
 Proposed first lesson: select the major chord in Top + Lock, then play a root. Confirm a fresh learner root press and the resulting major chord. Layout, assignments and state preservation remain implementation work, not accepted tests.
+
+## Visibility update
+
+2026-12-10. The learner changed the visibility decision: "just make it public then". This applies to `tater-coralflower`; the kit and SLOOP repository settings were not changed. Standard public GitHub runners avoid private build compute charges. This does not change Codex usage limits. Local machine facts and hardware notes remain excluded.

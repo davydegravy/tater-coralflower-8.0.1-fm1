@@ -1,8 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# TATER: private baseline check adapted from CoralFlower's release.yml.
+# TATER: baseline check adapted from CoralFlower's release.yml.
 name: CoralFlower unchanged baseline
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/coralflower-baseline]
+    paths:
+      - '.github/workflows/coralflower-baseline.yml'
+      - 'firmware/**'
 permissions:
   contents: read
 jobs:
@@ -47,7 +52,7 @@ jobs:
           sha256sum -c SHA256SUMS
           echo 'ba1fdd6af8a47e32cef72477a1bfbdced3396002b59b4b9347bda98bca6597ab  coralflower-8.0.1.fwsc' | sha256sum -c -
           echo '5fd745b61124327ab0da9e81fee44c023222b59d64d1eebd5ff065490939d5ec  coralflower-8.0.1-app.bin' | sha256sum -c -
-      - name: Keep private build evidence
+      - name: Keep build evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
