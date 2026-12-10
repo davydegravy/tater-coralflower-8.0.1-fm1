@@ -4,7 +4,7 @@ This first fit plays **one lesson per pack**, using the universal TATER card and
 
 | Field | Supported behavior |
 |---|---|
-| `Card` | Up to five lines, separated by ` / `. The packer checks their width. |
+| `Card` | Up to five authored lines, separated by ` / `. The shared scene compiler wraps them and checks the footer space. |
 | `OCT+` | Advance an explanation card. |
 | `Do: tap C#5` | Press and release physical BLACK 9. The prompted key lights. |
 | `Until: major selected` | Check the major selection after that tap. Must accompany `tap C#5`. |
@@ -16,4 +16,6 @@ The lesson temporarily uses Top + Lock, the C major scale, Basic quantize and ar
 
 Completion is saved; an unfinished lesson starts again at its beginning. Sending a pack replaces the old lesson and clears completion.
 
-Knob checks, quizzes, scene layouts, a lesson browser and other setup choices are not connected in this fit. Adding a new check or setup behavior requires firmware work; changing supported lesson text and steps does not.
+Cards use the SLOOP TATER peach/red palette, rounded control borders, key icons and knob direction glyphs from the universal scene compiler. Bracketed key names fill while held. Bottom OCT choices use the same borders and placement as SLOOP. Knob pictures are supported; knob turns are currently consumed and neither change instrument settings nor complete steps while a lesson is open.
+
+Knob checks, quizzes, strips, a lesson browser and other setup choices are not connected in this fit. Adding a new check or setup behavior requires firmware work; changing supported lesson text and steps does not.

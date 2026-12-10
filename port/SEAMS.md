@@ -29,10 +29,12 @@ Keep TATER, Teachie Beachie and CoralFlower notices and bundled licenses. Both c
 
 The lesson refuses to start while playing, recording or holding notes. It saves chord settings and screen state, temporarily selects Top + Lock with arpeggiator off, and restores settings on exit. The song and sound are retained. Input remains owned through release; stale queued events cannot answer a new prompt.
 
-`.github/workflows/coralflower-lesson.yml` packs the lesson, runs the native emulator check and builds `8.0.1-tater1` using upstream's existing toolchain. The original baseline workflow remains a historical reproducibility gate, not the fitted-build workflow.
+`.github/workflows/coralflower-lesson.yml` packs the lesson, runs the native emulator check and builds `8.0.1-tater2` using upstream's existing toolchain. The original baseline workflow remains a historical reproducibility gate, not the fitted-build workflow.
 
 ### Transfer and storage
 
-`TCF1` packs hold a 64-byte fit-specific header, shared `T2C1` course/font data and one check byte per step. The header records exact identity, lengths and payload CRC. Maximum size is 53,248 bytes. The final sector stores completion only; its updater-scan tail stays erased. Both packer and firmware reject payloads resembling loader update records.
+`TCF1` packs hold a 64-byte fit-specific header, shared `T2C1` course/font data and one check byte per step, then length-prefixed universal card scenes. Envelope version 2 adds the scene section length at header offset 40; version 1 packs are rejected before erase. The header records exact identity, lengths and payload CRC. Maximum size is 53,248 bytes. The final sector stores completion only; its updater-scan tail stays erased. Both packer and firmware reject payloads resembling loader update records.
 
 The existing CoralFlower SysEx dispatcher handles prefix `7d 46 4c 5a`, marker `TCF1`, then discovery/begin/write/commit/abort. Begin validates identity and idle state before erase. Writes must be ordered and bounded, use upstream flash coordination, and read back. Commit validates the complete payload and programs the header last. Abort/timeout leaves an incomplete pack unmounted. A rejected busy begin followed by abort leaves the active lesson's saved settings intact. Discovery does not write flash.
+
+The display adapter `tater_cf_display.h` reuses the SLOOP font ramps and rounded-ring geometry with CoralFlower palette indices. `tools/tater_scene.py` supplies the existing key/knob icons and layout; `player/scene.h` validates scenes on the instrument. Leaving TATER restores CoralFlower’s own palette. This display support does not enable knob turn checks.

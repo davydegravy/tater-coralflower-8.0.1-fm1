@@ -95,6 +95,7 @@ int main(int argc,char **argv)
     key(22); key(7); assert(tcf.step==3); /* correct root with minor is wrong */
     key(20);
     web_keys(1u<<7); web_step(150); assert(tcf.step==3 && tcf.evidence && cf_sn.out.n>=3);
+    shot("03-root-held");
     web_keys(0); web_step(150); assert(tcf.step==4); shot("04-recognized");
     button(13); assert(tcf.step==5); button(13); assert(tcf.view==TCF_DONE); shot("05-complete");
     assert(tcf.progress_at==1); button(12);
@@ -104,6 +105,14 @@ int main(int argc,char **argv)
     assert(!memcmp(&before,&saved.s.chord,sizeof before));
     assert(st_crc32(&sq_st,sizeof sq_st)==music);
     assert(!cfc.out.sounding); save_flash(argv[2]);
+    /* Leaving the lesson restores CoralFlower's palette as well as its musical settings. */
+    uint16_t original_palette[64]; memcpy(original_palette,fb_lut,sizeof original_palette);
+    cf_palette_build(); assert(!memcmp(original_palette,fb_lut,sizeof original_palette));
+    f=fopen("build/lesson-test/controls.scene","rb"); assert(f);
+    uint8_t scene[1024]; unsigned scene_len=(unsigned)fread(scene,1,sizeof scene,f); fclose(f);
+    assert(tater_scene_version_ok(scene,scene_len,3));
+    tcf_palette(); fb_unclip(); fb_fill(0); tcf_scene(scene,scene_len); cf_present(); shot("07-control-icons");
+    cf_palette_build();
     puts("PASS transfer: wrong fit, incomplete/out-of-order writes, abort, bounds and commit");
     puts("PASS lesson: wrong chord/root rejected; major chord recognized; settings/music restored");
     return 0;

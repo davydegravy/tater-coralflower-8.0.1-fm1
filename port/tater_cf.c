@@ -3,6 +3,7 @@
  * Included after cf_backup.c; all interpretation and flash writes run in the foreground. */
 #include "../player/course.h"
 #include "../player/gesture.h"
+#include "../player/scene.h"
 #define TCF_BASE 0xA4000u
 #define TCF_SIZE 0xD000u
 #define TCF_PROGRESS 0xB1000u
@@ -12,7 +13,7 @@
 enum { TCF_CLOSED, TCF_WELCOME, TCF_STEP, TCF_DONE };
 /* Larger state belongs in the existing pool, not the nearly full ordinary RAM. */
 static struct {
-    const uint8_t *course, *record, *checks;
+    const uint8_t *course, *record, *checks, *scenes;
     uint32_t length, pos, serial, lost, captured, forwarded, pending_ms, buttons;
     uint16_t flat, revision, progress_at;
     uint8_t view, mounted, transfer, prepared, painted, armed, evidence, released;
@@ -35,11 +36,11 @@ static int tcf_busy(void) { return tcf.prepared || tcf.transfer; }
 static int tcf_header_ok(const uint8_t *h)
 {
     uint32_t n = tc_u32(h+24), c = tc_u32(h+32), checks = tc_u32(h+36);
-    if (memcmp(h,"TCF1",4) || h[4]!=1 || h[5]!=TCF_HEAD || h[6] || h[7] ||
+    if (memcmp(h,"TCF1",4) || h[4]!=2 || h[5]!=TCF_HEAD || h[6] || h[7] ||
         memcmp(h+8, TCF_IDENT, sizeof TCF_IDENT) || h[21] || h[22] || h[23] ||
         n<TCF_HEAD+10 || n>TCF_SIZE || c<10 || c>n-TCF_HEAD ||
-        checks!=n-TCF_HEAD-c || checks<1 || checks>127) return 0;
-    for (unsigned i=40;i<TCF_HEAD;i++) if (h[i]) return 0;
+        checks<1 || checks>127 || checks>n-TCF_HEAD-c || tc_u32(h+40)!=n-TCF_HEAD-c-checks) return 0;
+    for (unsigned i=44;i<TCF_HEAD;i++) if (h[i]) return 0;
     return 1;
 }
 /* A pack must not resemble the update loader's cleanup records at sector tails. */
@@ -76,7 +77,14 @@ static int tcf_payload_ok(const uint8_t *h)
         }
         if (lines>5 || width>232) return 0;
     }
-    return 1;
+    uint32_t at=len+n;
+    for (unsigned i=0;i<n;i++) {
+        if (at+2>total) return 0;
+        unsigned size=tc_u16(c+at); at+=2;
+        if (!size || size>total-at || c[at] || !tater_scene_version_ok(c+at,size,3)) return 0;
+        at+=size;
+    }
+    return at==total;
 }
 static int tcf_program(uint32_t off,const uint8_t *p,uint32_t n)
 {
@@ -91,9 +99,10 @@ static int tcf_program(uint32_t off,const uint8_t *p,uint32_t n)
 static void tcf_mount(void)
 {
     const uint8_t *h=tcf_flash(TCF_BASE);
-    tcf.mounted=0; tcf.course=tcf.record=tcf.checks=0;
+    tcf.mounted=0; tcf.course=tcf.record=tcf.checks=tcf.scenes=0;
     if (!flash_ok || !tcf_header_ok(h) || !tcf_payload_ok(h)) return;
     tcf.course=h+TCF_HEAD; tcf.checks=tcf.course+tc_u32(h+32); tcf.mounted=1;
+    tcf.scenes=tcf.checks+tc_u32(h+36);
     tcf.progress_at=0;
     /* Progress is a completion log, outside the immutable CRC. Never write in the scanned tail. */
     while (tcf.progress_at<3840 && tcf_flash(TCF_PROGRESS)[tcf.progress_at]!=255) tcf.progress_at++;
@@ -115,7 +124,7 @@ static void tcf_exit(void)
         cf_send_config();
     }
     tcf.prepared=0; tcf.view=TCF_CLOSED; tcf.record=0; tcf.revision++;
-    tcf.read=tcf.write=0; tcf.painted=0; fb_full=1;
+    tcf.read=tcf.write=0; tcf.painted=0; cf_palette_build(); fb_full=1;
 }
 static void tcf_start(void)
 {
@@ -211,57 +220,7 @@ static void tcf_tick(void)
         cf_led(fm1_led,id<14?panel.btn[id==1?B_OCTUP:B_OCTDN]:id,1);
     }
 }
-static const uint8_t *tcf_font(void)
-{ return tcf.course ? tcf.course+tc_u16(tcf.course+4)+8 : 0; }
-static unsigned tcf_width(const char *s)
-{
-    const uint8_t *f=tcf_font(); unsigned w=0;
-    for (;*s && *s!='\n';s++) w+=f[6+8*((uint8_t)*s-32)+4];
-    return w;
-}
-static void tcf_text(int x,int y,const char *s)
-{
-    const uint8_t *f=tcf_font();
-    if (!f) { fb_text(&CF_FONT_UI,x,y,s,FL_INK,1); return; }
-    for (;*s && *s!='\n';s++) {
-        const uint8_t *g=f+6+8*((uint8_t)*s-32), *bits=f+6+8*95+tc_u16(g+6);
-        for (unsigned i=0;i<(unsigned)g[0]*g[1];i++) {
-            unsigned q=i*3, a=((unsigned)bits[q/8]<<8 | bits[q/8+1]) >> (13-(q&7));
-            unsigned v=a&7u;
-            if (v>=2) fb_pset(x+(int8_t)g[2]+i%g[0],y+(int8_t)g[3]+i/g[0],v>=6?FL_INK:v>=4?FL_INK2:FL_INK3);
-        }
-        x+=g[4];
-    }
-}
-static void tcf_center(int y,const char *s)
-{
-    if (tcf_font()) tcf_text((240-(int)tcf_width(s))/2,y,s);
-    else fb_text_c(&CF_FONT_UI,120,y,s,FL_INK,1);
-}
-static int tcf_draw(void)
-{
-    if (!tcf.view && !tcf.transfer) return 0;
-    fb_unclip(); fb_fill(FL_BG);
-    fb_text_c(&CF_FONT_UI,120,8,"TATER / CoralFlower 8.0.1",FL_INK2,1);
-    if (tcf.transfer) { tcf_center(90,"Loading lessons..."); return 1; }
-    if (tcf.view==TCF_WELCOME) {
-        tcf_center(45,"Play a major chord");
-        tcf_center(78,tcf.mounted?(tcf.progress_at?"Completed. Try again?":"Ready for a lesson?"):"No lessons loaded.");
-        tcf_center(110,tcf.error?"Stop music. Release keys.":"CoralFlower / ChoralRoot");
-        tcf_center(136,"Felucca / Teachie Beachie");
-        tcf_center(165,tcf.mounted?"OCT+ Start lesson":"Send a pack over USB.");
-    } else if (tcf.view==TCF_DONE) {
-        tcf_center(55,"Lesson complete!");
-        tcf_center(90,"You played a major chord.");
-        tcf_center(140,"OCT+ Lesson start");
-    } else if (tcf.record) {
-        const char *s=(const char *)tcf.record+6; int y=45;
-        while (*s) { tcf_center(y,s); while (*s && *s!='\n') s++; if (*s) s++; y+=26; }
-        tcf_center(185,tcf.record[3]==TC_PRESS?"OCT+ Next":"Follow the blinking key.");
-    }
-    tcf_center(215,"OCT- Just play");
-    return 1;
-}
+#include "tater_cf_display.h"
 static void tcf_painted(void) { tcf.painted=1; }
 
 /* Existing USB SysEx envelope 7D 46 4C, command 90, then TCF1 and operation.

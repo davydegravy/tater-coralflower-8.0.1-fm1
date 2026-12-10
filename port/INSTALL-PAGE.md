@@ -4,7 +4,7 @@
 
 ## Firmware comes first, once
 
-The FM-1 must run this repository's `8.0.1-tater1` fitted firmware. Stock CoralFlower and TATER for SLOOP cannot load this pack. Installing that firmware is a separate hardware step requiring explicit approval, a fresh full backup and a known recovery route. No physical instrument was flashed during development. A custom installer is deferred; do not send a raw `.fwsc` directly to m-bootloader.
+The FM-1 must run this repository's `8.0.1-tater2` fitted firmware. Stock CoralFlower and TATER for SLOOP cannot load this pack. Installing that firmware is a separate hardware step requiring explicit approval, a fresh full backup and a known recovery route. No physical instrument was flashed during development. A custom installer is deferred; do not send a raw `.fwsc` directly to m-bootloader.
 
 ## Send or replace a lesson
 

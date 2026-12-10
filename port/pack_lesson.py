@@ -10,16 +10,18 @@ import tempfile
 import zlib
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import tater_pack
+import tater_scene
 
 IDENT = b'CF8.0.1-TATER'
 MAX_SIZE = 0xD000
 CHECKS = {'major selected': 1, 'major played': 2}
 
 def validate(blob):
-    if len(blob) < 64 or blob[:8] != b'TCF1\x01\x40\0\0' or blob[8:24] != IDENT.ljust(16, b'\0'):
+    if len(blob) < 64 or blob[:8] != b'TCF1\x02\x40\0\0' or blob[8:24] != IDENT.ljust(16, b'\0'):
         raise ValueError('not a CoralFlower 8.0.1 TATER pack')
     size, crc, course_len, count = struct.unpack_from('<4I', blob, 24)
-    if size != len(blob) or size > MAX_SIZE or any(blob[40:64]) or course_len < 10 or not 1 <= count <= 127 or 64 + course_len + count != size:
+    scene_len = struct.unpack_from('<I', blob, 40)[0]
+    if size != len(blob) or size > MAX_SIZE or any(blob[44:64]) or course_len < 10 or not 1 <= count <= 127 or 64 + course_len + count + scene_len != size:
         raise ValueError('invalid pack bounds')
     if zlib.crc32(blob[64:]) != crc:
         raise ValueError('pack checksum mismatch')
@@ -31,7 +33,7 @@ def validate(blob):
     if course[start + 1] != count:
         raise ValueError('musical check count differs from steps')
     at = course.index(0, start + 2) + 1
-    for check in blob[64 + course_len:]:
+    for check in blob[64 + course_len:64 + course_len + count]:
         r = course[at:at + 1 + course[at]]
         if r[2] != 1 or check > 2 or not ((r[3:6] == bytes([1, 1, 1]) and r[1] == 1 and not check) or (r[3] == 3 and not r[1])):
             raise ValueError('only OCT+ choices and sounding key taps are supported')
@@ -40,6 +42,14 @@ def validate(blob):
         if check == 2 and (53 + r[4] - 14) % 12 not in (0, 2, 4, 5, 7, 9, 11):
             raise ValueError('major played requires a white root key')
         at += len(r)
+    at = 64 + course_len + count
+    for _ in range(count):
+        if at + 2 > size: raise ValueError('missing scene length')
+        n = struct.unpack_from('<H', blob, at)[0]; at += 2
+        if not n or at + n > size or blob[at] != 0: raise ValueError('invalid card scene')
+        tater_scene.validate_scene(blob[at:at+n], version=3)
+        at += n
+    if at != size: raise ValueError('trailing scene data')
     padded = blob.ljust(MAX_SIZE, b'\xff')
     for off in range(3840, MAX_SIZE, 4096):
         if padded[off + 6:off + 8] == b'AT' and padded[off:off + 2] != b'\0\0':
@@ -60,8 +70,14 @@ def pack(path):
         source.write_text('\n'.join(lines) + '\n')
         original = tater_pack.pack([source], 'CORAL8.0.1')
     course_len = struct.unpack_from('<I', original, 24)[0]
-    payload = original[32:32 + course_len] + bytes(checks)
-    header = struct.pack('<4sBBBB16s4I24x', b'TCF1', 1, 64, 0, 0, IDENT, 64 + len(payload), zlib.crc32(payload), course_len, len(checks))
+    scenes = bytearray()
+    for fields in tater_scene.read_authored_lesson(path)[3]:
+        # The universal compiler supplies the original control borders, icons and footer geometry.
+        fields = dict(fields, **{'OCT-': 'Just play'})
+        scene = tater_scene.compile_step_scene(fields)
+        scenes.extend(struct.pack('<H', len(scene)) + scene)
+    payload = original[32:32 + course_len] + bytes(checks) + scenes
+    header = struct.pack('<4sBBBB16s5I20x', b'TCF1', 2, 64, 0, 0, IDENT, 64 + len(payload), zlib.crc32(payload), course_len, len(checks), len(scenes))
     return validate(header + payload)
 
 if __name__ == '__main__':

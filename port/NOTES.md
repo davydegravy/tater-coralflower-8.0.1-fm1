@@ -15,6 +15,7 @@ To repeat with existing upstream-generated headers:
 
 ```sh
 python3 -B port/pack_lesson.py lessons/01-major-chord.md build/major-chord.tcf
+python3 -B port/preview_controls.py
 mkdir -p build/lesson-test
 cc -O1 -g -w -std=gnu11 -Ifirmware/tools/emu/web/compat -Ifirmware/build/gen -Ifirmware/firmware/src -DEMU_WEB -o build/lesson-test/check port/test_lesson.c
 build/lesson-test/check build/major-chord.tcf build/lesson-test/flash.bin fresh
@@ -24,3 +25,7 @@ build/lesson-test/check build/major-chord.tcf build/lesson-test/flash.bin resume
 The workflow generates headers using upstream's existing build tools. Screenshots use the emulator's byte-swapped RGB565 layout. Cards were inspected for fit/readability.
 
 This is a native build of the source, not execution of the pi32v2 firmware binary. Physical display, sound, USB MIDI transport and flash timing have not been checked. The test invokes the SysEx dispatcher directly; successful simulated upload does not prove the host MIDI backend or real USB connection. No physical FM-1 was accessed. Keep future hardware observations in ignored `port/HARDWARE-TEST-NOTES.md` and attachments under `build/`.
+
+## SLOOP visual style correction
+
+The initial plain-text renderer omitted the documented control frames. At the learner’s request, the fit now uses the universal scene compiler and SLOOP’s exact peach/red RGB565 ramps, rounded rings and knob/key glyphs. Native screenshots cover the musical cards, held-key inversion and a visual-only knob fixture; the latter does not demonstrate knob turn recognition. Native lesson and restart checks still pass. The new envelope requires the matching `8.0.1-tater2` firmware.
