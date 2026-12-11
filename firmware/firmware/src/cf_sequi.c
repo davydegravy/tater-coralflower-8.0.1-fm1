@@ -1639,6 +1639,9 @@ static uint32_t sq_cur_pat(void)                 /* 0xFF: none (HOME's sounds) *
 }
 static void sq_snd_want(uint32_t pat, uint32_t part, uint32_t *e, uint32_t *pos)   /* part's sound under pat */
 {
+#ifdef TATER_C4_SESSION_EXPERIMENTAL
+    if (tcf_session_preview(pat, part, e, pos)) return; /* TATER: temporary sound for this owner only. */
+#endif
     if (pat < SQ_NPAT && cfps_where(pat, part, e, pos))
         return;
     cf_snd_at(part, part == CF_PART_LAYER ? cs.snd_layer : cs.snd[part], e, pos);

@@ -100,13 +100,20 @@ int main(int argc,char **argv)
     assert(tcf.view==TCF_MENU); web_enc(EMU_E_SELECT,3); web_step(80); button(B_OCTUP); settle();
     assert(tcf.view==TCF_STEP && tcf.engine.step==0 && !cf_sn.running);
     /* Held keys cannot leak out through exit; timeout retains the snapshot. */
-    button(B_PLAY); button(B_OCTDN); web_enc(EMU_E_SELECT,5); web_step(80);
+    cfps_rec_t before=cfps;
+    button(B_PLAY);
+    web_enc(EMU_E_PRESETS,1); web_enc(EMU_E_SELECT,1); web_step(140);
+    assert(tcf_session.preview[1][0] && tcf_session.preview[1][1]);
+    web_step(900); /* A full two-pattern cycle at 300 BPM. */
+    assert(!memcmp(&cfps,&before,sizeof before));
+    button(B_OCTDN); web_enc(EMU_E_SELECT,5); web_step(80);
     web_keys(1u<<7); web_step(40); button(B_OCTUP); web_step(5200);
     assert(tcf.view==TCF_FAULT && tcf.prepared && tcf_session.valid && tcf_busy());
     assert(!cf_sn.running && !cf_sn.out.sounding);
     web_keys(0); web_step(60); button(B_OCTUP); settle();
     assert(tcf.view==TCF_CLOSED && !tcf.prepared && !tcf_session.valid && !cf4_session_active);
     same_sound();
+    assert(!memcmp(&cfps,&before,sizeof before));
     /* The same lesson must also use HOME's rhythm and empty-project beat paths. */
     for (unsigned mode=0;mode<2;mode++) {
         dmr.last=mode==0;

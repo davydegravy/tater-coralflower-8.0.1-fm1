@@ -10,6 +10,7 @@ build=root/'build/parity'
 original=root/'lessons/01-major-chord.md'
 walk(original,build)
 walk(root/"port/c4/examples/01-follow.md",build)
+walk(root/"port/c4/examples/01-sounds.md",build)
 with TemporaryDirectory(prefix='cf4-robot-') as tmp:
     lesson=Path(tmp)/original.name
     text=original.read_text()
@@ -28,4 +29,4 @@ with TemporaryDirectory(prefix='cf4-robot-') as tmp:
     try: compile_course([lesson],build/'test_schema_ui')
     except ValueError as error: assert 'Robot' in str(error)
     else: raise AssertionError('unsupported action accepted')
-print('PASS C4 simulator walk: original and guided lessons, wrong root stops at step 3, correction, identical pack, rejected REC')
+print('PASS C4 simulator walk: original, guided and sound lessons, wrong root stops at step 3, correction, identical pack, rejected REC')

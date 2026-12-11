@@ -43,7 +43,7 @@ static int tcf_show_target(int apply)
     if (*p==CF4C_DIAL) {
         /* GLIDE is an edit to a live sound with nonuniform detents. Leave it
          * under the learner's control. */
-        if (!p[1] && p[2]==5) return 0;
+        if (!p[1] && (p[2]==5 || p[2]==0 || p[2]==6)) return 0;
         if (a[0]!=6 || a[1]!=p[2] || a[2]) return 0;
         cf4_dial d=cf4_native_dial(p[1],p[2]);
         int target=tc_u16(p+4);
@@ -53,7 +53,11 @@ static int tcf_show_target(int apply)
             if (delta%5) return 0;
             delta/=5;
         }
-        if (apply && delta) ui_knob_turn(p[2]-2,delta);
+        if (apply && delta) {
+            if (p[2]==0) ui_select(delta); /* METRONOME destination only */
+            else if (p[2]==1) ui_algo(delta);
+            else ui_knob_turn(p[2]-2,delta);
+        }
         return 1;
     }
     if (a[0]!=1) return 0;

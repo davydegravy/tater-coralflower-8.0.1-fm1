@@ -20,7 +20,19 @@ static int walk_native(const char *file)
         unsigned op,id,count;
         if (scanf("%u %u %u",&op,&id,&count)!=3) return 4;
         if (op==1 && id<14) button(tcf_button_map[id]);
-        else if (op==6 && id>=2 && id<=5 && count<=255) turn(EMU_E_K1+id-2,(int8_t)count);
+        else if (op==6 && id<7 && count<=255) {
+            static const uint8_t roles[]={EMU_E_SELECT,EMU_E_ALGO,EMU_E_K1,EMU_E_K2,EMU_E_K3,EMU_E_K4,EMU_E_PRESETS};
+            int delta=(int8_t)count;
+            if (!count) {
+                unsigned n;
+                const uint8_t *p=cf4_field(e,CF4_UNTIL,&n);
+                if (n!=7 || p[1]!=CF4C_DIAL || p[2] || p[3]!=id || (id!=0 && id!=6)) return 6;
+                cf4_dial d=cf4_native_dial(0,id);
+                if (!cf4_dial_valid(d,tc_u16(p+5))) return 6;
+                delta=cf4_dial_distance(d,d.value,tc_u16(p+5),0);
+            }
+            turn(roles[id],delta);
+        }
         else if ((op==3 || op==4 || op==5) && id<27) {
             web_keys(held|(1u<<id)); web_step(op==4?600:100);
             if (op==5) held|=1u<<id;

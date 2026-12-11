@@ -33,9 +33,27 @@ static int cf4_chord_page(void *ctx,const uint8_t *p,unsigned size)
 static cf4_dial cf4_native_dial(unsigned page,unsigned encoder)
 {
     cf4_dial d={0,0,0,0,0};
-    if (page>1 || cu.pop || cu.scr!=(page?SCR_SEQ:SCR_HOME)) return d;
+    if (page>1 || cu.scr!=(page?SCR_SEQ:SCR_HOME)) return d;
+    /* The native popup shows this encoder's value. Other readings remain hidden.
+     * The page gate still waits for the popup to close before advancing. */
+    if (cu.pop && (page || !((encoder==0 && cu.pop==POP_SOUND_BASS) ||
+        (encoder==6 && cu.pop==POP_SOUND_CHORD) || (encoder==1 && cu.pop==POP_ALGO)))) return d;
     d.available=1;
-    if (page==0 && encoder==2) { d.value=cs.chord.quantize; d.maximum=2; }
+    if (page==0 && (encoder==0 || encoder==6)) {
+        unsigned part=encoder==0?CF_PART_BASS:CF_PART_CHORD;
+        d.minimum=1; d.maximum=cf_snd_count(part); d.wraps=1;
+        d.value=cf_snd_pos(part)+1;
+        uint32_t engine,pos;
+        sq_snd_want(sq_cur_pat(),part,&engine,&pos);
+        d.available=!cf_stage[part].taken && cf_snd[part].engine==engine && cf_snd[part].pos==pos &&
+            trk[part].engine==trk[part].eng_req && !trk[part].xf_on;
+    } else if (page==0 && encoder==1) {
+        /* ui_algo uses Lock first in each pair, unlike the stored enum. */
+        d.value=cs.chord.algo==CF_ALG_TOP_LOCK?0:cs.chord.algo==CF_ALG_TOP?1:
+                cs.chord.algo==CF_ALG_SIDE_LOCK?2:3;
+        d.maximum=3;
+    } else if (page==1 && encoder==0) { d.value=dm_seq_to; d.maximum=1; }
+    else if (page==0 && encoder==2) { d.value=cs.chord.quantize; d.maximum=2; }
     else if (page==0 && encoder==3) { d.value=cs.chord.tonic; d.maximum=11; d.wraps=1; d.available=cs.chord.quantize!=CF_Q_OFF; }
     else if (page==0 && encoder==4) {
         d.value=cs.chord.scale; d.maximum=CF_NSCALES-1; d.available=cs.chord.quantize!=CF_Q_OFF;

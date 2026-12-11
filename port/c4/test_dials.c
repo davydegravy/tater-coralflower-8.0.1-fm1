@@ -13,7 +13,7 @@ static void turn(unsigned role,int delta) { web_enc(role,delta); web_step(120); 
 static void step(unsigned n) { assert(tcf.view==TCF_STEP && tcf.engine.step==n); }
 int main(int argc,char **argv)
 {
-    assert(argc==3+CF_NSCALES+CF_NCLICKS);
+    assert(argc==4+CF_NSCALES+CF_NCLICKS);
     for (unsigned i=0;i<CF_NSCALES;i++) assert(!strcasecmp(argv[3+i],CF_SCALES[i].name));
     for (unsigned i=0;i<CF_NCLICKS;i++) assert(!strcasecmp(argv[3+CF_NSCALES+i],CF_CLICKS[i].name));
     FILE *f=fopen(argv[1],"rb"); assert(f);
@@ -112,6 +112,51 @@ int main(int argc,char **argv)
     assert(trk[CF_PART_CHORD].p[P_GLIDE]==original_glide && cf_click_sound==original_click);
     button(B_OCTDN); step(0); button(B_OCTDN); turn(EMU_E_SELECT,5); button(B_OCTUP);
     assert(tcf.view==TCF_CLOSED && !memcmp(&cs,&original,sizeof cs));
+    f=fopen(argv[argc-1],"rb"); assert(f);
+    n=fread(course,1,sizeof course,f); fclose(f);
+    assert(n>64 && tcf_mount_c4(course+64,n-64));
+    web_step(120); st_async_drain();
+    cs.snd[0]=cs.snd[1]=1; cu.sel_btn=3; dm_seq_to=0;
+    sq_snd_poll(); web_step(200); sq_snd_poll();
+    assert(cf_snd_pos(0)==1 && cf_snd_pos(1)==1);
+    original=cs;
+    button(B_OCTUP); button(B_OCTUP); step(0);
+    turn(EMU_E_ALGO,1); step(0); assert(cu.pop==POP_ALGO);
+    assert(tcf_control_fill(TC_DIAL_FRAME+1)==127 && !cf4_chord_key().available);
+    turn(EMU_E_ALGO,1); web_step(1500); step(1);
+    assert(cs.chord.algo==CF_ALG_SIDE_LOCK);
+    turn(EMU_E_ALGO,-2); web_step(1500); step(2);
+    assert(cs.chord.algo==CF_ALG_TOP_LOCK);
+    tcf.engine.hint_ms=fm1_ms-45100u; web_step(80);
+    assert(tcf.engine.phase==CF4_HELP && !tcf.show_offer);
+    for (unsigned role=EMU_E_SELECT;role<=EMU_E_K4;role++) web_enc(role,1);
+    web_step(100); assert(cf_snd_pos(0)==1);
+    cf_set_t before_retry=cs; int glide=trk[0].p[P_GLIDE];
+    button(B_OCTDN); step(2);
+    assert(!cu.pop && cf_snd_pos(0)==1 && cf_snd_pos(1)==1);
+    assert(!memcmp(&cs,&before_retry,sizeof cs) && trk[0].p[P_GLIDE]==glide);
+    turn(EMU_E_SELECT,2); web_step(1300); step(2); /* wrong part */
+    turn(EMU_E_PRESETS,1); step(2);
+    assert(cu.pop==POP_SOUND_CHORD && tcf_control_fill(TC_DIAL_FRAME+6)==127);
+    turn(EMU_E_PRESETS,2); step(2); assert(tcf_control_fill(TC_DIAL_FRAME+6)==-127);
+    turn(EMU_E_PRESETS,-1); web_step(1300); step(3);
+    assert(cf_snd_pos(0)==3 && cf_snd_pos(1)==3);
+    turn(EMU_E_SELECT,-1); assert(cu.pop==POP_SOUND_BASS);
+    assert(tcf_control_fill(TC_DIAL_FRAME)==-255);
+    web_step(1300); step(4);
+    assert(cf_snd_pos(1)==2 && cs.snd[0]==1 && cs.snd[1]==1);
+    web_keys(1u<<7); web_step(100); assert(cf_sn.out.sounding);
+    web_keys(0); web_step(120); step(5);
+    button(B_SEQ); step(6);
+    turn(EMU_E_SELECT,1); step(7); assert(dm_seq_to==1 && cf_snd_pos(1)==2);
+    button(B_OCTUP); web_step(200);
+    assert(tcf.view==TCF_DONE && !memcmp(&cs,&original,sizeof cs));
+    assert(cu.sel_btn==3 && !dm_seq_to && cf_snd_pos(0)==1 && cf_snd_pos(1)==1);
+    button(B_OCTDN); step(0); turn(EMU_E_PRESETS,-2);
+    assert(cf_snd_pos(0)+1==cf_snd_count(0)); /* wrap to final sound */
+    button(B_OCTDN); turn(EMU_E_SELECT,5); button(B_OCTUP); web_step(200);
+    assert(tcf.view==TCF_CLOSED && cf_snd_pos(0)==1 && cf_snd_pos(1)==1);
+    puts("PASS C4 encoders: algorithm order, preview fill/reversal, wrong part, wrap, metronome destination, replay, restore");
     puts("PASS C4 guides: native scale, glide and click, steady keys, three-beat bar lights, wrap, ordered roots, replay and exit");
     puts("PASS C4 Show me: page, tempo, unavailable page help, held key, captured turns, exit");
     puts("PASS C4 dials: native HOME/metronome navigation, tempo fill/reversal, level/meter/quantize targets, unavailable controls, complete restoration");

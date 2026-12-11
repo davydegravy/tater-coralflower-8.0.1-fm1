@@ -67,7 +67,7 @@ def robot_moves(text,phrases):
                 op,key,count=seq[i:i+3]
                 if op==1 and key in (0,1,8,11,12): pass
                 elif op in (3,4,5,8,10): pass
-                elif op==6 and 2<=key<=5 and count: pass
+                elif op==6 and key<7 and count: pass
                 else: raise ValueError(f'Robot needs a concrete supported gesture: {clause}')
             out.extend(seq)
     return bytes(out)
@@ -122,7 +122,14 @@ def condition(text):
     if value in ('page home','page metronome'):
         return bytes((2,6,int(value.endswith('metronome'))))
     target=None
-    if value.startswith('scale ') and value[6:] in SCALES:
+    algorithms=('top lock','top','side lock','side')
+    if value.startswith('algorithm ') and value[10:] in algorithms:
+        target=(0,1,algorithms.index(value[10:]))
+    elif value in ('destination sequencer','destination rhythm machine'):
+        target=(1,0,int(value.endswith('rhythm machine')))
+    elif re.fullmatch(r'(chord|bass) sound [0-9]{1,3}',value):
+        target=(0,6 if value.startswith('chord') else 0,int(value.split()[2]))
+    elif value.startswith('scale ') and value[6:] in SCALES:
         target=(0,4,SCALES.index(value[6:]))
     elif value.startswith('click ') and value[6:] in CLICKS:
         target=(1,3,CLICKS.index(value[6:]))
@@ -237,7 +244,7 @@ def compile_step(lesson, authored):
         normalized=[]
         for tag,data in fields:
             if tag==F['DO']:
-                if len(data)!=3 or data[:2]!=bytes((6,encoder)): raise ValueError('Do must name the target knob')
+                if len(data)!=3 or data[:2]!=bytes((6,encoder)): raise ValueError('Do must name the target encoder')
                 data=bytes((6,encoder,0))
             normalized.append((tag,data))
         fields=normalized

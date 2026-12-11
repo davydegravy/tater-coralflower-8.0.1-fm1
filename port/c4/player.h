@@ -195,9 +195,16 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
 {
     rel|=(tcf.buttons&~fm1_in.buttons)|(pr&~fm1_in.buttons); tcf.buttons=fm1_in.buttons;
     uint32_t minus=1u<<panel.btn[B_OCTDN], plus=1u<<panel.btn[B_OCTUP];
+    if (!tcf.transfer && !tcf.view &&
+        ((fm1_in.buttons&(minus|plus))!=(minus|plus) || !tcf.course)) return 0;
+    /* panel_enc consumes accumulated turns. Drain all seven while TATER owns
+     * input, including help, demo, upload, menu and restoration frames. */
+    static const uint8_t roles[]={EN_SELECT,EN_ALGO,EN_K1,EN_K1+1,EN_K1+2,EN_K1+3,EN_PRESET};
+    int turns[7];
+    for (unsigned id=0;id<7;id++) turns[id]=panel_enc(roles[id]);
+    int playable=tcf_playable();
     if (tcf.transfer) return 1;
     if (!tcf.view) {
-        if ((fm1_in.buttons&(minus|plus))!=(minus|plus) || !tcf.course) return 0;
         cf4_input_feed(&tcf.input,0,1,1,0,0,fm1_ms);
         cf4_input_feed(&tcf.input,1,1,1,0,0,fm1_ms);
         tcf_view(TCF_WELCOME); return 1;
@@ -264,16 +271,23 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
             if (id==1 && tcf.menu_down) { tcf.menu_down=0; tcf_menu_answer(1); }
         }
     }
-    int select=panel_enc(EN_SELECT);
+    int select=turns[0];
     if (tcf.painted && (tcf.view==TCF_LIST || tcf.view==TCF_MENU) && select) {
         if (tcf.view==TCF_LIST) tcf.lesson=clampi((int)tcf.lesson+select,1,tcf.course[6]);
         else tcf.menu=clampi((int)tcf.menu+select,0,5);
         tcf.selection_ms=fm1_ms; fb_full=1;
     }
-    if (tcf_playable() && (cu.scr==SCR_HOME || cu.scr==SCR_SEQ)) for (unsigned k=0;k<4;k++) {
-        int delta=panel_enc(EN_K1+k);
-        if (delta) { ui_knob_turn(k,delta); cu.idle_ms=0;
-            cf4_input_feed(&tcf.input,43+k,delta,0,1,tcf.engine.revision,fm1_ms); }
+    if (playable && tcf_playable() && (cu.scr==SCR_HOME || cu.scr==SCR_SEQ)) {
+        for (unsigned id=0;id<7;id++) {
+            int delta=turns[id];
+            if (!delta) continue;
+            if (!id && cu.scr==SCR_SEQ) ui_select(delta);
+            else if (id==1) ui_algo(delta);
+            else if (id>=2 && id<=5) ui_knob_turn(id-2,delta);
+            else if (!tcf_preview_turn(id?CF_PART_CHORD:CF_PART_BASS,delta)) continue;
+            cu.idle_ms=0;
+            cf4_input_feed(&tcf.input,41+id,delta,0,1,tcf.engine.revision,fm1_ms);
+        }
     }
     return 1;
 }

@@ -20,14 +20,45 @@ typedef struct {
     int16_t drum_params[P_COUNT];
     int16_t drum_knobs[DV_NLANE][9];
     uint8_t drum_att[DV_NLANE];
-    uint8_t valid;
+    /* Zero inherits the original. Other values are one-based sound numbers. */
+    uint8_t preview[SQ_NPAT+1][2], sel_btn, valid;
 } cf4_session_snapshot;
 _Static_assert(sizeof(cf4_session_snapshot)<=2048, "TATER practice snapshot must fit its 2 KB budget");
 
 #ifdef TATER_C4_SESSION_EXPERIMENTAL
 /* The lifecycle controller owns this pointer; no flash writes or allocation.
  * It must clear the pointer before releasing the session's capture/save guards. */
-static const cf4_session_snapshot *cf4_session_active;
+static cf4_session_snapshot *cf4_session_active;
+_Static_assert(CF_LIST_MAX<=255,"sound numbers must fit preview slots");
+static unsigned tcf_preview_owner(unsigned pat,unsigned part)
+{
+    return pat<SQ_NPAT && cfps.r[pat][part].own?pat+1u:0u;
+}
+static int tcf_session_preview(unsigned pat,unsigned part,uint32_t *engine,uint32_t *pos)
+{
+    if (!cf4_session_active || !cf4_session_active->valid || part>=2) return 0;
+    unsigned number=cf4_session_active->preview[tcf_preview_owner(pat,part)][part];
+    if (!number) return 0;
+    cf_snd_at(part,number-1u,engine,pos);
+    return 1;
+}
+static int tcf_preview_turn(unsigned part,int delta)
+{
+    if (!cf4_session_active || !cf4_session_active->valid || part>=2 || !delta) return 0;
+    int count=(int)cf_snd_count(part);
+    if (!count) return 0;
+    /* Read the same desired sound as the sequencer, even if a bar transition
+     * has not published its new metadata yet. Never call ui_snd_heard here:
+     * it changes pattern assignments and can discard a saved tweak. */
+    unsigned pat=sq_cur_pat(),owner=tcf_preview_owner(pat,part);
+    uint32_t engine,pos;
+    sq_snd_want(pat,part,&engine,&pos);
+    int index=wrapi((int)cf_snd_index(part,engine,pos)+delta,count);
+    cf4_session_active->preview[owner][part]=(uint8_t)(index+1);
+    /* sq_snd_poll handles immediate and next-bar loads, edits and linked envelopes. */
+    cf_pop(part==CF_PART_BASS?POP_SOUND_BASS:POP_SOUND_CHORD,1200);
+    return 1;
+}
 static const cf4_live_sound *cf4_session_sound(unsigned owner,unsigned part,const cf_snd_t *meta)
 {
     if (!cf4_session_active || !cf4_session_active->valid || part>=3) return 0;
@@ -89,6 +120,7 @@ static int cf4_session_capture(cf4_session_snapshot *s)
             fm1_irq_on(); return 0; /* Never silently omit an unsupported patch format. */
         }
     }
+    memset(s->preview,0,sizeof s->preview); s->sel_btn=cu.sel_btn;
     s->settings=cs;
     for (unsigned part=0;part<3;part++) {
         const track_t *t=&trk[part]; cf4_live_sound *d=&s->sound[part];
@@ -123,7 +155,7 @@ static int cf4_session_restore(cf4_session_snapshot *s)
         t->xf_on=t->xf=t->xp_n=t->nmono=t->mono_note=0;
         eng_state_clear(part);
     }
-    cs=s->settings; cf_click_sound=cs.click;
+    cs=s->settings; cf_click_sound=cs.click; cu.sel_btn=s->sel_btn;
     for (unsigned part=0;part<3;part++) {
         track_t *t=&trk[part]; const cf4_live_sound *d=&s->sound[part];
         cf_stage[part].ready=cf_stage[part].taken=0;

@@ -143,3 +143,9 @@ The SLOOP reference uses Robot for test actions and classifies Show me separatel
 The experimental player now runs installed C4 lessons in local and connected modes. Both use the same input, screens, musical observations and restoration. [The controller](c4/HOST.md) waits for a completed prompt, checks its identity and asks the player to advance. Computer messages cannot supply simulated keys. The emulator has a separate test pipe.
 
 The native dispatcher test exercises the original chord and guided lessons, retry, early and stale commands, lost Start and Next replies, changed pack/session fields, an interrupted demonstration during playback, held-key restoration, and return to local mode. A connected-only step appears only under computer control. This verifies message handling and the native simulator. Physical MIDI, timing and reconnect on a real cable remain untested. Further parity work includes the remaining page and encoder mappings, held shortcuts, and safe editing and arrangement support.
+
+## All seven encoders and sound previews, c4dev7
+
+[Try two sounds](c4/examples/01-sounds.md) pairs HOME [ALGORITHM], [PRESETS] and [SELECT] with live targets and checks [SELECT] again on METRONOME. Together with the four knobs, all seven encoders now have lesson targets. Sound previews stay separate from project edits, including while playing. See [the preservation checks](SESSION-REVIEW.md#temporary-previews-in-c4dev7).
+
+Native checks cover wrong-part turns, partial fill, overshoot and return, wrap, replay, blocked turns across Retry and timeout restoration. The original, guided and new sound lessons pass simulator walks. Additional pages, held-button shortcuts and safe editing and arrangement controls remain open. Hardware checks remain deferred.

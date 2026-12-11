@@ -67,10 +67,18 @@ static void rpc(void)
             case 2: assert(id<27); key(id); break;
             case 3: assert(id<4); web_enc(EMU_E_K1+id,(int16_t)amount); web_step(150); break;
             case 4: assert(id<27); web_keys(amount?1u<<id:0); web_step(80); break;
+            case 5: {
+                /* Same published roles as the author walk, using physical inputs. */
+                static const uint8_t roles[]={EMU_E_SELECT,EMU_E_ALGO,EMU_E_K1,EMU_E_K2,EMU_E_K3,EMU_E_K4,EMU_E_PRESETS};
+                assert(id<7);
+                web_enc(roles[id],(int16_t)amount); web_step(160);
+                break;
+            }
             default: assert(0);
             }
             uint8_t state[]={tcf.prepared,cf_sn.running,cf_sn.out.sounding,cs.chord.tonic,
-                             tcf_session.valid,tcf.completed_low&127u,tcf.demo_owned!=0,cu.scr};
+                             tcf_session.valid,tcf.completed_low&127u,tcf.demo_owned!=0,cu.scr,
+                             cf_snd_pos(0)+1,cf_snd_pos(1)+1,cu.sel_btn};
             tcf4_w32(size,sizeof state); fwrite(size,1,4,output);
             fwrite(state,1,sizeof state,output); fflush(output); continue;
         }

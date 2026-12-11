@@ -5,7 +5,7 @@ from pathlib import Path
 import argparse
 import subprocess
 import tempfile
-from compile_course import Lesson, compile_course, robot_moves, keys
+from compile_course import Lesson, compile_course, robot_moves, keys, moves
 from pack_course import envelope
 
 def gestures(lesson, step, phase):
@@ -17,6 +17,9 @@ def gestures(lesson, step, phase):
         return robot_moves(fields['Robot'],lesson.phrases)
     if phase=='choice':
         return bytes((1,int('OCT+' in fields),0))
+    # The number of turns to a sound depends on the simulator's current bank.
+    if fields.get('Do','').lower() in ('turn presets','turn select') and ' sound ' in fields.get('Until','').lower():
+        return moves(fields['Do'],lesson.phrases)
     return robot_moves(fields.get('Do','idle'),lesson.phrases)
 
 def walk(source, build):
@@ -44,7 +47,7 @@ def walk(source, build):
                         if status!=last:
                             actions=gestures(lesson,lesson.steps[int(number)-1],phase)
                             last=status
-                            grace=10
+                            grace=40  # Allow the 1.4 second native value popup to close.
                         if actions:
                             action=actions[:3]; actions=actions[3:]
                         elif grace:

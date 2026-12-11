@@ -83,6 +83,37 @@ int main(void)
     assert(!memcmp(&sq_st,&project,sizeof project) && sq_dirty);
     stopped(); assert(cf4_session_restore(&saved)); cf4_session_active=0; play_frames(60); same_sound();
     assert(!cf4_session_restore(&saved)); /* one restoration only */
+    /* Preview switches the desired sound without touching the song or tweak
+     * headers. The native bar scheduler must bring it back only for its owner. */
+    cfps_rec_t refs=cfps;
+    uint8_t stores[sizeof cfk_st]; memcpy(stores,cfk_st,sizeof stores);
+    assert(cf4_session_capture(&saved)); cf4_session_active=&saved;
+    assert(!tcf_preview_turn(2,1));
+    assert(tcf_preview_turn(0,1) && tcf_preview_turn(1,1));
+    play_frames(100);
+    unsigned preset[2]={cf_snd_pos(0),cf_snd_pos(1)};
+    for (unsigned p=0;p<2;p++)
+        assert(preset[p]+1==saved.preview[1][p] && !saved.preview[2][p]);
+    sq_home_play(); play_frames(100);
+    int heard_other=0,heard_return=0;
+    for (unsigned i=0;i<125;i++) {
+        play_frames(10);
+        if (cf_sn.sq_pat==1 && cfk_own[0]==2 && !heard_other) {
+            assert(cf_snd[0].engine==refs.r[1][0].engine);
+            assert(tcf_preview_turn(0,2)); heard_other=1;
+        }
+        if (heard_other && !cf_sn.sq_pat && cfk_own[0]==1) {
+            assert(cf_snd_pos(0)==preset[0] && cf_snd_pos(1)==preset[1]);
+            heard_return=1;
+        }
+    }
+    assert(heard_other && heard_return && saved.preview[2][0]);
+    assert(!memcmp(&refs,&cfps,sizeof refs) && !memcmp(stores,cfk_st,sizeof stores));
+    stopped(); assert(cf4_session_restore(&saved)); cf4_session_active=0;
+    play_frames(100); same_sound();
+    assert(!tcf_preview_turn(0,1));
+    assert(!memcmp(&refs,&cfps,sizeof refs) && !memcmp(stores,cfk_st,sizeof stores));
+    puts("PASS C4 preview: live pattern transitions, owner isolation, restored edits, unchanged assignments and flash");
     /* Same preset, different owners: the fast path must not skip the saved
      * edit on the return to pattern 0. The other owner's patch stays unedited. */
     for (unsigned part=0;part<3;part++) cfps.r[1][part]=cfps.r[0][part];

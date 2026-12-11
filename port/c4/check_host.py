@@ -117,6 +117,9 @@ try:
     panel(value=350)
     assert second.reconnect().step==1
     panel(1,1); advance(second,1)
+    panel(5,6,1); panel(5,0,1); panel(5,1,2)
+    preview=panel(value=1550)
+    assert preview[8]!=baseline[8] and preview[9]!=baseline[9]
     panel(1,12)
     assert panel()[1]
     advance(second,2)
@@ -140,7 +143,7 @@ try:
     except TimeoutError: pass
     second.exchange=send
     state=panel(value=2400)
-    assert state[:5]==baseline[:5] and not state[6],state
+    assert state[:5]==baseline[:5] and state[8:]==baseline[8:] and not state[6],state
     assert second.reconnect().view==LIST and not second.reconnect().active
     refused(lambda: second.request(NEXT,s))
     # Stale END cannot cancel the next controller. A held key delays restoration.
@@ -163,4 +166,4 @@ try:
     assert pipe.process.wait(timeout=5)==0
 finally:
     if pipe.process.poll() is None: pipe.process.kill(); pipe.process.wait()
-print('PASS C4 host: chord and guided lessons, stale/early commands, lost START/NEXT, timeout during PLAY/demo, held-key restore, local return')
+print('PASS C4 host: chord and guided lessons, stale/early commands, lost START/NEXT, timeout during sound preview/PLAY/demo, held-key restore, local return')

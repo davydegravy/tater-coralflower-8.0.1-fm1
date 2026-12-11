@@ -1,8 +1,8 @@
 # C4 migration foundation
 
-This directory contains the **experimental C4 player**, currently `8.0.1-c4dev6`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and HOME/METRONOME targets. Full parity and physical testing remain unfinished.
+This directory contains the **experimental C4 player**, currently `8.0.1-c4dev7`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and HOME/METRONOME targets. Full parity and physical testing remain unfinished.
 
-For computer-led practice see [the controller guide](HOST.md). For guided playing and automatic help see [Follow the roots](examples/01-follow.md) and [the guidance words](#guided-playing-and-help). For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
+For sound selection and all seven encoders see [Try two sounds](#try-two-sounds). For computer-led practice see [the controller guide](HOST.md). For guided playing and automatic help see [Follow the roots](examples/01-follow.md) and [the guidance words](#guided-playing-and-help). For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
 
 `schema.h` wraps the kit's unchanged C4 stream and scene validators. It accepts the common step/field/action shapes and delegates musical operations to a mandatory fit-specific validator. Unknown page, dial, setup and condition bindings fail closed. Resources also remain rejected until their typed schema is defined.
 
@@ -153,7 +153,7 @@ Dial targets infer their page; an explicit `Page: HOME` or `Page: METRONOME` mus
 
 [Set your tempo](examples/01-tempo.md) is the readable native-test example. It covers page navigation, tempo, click level, meter and quantize, then restores the starting settings. Native checks include incorrect knob input, tempo half-fill and overshoot reversal, blocked sequencer entry, disabled observations, and restoration of the click sound cache and metronome navigation choice. No firmware update is needed to change lesson text once a compatible C4 firmware is installed.
 
-This adds two supported pages and several typed readings, not all native pages or all seven encoders. See the c4dev5 updates below for SCALE, GLIDE, click sounds and help. Existing SLOOP-style button borders, icons and knob frames are reused.
+The c4dev7 sound controls below extend this earlier set to all seven encoders on the two supported pages. See the c4dev5 updates below for SCALE, GLIDE, click sounds and help. Existing SLOOP-style button borders, icons and knob frames are reused.
 
 Verified: Linux native checks, isolated ASan/UBSan and both target builds passed at `83b93f6` in [run 48862419880](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48862419880). Native player state is 1,016 bytes; target pool use is 331,952 bytes, leaving 3,920 bytes above the required reserve. The archive checksum was verified and saved under ignored `build/final-c4dev4/`; the default tater4 firmware is byte-identical to the previous verified build. See [ROOM.md](../ROOM.md) for measurements and checksums.
 
@@ -182,6 +182,28 @@ Build this example after creating the [native validator](TRANSFER.md#reproductio
 python3 -B port/c4/pack_course.py --validator build/parity/test_schema_ui build/parity/follow.tcf4 port/c4/examples/01-follow.md
 ```
 
+## Try two sounds
+
+In [Try two sounds](examples/01-sounds.md), change the chord algorithm, pick a chord sound and a bass sound, then play [5]. On METRONOME, [SELECT] changes what [SEQ] would open. Practice keeps the second [SEQ] press blocked to protect your song.
+
+Use c4dev7 or later for these steps. Pair each turn with a target on the same page.
+
+| Page | Do | Until |
+|---|---|---|
+| HOME | `turn ALGORITHM` | `algorithm Top Lock`, `algorithm Top`, `algorithm Side Lock` or `algorithm Side` |
+| HOME | `turn PRESETS` | `chord sound 004` |
+| HOME | `turn SELECT` | `bass sound 003` |
+| METRONOME | `turn SELECT` | `destination Sequencer` or `destination Rhythm machine` |
+
+Sound numbers start at 001. The packer accepts numbers through 160. Choose a number that exists in the learner's bank. Banks can differ, so the same number can sound different. The frame tracks the actual selection. The lesson waits for the sound to load and the popup to close before advancing. Show me can change the algorithm and destination. For sound choices, help offers Retry or Continue.
+
+Practice keeps each part's choices temporary, even during PLAY. Leaving the lesson restores the original sounds and unsaved edits. To adapt the example, change the number in both the strip and its `Until` line. After [building the checks](TRANSFER.md#reproduction), pack and walk it locally.
+
+```sh
+python3 -B port/c4/pack_course.py --validator build/parity/test_schema_ui build/parity/sounds.tcf4 port/c4/examples/01-sounds.md
+python3 -B port/c4/walk.py port/c4/examples/01-sounds.md
+```
+
 ## Simulator walk
 
 Run a single lesson numbered 1 using the native simulator created by [the checks](TRANSFER.md#reproduction). No MIDI port is opened.
@@ -200,4 +222,4 @@ The simulator uses the lesson's `Do` when it describes concrete actions. To give
    - **Robot:** tap D4, wait 0.3, tap C4
 ```
 
-The test starts from the emulator's own defaults. It supports taps, long presses and holds on keys, let go, idle, waits in seconds, the four knobs with concrete turns, HOME, SEQ, PLAY and the octave buttons. Set `answer left` or `answer right` for a choice. With no script the walk prefers [OCT+] and plays back echo notes in order. It reports the step if the action fails. Each new step discards unused actions from the previous one. This is a single simulator route, with a limit of 4,096 commands. It does not provide a live computer connection to the instrument.
+For chord and bass sound targets, the walk reads the simulated bank and turns the matching encoder automatically unless you supply a Robot line. The test starts from the emulator's own defaults. It supports taps, long presses and holds on keys, let go, idle, waits in seconds, all seven encoders with concrete turns, HOME, SEQ, PLAY and the octave buttons. Set `answer left` or `answer right` for a choice. With no script the walk prefers [OCT+] and plays back echo notes in order. It reports the step if the action fails. Each new step discards unused actions from the previous one. This is a single simulator route, with a limit of 4,096 commands. It does not provide a live computer connection to the instrument.

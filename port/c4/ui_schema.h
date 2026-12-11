@@ -30,7 +30,21 @@ static int tcf_ui_step_ok(const uint8_t *r,unsigned size,unsigned count,tc4_supp
     const uint8_t *moves=tc4_field(r,CF4_DO,0,&n);
     for (unsigned i=0;moves && i<n;i+=3) {
         if ((moves[i]==1 || moves[i]==2 || moves[i]==11) && moves[i+1]!=1 && !(moves[i]==1 && (moves[i+1]==12 || moves[i+1]==11 || moves[i+1]==8))) return 0;
-        if (moves[i]==6 && (moves[i+1]<2 || moves[i+1]>5)) return 0;
+        if (moves[i]==6 && (moves[i+1]<2 || moves[i+1]>5)) {
+            /* The three left-hand encoders always have a readable target.
+             * A bare count would also miss turns while a popup is visible. */
+            unsigned len;
+            const uint8_t *page=tc4_field(r,CF4_PAGE,0,&len);
+            const uint8_t *op=tc4_field(r,CF4_UNTIL,0,&len);
+            if (!page || n!=3 || moves[i+2]) return 0;
+            int match=0;
+            while (len) {
+                unsigned k=*op++;
+                if (op[0]==CF4C_DIAL && op[1]==*page && op[2]==moves[i+1]) match=1;
+                op+=k; len-=k+1;
+            }
+            if (!match) return 0;
+        }
     }
     return 1;
 }
