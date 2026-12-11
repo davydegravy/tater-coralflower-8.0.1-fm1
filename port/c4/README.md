@@ -1,8 +1,8 @@
 # C4 migration foundation
 
-This directory contains the **experimental C4 player**, currently `8.0.1-c4dev5`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and HOME/METRONOME targets. Full parity and physical testing remain unfinished.
+This directory contains the **experimental C4 player**, currently `8.0.1-c4dev6`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and HOME/METRONOME targets. Full parity and physical testing remain unfinished.
 
-For guided playing and automatic help see [Follow the roots](examples/01-follow.md) and [the guidance words](#guided-playing-and-help). For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
+For computer-led practice see [the controller guide](HOST.md). For guided playing and automatic help see [Follow the roots](examples/01-follow.md) and [the guidance words](#guided-playing-and-help). For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
 
 `schema.h` wraps the kit's unchanged C4 stream and scene validators. It accepts the common step/field/action shapes and delegates musical operations to a mandatory fit-specific validator. Unknown page, dial, setup and condition bindings fail closed. Resources also remain rejected until their typed schema is defined.
 

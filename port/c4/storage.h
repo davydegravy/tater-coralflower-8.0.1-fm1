@@ -103,6 +103,7 @@ static void tcf4_save_progress(void)
 }
 static void tcf4_mount(void)
 {
+    tcf.host_epoch++; tcf.host_token=0;
     tcf.mounted=0; tcf.course=0; cf4_close(&tcf.engine);
     tcf.lesson=1; tcf.completed_low=tcf.completed_high=0;
     const uint8_t *h=tcf4_flash(TCF4_BASE);
@@ -116,11 +117,13 @@ static void tcf4_abort(void)
     if (!tcf.transfer) return; /* A refused BEGIN/ABORT must preserve the live lesson. */
     tcf.transfer=0; tcf4_mount(); tcf_view(TCF_WELCOME);
 }
+#include "host.h"
 /* TCF4 marker and schema 1 are discovered before BEGIN. Reply is deliberately
  * different from TC1: marker/version/fit identity precede transfer status. */
 static int tcf_wire(const uint8_t *f,uint32_t n)
 {
     if (n<4 || f[0]!=0x7d || f[1]!=0x46 || f[2]!=0x4c || f[3]!=90) return 0;
+    if (n>=8 && !memcmp(f+4,"TCH4",4)) return tcf_host_wire(f,n);
     unsigned op=n>=9?f[8]:127, rc=1;
     if (n<9 || memcmp(f+4,"TCF4",4)) goto reply;
     if (!op && n==9) rc=0;

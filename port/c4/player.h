@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * TATER C4 integration behind TATER_C4_EXPERIMENTAL. Uses native foreground
  * input and display hooks, no second framebuffer and no parallel interpreter.
- * The full musical vocabulary and host-control transport remain in development. */
+ * Standalone and computer-led sessions share the same installed records. */
 #define TATER_CF4_FIRMWARE 1
 #include "engine.h"
 #undef TATER_CF4_FIRMWARE
@@ -26,7 +26,7 @@ static struct {
     uint8_t view, lesson, menu, painted, menu_down, prepared, error;
     uint8_t page, arp, left_down, metro_destination;
     uint8_t clock_owned, leave_to, restore_phase, show_offer;
-    uint32_t session_ms;
+    uint32_t session_ms, host_ms, host_epoch, host_token;
     uint8_t overlay_top, overlay_end, overlay_width;
 } tcf __attribute__((section(".pool"), aligned(4)));
 static const uint8_t tcf_button_map[14]={B_OCTDN,B_OCTUP,B_FX,B_SCL,B_ENV,B_LFO,B_EDIT,B_GLO,B_HOME,B_SAVE,B_ARP,B_SEQ,B_PLAY,B_REC};
@@ -81,6 +81,7 @@ static void tcf_view(unsigned view)
 }
 static void tcf_leave(unsigned destination)
 {
+    tcf.engine.host=0;
     cf4_close(&tcf.engine);
     if (!tcf.prepared) { tcf_view(destination); return; }
     tcf.leave_to=destination; tcf.restore_phase=0; tcf.session_ms=fm1_ms;
@@ -90,11 +91,15 @@ static void tcf_exit(void)
 {
     tcf_leave(TCF_CLOSED); tcf4_save_progress(); cf_palette_build();
 }
+static void tcf_reset_prompt(void)
+{
+    tcf.dial=(cf4_dial_progress){0}; tcf.last_scene=0;
+    tcf.revision=tcf.engine.revision; tcf_view(TCF_STEP);
+}
 static void tcf_present(unsigned step)
 {
     cf4_present(&tcf.engine,tcf.lesson,step,tcf_clock());
-    tcf.dial=(cf4_dial_progress){0}; tcf.last_scene=0;
-    tcf.revision=tcf.engine.revision; tcf_view(TCF_STEP);
+    tcf_reset_prompt();
 }
 static void tcf_start(void)
 {
@@ -199,7 +204,7 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
     }
     if (tcf.view==TCF_ENTER || tcf.view==TCF_RESTORE || tcf.view==TCF_FAULT) {
         if (tcf.view==TCF_FAULT && !tcf_session.valid && !tcf.restore_phase && (pr&minus)) {
-            tcf.prepared=0; tcf_view(TCF_LIST); return 1; /* No practice mutation took place. */
+            tcf.engine.host=0; tcf.prepared=0; tcf_view(TCF_LIST); return 1; /* No practice mutation took place. */
         }
         if (tcf.view==TCF_FAULT && (pr&plus) && !(fm1_in.notes)) {
             tcf.session_ms=fm1_ms;
@@ -274,6 +279,7 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
 }
 static void tcf_tick(void)
 {
+    tcf_host_expire();
     if (tcf.transfer) {
         if (fm1_ms-tcf.pending_ms>15000u) tcf4_abort();
         return;

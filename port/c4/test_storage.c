@@ -58,6 +58,22 @@ static void rpc(void)
     uint8_t size[4],frame[400];
     while (fread(size,1,4,stdin)==4) {
         unsigned n=tc_u32(size); assert(n<=sizeof frame && fread(frame,1,n,stdin)==n);
+        /* Pipe-only simulator commands, never exposed through crb_handle. */
+        if (n==5 && frame[0]==255) {
+            unsigned id=frame[2], amount=tc_u16(frame+3);
+            switch (frame[1]) {
+            case 0: web_step(amount); break;
+            case 1: assert(id<14); button(tcf_button_map[id]); break;
+            case 2: assert(id<27); key(id); break;
+            case 3: assert(id<4); web_enc(EMU_E_K1+id,(int16_t)amount); web_step(150); break;
+            case 4: assert(id<27); web_keys(amount?1u<<id:0); web_step(80); break;
+            default: assert(0);
+            }
+            uint8_t state[]={tcf.prepared,cf_sn.running,cf_sn.out.sounding,cs.chord.tonic,
+                             tcf_session.valid,tcf.completed_low&127u,tcf.demo_owned!=0,cu.scr};
+            tcf4_w32(size,sizeof state); fwrite(size,1,4,output);
+            fwrite(state,1,sizeof state,output); fflush(output); continue;
+        }
         assert(crb_handle(frame,n)); unsigned length=crb_n-2;
         tcf4_w32(size,length); fwrite(size,1,4,output); fwrite(CRB_OUT+1,1,length,output); fflush(output);
     }

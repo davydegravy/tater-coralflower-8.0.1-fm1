@@ -137,3 +137,9 @@ The native tempo lesson passes with actual button/encoder hooks, wrong-knob reje
 Native checks cover steady keys, a repeating bar light in 3/4, wrong and ordered taps, replay, exit and restoration. HOME and METRONOME now have value targets on all four knobs. The checks compare scale and click names to the firmware and traverse all GLIDE detents. Show me covers single supported page, dial and transport actions with a fresh help choice and observed result. A changed result times out without a second automatic turn. Mixed actions and patch edits receive Continue. See [the author guide](c4/README.md#guided-playing-and-help).
 
 The SLOOP reference uses Robot for test actions and classifies Show me separately. An offline Robot walk now drives the native simulator from Markdown. Other pages and encoders, held shortcuts, editing and arrangement bindings, computer-led transport and reconnect remain open. No physical FM-1 was accessed.
+
+## Computer-led lessons, c4dev6
+
+The experimental player now runs installed C4 lessons in local and connected modes. Both use the same input, screens, musical observations and restoration. [The controller](c4/HOST.md) waits for a completed prompt, checks its identity and asks the player to advance. Computer messages cannot supply simulated keys. The emulator has a separate test pipe.
+
+The native dispatcher test exercises the original chord and guided lessons, retry, early and stale commands, lost Start and Next replies, changed pack/session fields, an interrupted demonstration during playback, held-key restoration, and return to local mode. A connected-only step appears only under computer control. This verifies message handling and the native simulator. Physical MIDI, timing and reconnect on a real cable remain untested. Further parity work includes the remaining page and encoder mappings, held shortcuts, and safe editing and arrangement support.

@@ -2,10 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Host transfer checks against the actual native dispatcher, without MIDI access."""
 from pathlib import Path
-import os
-import select
-import struct
-import subprocess
+from native_pipe import NativePipe
 import sys
 from pack_course import envelope, validate
 from send_course import install, PREFIX, IDENT, pack7
@@ -27,22 +24,12 @@ for change in (4,8,24,28,36,64):
     try: validate(bad)
     except ValueError: checks+=1
     else: raise AssertionError('corrupt envelope accepted')
-process=subprocess.Popen([sys.argv[1],'rpc'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-def read_exact(n):
-    result=b''
-    while len(result)<n:
-        if not select.select([process.stdout],[],[],10)[0]: raise TimeoutError('native dispatcher timed out')
-        part=os.read(process.stdout.fileno(),n-len(result))
-        if not part: raise RuntimeError('native dispatcher stopped')
-        result+=part
-    return result
-calls=[]
+pipe=NativePipe(sys.argv[1])
+process=pipe.process
 def exchange(frame):
-    calls.append(frame[8]); data=bytes(frame)
-    process.stdin.write(struct.pack('<I',len(data))+data); process.stdin.flush()
-    n=struct.unpack('<I',read_exact(4))[0]
-    assert n<=400
-    return list(read_exact(n))
+    calls.append(frame[8])
+    return pipe.exchange(frame)
+calls=[]
 try:
     install(pack,exchange)
     assert calls[0:2]==[0,1] and calls[-1]==3 and all(op==2 for op in calls[2:-1])
