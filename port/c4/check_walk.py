@@ -11,6 +11,7 @@ original=root/'lessons/01-major-chord.md'
 walk(original,build)
 walk(root/"port/c4/examples/01-follow.md",build)
 walk(root/"port/c4/examples/01-sounds.md",build)
+walk(root/"port/c4/examples/01-bass.md",build)
 with TemporaryDirectory(prefix='cf4-robot-') as tmp:
     lesson=Path(tmp)/original.name
     text=original.read_text()
@@ -29,4 +30,13 @@ with TemporaryDirectory(prefix='cf4-robot-') as tmp:
     try: compile_course([lesson],build/'test_schema_ui')
     except ValueError as error: assert 'Robot' in str(error)
     else: raise AssertionError('unsupported action accepted')
-print('PASS C4 simulator walk: original, guided and sound lessons, wrong root stops at step 3, correction, identical pack, rejected REC')
+    bass=(root/'port/c4/examples/01-bass.md').read_text()
+    for target,knob,step in [('major without bass','turn KNOB 1 right',3),
+                             ('major with octave bass','turn KNOB 4 left',9)]:
+        # Right root, wrong bass state. The real key tap must not suffice.
+        line='   - **Until:** '+target
+        lesson.write_text(bass.replace(line,line+'\n   - **Robot:** '+knob+', tap C4'))
+        try: walk(lesson,build)
+        except ValueError as error: assert f'step {step} still waiting' in str(error),error
+        else: raise AssertionError('wrong bass passed '+target)
+print('PASS C4 simulator walk: original, guided, sound and bass lessons, wrong bass rejected at 3 and 9, wrong root and correction, identical pack, rejected REC')

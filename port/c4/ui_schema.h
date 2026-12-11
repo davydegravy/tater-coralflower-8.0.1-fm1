@@ -29,7 +29,16 @@ static int tcf_ui_step_ok(const uint8_t *r,unsigned size,unsigned count,tc4_supp
     }
     const uint8_t *moves=tc4_field(r,CF4_DO,0,&n);
     for (unsigned i=0;moves && i<n;i+=3) {
-        if ((moves[i]==1 || moves[i]==2 || moves[i]==11) && moves[i+1]!=1 && !(moves[i]==1 && (moves[i+1]==12 || moves[i+1]==11 || moves[i+1]==8))) return 0;
+        unsigned kind=moves[i],id=moves[i+1];
+        if (kind==1 && id!=1 && id!=12 && id!=11 && id!=8 && id!=5) return 0;
+        if (kind==11 && id!=1) return 0;
+        if (kind==2 && id!=1) {
+            /* Only page buttons can be held through a knob gesture. */
+            unsigned len;
+            const uint8_t *page=tc4_field(r,CF4_PAGE,0,&len);
+            if (i || n!=9 || !page || id!=cf4_page_button(*page) ||
+                moves[3]!=6 || moves[4]<2 || moves[4]>5 || !moves[5] || moves[6]!=8) return 0;
+        }
         if (moves[i]==6 && (moves[i+1]<2 || moves[i+1]>5)) {
             /* The three left-hand encoders always have a readable target.
              * A bare count would also miss turns while a popup is visible. */

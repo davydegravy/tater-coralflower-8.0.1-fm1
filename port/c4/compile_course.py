@@ -22,6 +22,7 @@ from tater_credits import read_credits
 from tater_credit_cards import credit_steps
 
 KINDS = dict(setup=0, card=1, big=2, strip=3, **{'strip top':4,'strip corner':5}, reply=6, wait=7, play=8, echo=9)
+PAGES = ('home','metronome','bass')
 FLAGS = {'beginners only':1, 'connected only':2}
 
 def keys(text, phrases):
@@ -65,7 +66,8 @@ def robot_moves(text,phrases):
             seq=moves(clause,phrases)
             for i in range(0,len(seq),3):
                 op,key,count=seq[i:i+3]
-                if op==1 and key in (0,1,8,11,12): pass
+                if op==1 and key in (0,1,5,8,11,12): pass
+                elif op==2 and key in (5,8,11): pass
                 elif op in (3,4,5,8,10): pass
                 elif op==6 and key<7 and count: pass
                 else: raise ValueError(f'Robot needs a concrete supported gesture: {clause}')
@@ -115,15 +117,22 @@ SCALES = (
 CLICKS = ('beep','wood','click','hat','rim')
 
 def condition(text):
-    names={'major selected':1,'major played':2,'playing':4,'stopped':5}
+    names={'major selected':1,'major played':2,'playing':4,'stopped':5,
+           'major without bass':7,'major with octave bass':8}
     if text.lower() in names: return bytes((1,names[text.lower()]))
     value=text.lower()
     if value=='knob 2 says d': value='key d'
-    if value in ('page home','page metronome'):
-        return bytes((2,6,int(value.endswith('metronome'))))
+    if value.startswith('page ') and value[5:] in PAGES:
+        return bytes((2,6,PAGES.index(value[5:])))
     target=None
     algorithms=('top lock','top','side lock','side')
-    if value.startswith('algorithm ') and value[10:] in algorithms:
+    if re.fullmatch(r'(bass|octaver) (on|off)',value):
+        target=(2,2 if value.startswith('bass ') else 5,int(value.endswith(' on')))
+    elif re.fullmatch(r'bass octave [+-]?[0-2]',value):
+        target=(2,4,int(value.split()[2]))
+    elif re.fullmatch(r'bass level [0-9]{1,3}%?',value):
+        target=(2,3,int(value.split()[2].rstrip('%')))
+    elif value.startswith('algorithm ') and value[10:] in algorithms:
         target=(0,1,algorithms.index(value[10:]))
     elif value in ('destination sequencer','destination rhythm machine'):
         target=(1,0,int(value.endswith('rhythm machine')))
@@ -149,8 +158,8 @@ def condition(text):
         page,encoder,v=target
         if (page,encoder)==(1,2) and v%5:
             raise ValueError('metronome level must be a multiple of 5')
-        if v>65535: raise ValueError('dial target out of range')
-        return bytes((6,3,page,encoder,2))+struct.pack('<H',v)
+        if not -32768<=v<=32767: raise ValueError('dial target out of range')
+        return bytes((6,3,page,encoder,2))+struct.pack('<h',v)
     raise ValueError(f'CoralFlower condition not bound: {text}')
 
 def answer(text):
@@ -223,7 +232,7 @@ def compile_step(lesson, authored):
         elif name in ('Play','Echo','Lights','Follow'):
             put(name.upper(),performance(text,lesson.phrases,name=='Play'))
         elif name=='Keys' and text=='silent': put('SILENT',b'')
-        elif name=='Page' and text.upper() in ('HOME','METRONOME'): put('PAGE',bytes((int(text.upper()=='METRONOME'),)))
+        elif name=='Page' and text.lower() in PAGES: put('PAGE',bytes((PAGES.index(text.lower()),)))
         else: raise ValueError(f'CoralFlower field not bound: {name}: {text}')
     # A readable target is authoritative. Its Do is guidance, never an extra click-count requirement.
     dial=has_dial_condition(fields)
@@ -244,8 +253,11 @@ def compile_step(lesson, authored):
         normalized=[]
         for tag,data in fields:
             if tag==F['DO']:
-                if len(data)!=3 or data[:2]!=bytes((6,encoder)): raise ValueError('Do must name the target encoder')
-                data=bytes((6,encoder,0))
+                if len(data)==3 and data[:2]==bytes((6,encoder)):
+                    data=bytes((6,encoder,0))
+                elif not (len(data)==9 and data[0] in (2,5) and 2<=encoder<=5 and
+                          data[3:5]==bytes((6,encoder)) and data[5] in (1,255) and data[6]==8):
+                    raise ValueError('Do must name the target encoder, optionally with a hold, direction and let go')
             normalized.append((tag,data))
         fields=normalized
     elif any(tag==F['DO'] and any(data[i]==6 for i in range(0,len(data),3)) for tag,data in fields):

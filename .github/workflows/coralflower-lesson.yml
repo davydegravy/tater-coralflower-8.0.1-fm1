@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           ulimit -n 8192
-          python3 port/c4/build_target.py --release 8.0.1-c4dev7 2>&1 | tee build/c4-target.log
+          python3 port/c4/build_target.py --release 8.0.1-c4dev8 2>&1 | tee build/c4-target.log
       - name: Keep measured result
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -84,7 +84,7 @@ jobs:
             build/parity/*.tc4
             build/parity/*.tcf4
             build/parity/*.ppm
-            firmware/build/release-8.0.1-c4dev7/
+            firmware/build/release-8.0.1-c4dev8/
             build/lesson-test/*.log
             build/lesson-test/*.png
             build/lesson-test/*.ppm

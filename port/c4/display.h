@@ -9,7 +9,7 @@ static int tcf_control_fill(unsigned tag)
         while (n) {
             unsigned size=*p++;
             if (p[0]==CF4C_DIAL && size==6 && p[2]==encoder)
-                return cf4_dial_fill(&tcf.dial,cf4_native_dial(p[1],p[2]),tc_u16(p+4));
+                return cf4_dial_fill(&tcf.dial,cf4_native_dial(p[1],p[2]),(int16_t)tc_u16(p+4));
             p+=size; n-=size+1;
         }
         p=cf4_field(&tcf.engine,CF4_DO,&n);

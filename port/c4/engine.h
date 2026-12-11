@@ -224,14 +224,20 @@ static void cf4_event(cf4_engine *e, uint32_t revision, uint32_t observed_ms,
         }
         return;
     }
-    if (e->phase!=CF4_ACTION || !cf4_page_ready(e)) return;
+    if (e->phase!=CF4_ACTION) return;
     const uint8_t *p=cf4_field(e,CF4_DO,&n);
     if (!p || e->action>=n/3) return;
+    /* For a held turn the value must be right at release. Never let an
+     * early release (even behind a popup) qualify a later unheld turn. */
+    int held_turn=n==9 && (p[0]==2 || p[0]==5) && p[3]==6 && p[6]==8;
     p+=3*e->action;
-    if (release && (e->held&bit) && p[0]!=8) {
+    int ready=cf4_page_ready(e);
+    if (release && (e->held&bit) && (!ready || p[0]!=8 ||
+        (held_turn && !cf4_conditions(e)))) {
         e->held=0; e->action=0; e->turns=0; e->candidate=255;
         e->action_ms=clock.ms; return;
     }
+    if (!ready) return;
     unsigned target=(p[0]>=3 && p[0]<=5)?14u+p[1]:p[1];
     int hit=0;
     switch (p[0]) {

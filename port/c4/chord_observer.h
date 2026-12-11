@@ -6,7 +6,7 @@
 #define TATER_CF4_CHORD_OBSERVER_H
 #include "bindings.h"
 #include "dial.h"
-typedef struct { uint32_t serial; uint8_t major_played, major_selected; } cf4_chord_observer;
+typedef struct { uint32_t serial; uint8_t major_played, major_selected, no_bass, octave_bass; } cf4_chord_observer;
 static int cf4_chord_supports(unsigned tag,const uint8_t *p,unsigned size)
 {
     /* Only bindings implemented by this adapter may mount. */
@@ -15,7 +15,7 @@ static int cf4_chord_supports(unsigned tag,const uint8_t *p,unsigned size)
 static void cf4_chord_begin(void *ctx)
 {
     cf4_chord_observer *o=ctx;
-    o->serial=cf_sn.out.serial; o->major_played=o->major_selected=0;
+    o->serial=cf_sn.out.serial; o->major_played=o->major_selected=o->no_bass=o->octave_bass=0;
 }
 static void cf4_chord_observe(cf4_chord_observer *observer)
 {
@@ -23,17 +23,27 @@ static void cf4_chord_observe(cf4_chord_observer *observer)
     if (o->buttons==(1u<<8) && (cu.pkeys&(1u<<20))) observer->major_selected=1;
     if (!o->single && o->sounding && o->type==CF_T_MAJ && o->n>=3 &&
         o->root_note==cf_key_root_note(&cs.chord,7) && o->serial!=observer->serial &&
-        (cu.pkeys&(1u<<7))) observer->major_played=1;
+        (cu.pkeys&(1u<<7))) {
+        observer->major_played=1;
+        if (!cs.bass_on && !cf_sn.nb) observer->no_bass=1;
+        if (cs.bass_on && cs.octaver && cf_sn.nb==2 && cf_sn.bass[1]==cf_sn.bass[0]+12)
+            observer->octave_bass=1;
+    }
+}
+static unsigned cf4_current_page(void)
+{
+    return cu.scr==SCR_HOME?CF4_HOME:cu.scr==SCR_SEQ?CF4_METRO:
+           cu.scr==SCR_BASS?CF4_BASS:CF4_PAGES;
 }
 static int cf4_chord_page(void *ctx,const uint8_t *p,unsigned size)
 {
     (void)ctx;
-    return size==1 && p[0]<=1 && cu.scr==(p[0]?SCR_SEQ:SCR_HOME) && !cu.pop;
+    return size==1 && p[0]<CF4_PAGES && p[0]==cf4_current_page() && !cu.pop;
 }
 static cf4_dial cf4_native_dial(unsigned page,unsigned encoder)
 {
     cf4_dial d={0,0,0,0,0};
-    if (page>1 || cu.scr!=(page?SCR_SEQ:SCR_HOME)) return d;
+    if (page>=CF4_PAGES || page!=cf4_current_page()) return d;
     /* The native popup shows this encoder's value. Other readings remain hidden.
      * The page gate still waits for the popup to close before advancing. */
     if (cu.pop && (page || !((encoder==0 && cu.pop==POP_SOUND_BASS) ||
@@ -65,6 +75,10 @@ static cf4_dial cf4_native_dial(unsigned page,unsigned encoder)
     else if (page==1 && encoder==2) { d.value=cs.metro_level; d.maximum=100; }
     else if (page==1 && encoder==4) { d.value=cs.bpm; d.minimum=30; d.maximum=300; d.available=!cf_sn.ext_clock; }
     else if (page==1 && encoder==5) { d.value=cs.beats; d.minimum=2; d.maximum=7; d.available=!cf_sn.dm_on; }
+    else if (page==CF4_BASS && encoder==2) { d.value=cs.bass_on; d.maximum=1; }
+    else if (page==CF4_BASS && encoder==3) { d.value=cs.bass_level*100/127; d.maximum=100; }
+    else if (page==CF4_BASS && encoder==4) { d.value=cs.bass_oct; d.minimum=-2; d.maximum=2; }
+    else if (page==CF4_BASS && encoder==5) { d.value=cs.octaver; d.maximum=1; }
     else d.available=0;
     return d;
 }
@@ -76,9 +90,12 @@ static int cf4_chord_condition(void *ctx,const uint8_t *p,unsigned size)
     switch (*p) {
     case CF4C_MAJOR_SELECTED: return o->major_selected;
     case CF4C_MAJOR_PLAYED: return o->major_played;
+    case CF4C_MAJOR_NO_BASS: return o->no_bass;
+    case CF4C_MAJOR_OCTAVE_BASS: return o->octave_bass;
     case CF4C_DIAL: {
         cf4_dial d=cf4_native_dial(p[1],p[2]);
-        return cf4_dial_valid(d,tc_u16(p+4)) && d.value==(int)tc_u16(p+4);
+        int target=(int16_t)tc_u16(p+4);
+        return cf4_dial_valid(d,target) && d.value==target;
     }
     case CF4C_PAGE: return cf4_chord_page(ctx,p+1,1);
     case CF4C_PLAYING: return cf_sn.running || cf_sn.sq_on || cf_sn.dm_on;

@@ -1,8 +1,8 @@
 # C4 migration foundation
 
-This directory contains the **experimental C4 player**, currently `8.0.1-c4dev7`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and HOME/METRONOME targets. Full parity and physical testing remain unfinished.
+This directory contains the **experimental C4 player**, currently `8.0.1-c4dev8`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and targets on HOME, METRONOME and BASS. Full parity and physical testing remain unfinished.
 
-For sound selection and all seven encoders see [Try two sounds](#try-two-sounds). For computer-led practice see [the controller guide](HOST.md). For guided playing and automatic help see [Follow the roots](examples/01-follow.md) and [the guidance words](#guided-playing-and-help). For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
+For held turns and the bass controls see [Hear the bass](#hear-the-bass). For sound selection and all seven encoders see [Try two sounds](#try-two-sounds). For computer-led practice see [the controller guide](HOST.md). For guided playing and automatic help see [Follow the roots](examples/01-follow.md) and [the guidance words](#guided-playing-and-help). For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
 
 `schema.h` wraps the kit's unchanged C4 stream and scene validators. It accepts the common step/field/action shapes and delegates musical operations to a mandatory fit-specific validator. Unknown page, dial, setup and condition bindings fail closed. Resources also remain rejected until their typed schema is defined.
 
@@ -53,7 +53,7 @@ Navigation in this development UI:
 - From Just play, pressing OCT- and OCT+ together reopens TATER without rebooting. Individual octave buttons retain their native behavior outside lessons.
 - Timed help offers Try again or Continue. Buttons held before the help prompt cannot choose an answer on release.
 
-The current adapter admits only the connected HOME/key/choice subset. It admits native phrase demonstrations and beat/bar waits, plus the bounded clock setup commands below; other unconnected fields fail validation before mounting. Standalone engine tests cover more capabilities than this adapter enables. General panel pages and held-button native shortcuts still require their own safe routing/session policy; `Do: press OCT-` remains rejected because OCT- currently belongs to navigation.
+This earlier checkpoint covered the HOME/key/choice subset. It admits native phrase demonstrations and beat/bar waits, plus the bounded clock setup commands below; other unconnected fields fail validation before mounting. Standalone engine tests cover more capabilities than this adapter enables. For the later page and hold support see [Hear the bass](#hear-the-bass). `Do: press OCT-` remains rejected because OCT- currently belongs to navigation.
 
 `test_ui.c` runs the complete original lesson solely through native input and display hooks. A second small fixture checks two-lesson navigation, all display geometries, hint/help timing, stale help releases, exit/reopen and restoration of chord settings, GLIDE and sound edit flags. Screenshots are generated under ignored `build/parity/`. With transfer buffers and progress state, the integration state is 1,120 bytes on the Mac; this is not a target linker measurement.
 
@@ -68,7 +68,7 @@ Verification: 28 schema cases and 21 authoring checks pass, along with the isola
 
 ## Demonstrations and the native beat clock
 
-The experimental player plays named phrases through CoralFlower's ordinary HOME key path. These are physical key positions, not a promise of fixed note pitches: HOME can generate chords from those keys. The sounding demo key lights up and its authored control frame fills. Keys pressed during a demonstration are captured, including on corner strips; held early keys cannot count as a new answer. Echo requires the written key order. Leaving, retrying or closing a step releases the demonstration's owned note.
+The experimental player plays named phrases through CoralFlower's ordinary chord model on HOME, METRONOME and BASS. These are physical key positions, not a promise of fixed note pitches: HOME can generate chords from those keys. The sounding demo key lights up and its authored control frame fills. Keys pressed during a demonstration are captured, including on corner strips; held early keys cannot count as a new answer. Echo requires the written key order. Leaving, retrying or closing a step releases the demonstration's owned note.
 
 A minimal author example, using the existing rounded key icons:
 
@@ -184,7 +184,7 @@ python3 -B port/c4/pack_course.py --validator build/parity/test_schema_ui build/
 
 ## Try two sounds
 
-In [Try two sounds](examples/01-sounds.md), change the chord algorithm, pick a chord sound and a bass sound, then play [5]. On METRONOME, [SELECT] changes what [SEQ] would open. Practice keeps the second [SEQ] press blocked to protect your song.
+In [Try two sounds](examples/01-sounds.md), change the chord algorithm, pick a chord sound and a bass sound, then tap [BLACK 9] to select major and play [5]. The bass part needs a chord and Bass On. On METRONOME, [SELECT] changes what [SEQ] would open. Practice keeps the second [SEQ] press blocked to protect your song.
 
 Use c4dev7 or later for these steps. Pair each turn with a target on the same page.
 
@@ -202,6 +202,41 @@ Practice keeps each part's choices temporary, even during PLAY. Leaving the less
 ```sh
 python3 -B port/c4/pack_course.py --validator build/parity/test_schema_ui build/parity/sounds.tcf4 port/c4/examples/01-sounds.md
 python3 -B port/c4/walk.py port/c4/examples/01-sounds.md
+```
+
+## Hear the bass
+
+[Hear the bass](examples/01-bass.md) needs c4dev8. From HOME, [LFO] opens BASS. Pressing it again returns to HOME. Select the major chord with [BLACK 9], marked M. White key [5] by itself plays a single note until a chord type is selected. That single note has no accompanying bass.
+
+| Do | Until | What the player checks |
+|---|---|---|
+| `press LFO` | `page bass` | BASS is visible |
+| `turn KNOB 1` | `bass On` or `bass Off` | Bass switch |
+| `turn KNOB 2` | `bass level 74%` | Displayed percentage from 0 to 100 |
+| `turn KNOB 3` | `bass octave -1` | Octave from -2 to +2 |
+| `turn KNOB 4` | `octaver On` or `octaver Off` | Octaver switch |
+| `tap C4` | `major without bass` | Fresh major chord on [5], Bass Off and no bass notes |
+| `tap C4` | `major with octave bass` | Fresh major chord on [5], Bass and Octaver On, two bass notes 12 semitones apart |
+
+The level knob moves by two units on a 0–127 scale, so the display can skip a percentage. The example uses 74% because both 94 and 95 display as 74%. For a skipped target, turn to the opposite end of the range and approach again. Show me offers a level change only when one turn from the current setting can land there.
+
+### Holding a control while turning
+
+```markdown
+1. **Strip:** Hold [LFO] for Bass. / Turn [KNOB1] left, then let go.
+   - **Do:** hold LFO, turn KNOB 1 left, let go
+   - **Until:** bass Off
+```
+
+Use [LFO] for BASS, [HOME] for HOME or [SEQ] for METRONOME. Holding the button teaches a combined gesture. CoralFlower changes pages on the press. A second [SEQ] stays blocked during practice. If you release [LFO] too soon, return HOME before trying again.
+
+You can also hold a musical key, as in `hold C4, turn KNOB 3 left, let go` with `bass octave -1`. Name the direction, turn the matching knob while holding, and release at the target. An early release resets the gesture. Show me leaves these combined gestures to the learner. The simulator can perform the same sequence from the Do line.
+
+After [building the checks](TRANSFER.md#reproduction), pack and walk this example locally.
+
+```sh
+python3 -B port/c4/pack_course.py --validator build/parity/test_schema_ui build/parity/bass.tcf4 port/c4/examples/01-bass.md
+python3 -B port/c4/walk.py port/c4/examples/01-bass.md
 ```
 
 ## Simulator walk
@@ -222,4 +257,4 @@ The simulator uses the lesson's `Do` when it describes concrete actions. To give
    - **Robot:** tap D4, wait 0.3, tap C4
 ```
 
-For chord and bass sound targets, the walk reads the simulated bank and turns the matching encoder automatically unless you supply a Robot line. The test starts from the emulator's own defaults. It supports taps, long presses and holds on keys, let go, idle, waits in seconds, all seven encoders with concrete turns, HOME, SEQ, PLAY and the octave buttons. Set `answer left` or `answer right` for a choice. With no script the walk prefers [OCT+] and plays back echo notes in order. It reports the step if the action fails. Each new step discards unused actions from the previous one. This is a single simulator route, with a limit of 4,096 commands. It does not provide a live computer connection to the instrument.
+For chord and bass sound targets, the walk reads the simulated bank and turns the matching encoder automatically unless you supply a Robot line. The test starts from the emulator's own defaults. It supports taps, long presses and holds on keys, let go, idle, waits in seconds, all seven encoders with concrete turns, HOME, SEQ, LFO, PLAY and the octave buttons. The simulator supports holding HOME, SEQ or LFO through a turn and releasing with `let go`. Set `answer left` or `answer right` for a choice. With no script the walk prefers [OCT+] and plays back echo notes in order. It reports the step if the action fails. Each new step discards unused actions from the previous one. This is a single simulator route, with a limit of 4,096 commands. It does not provide a live computer connection to the instrument.

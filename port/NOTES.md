@@ -136,3 +136,9 @@ CoralFlower v8.0.1 `2334bdd1bc4e94978263b6fc87046129728281c8`, fit `e7fe54d691f8
 ## Temporary sounds and encoder targets
 
 CoralFlower v8.0.1 `2334bdd1bc4e94978263b6fc87046129728281c8`, fit `8b7a7b505c38768e08ecbf2ceb731a4a713347fa`, experimental c4dev7, TCF4 schema 1, TCH4 version 1. [Linux run 48872323734](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48872323734) passed the three simulator walks, native panel, playback, session and host recovery checks. [Session review](SESSION-REVIEW.md#temporary-previews-in-c4dev7) covers how previews preserve pattern assignments and unsaved sounds. A regression case caught turns made during help leaking into Retry. The player now consumes those turns on all seven encoders. [Build measurements](ROOM.md#sound-preview-and-seven-encoders) include the verified archive and lesson. The packaged firmware was built but not executed. No physical FM-1 was accessed.
+
+## Bass lesson and held-turn checks
+
+CoralFlower v8.0.1 `2334bdd1bc4e94978263b6fc87046129728281c8`, local c4dev8 changes based on fit `ab8e3ae`, TCF4 schema 1. The first musical check found that [5] alone produced no accompanying bass. The corrected lessons first select major with [BLACK 9]. On the native simulator [Hear the bass](c4/examples/01-bass.md) produced zero bass notes with Bass Off and bass notes 24 and 36 with Octaver On. Playing the correct chord with the wrong bass state stopped the walk at steps 3 and 9. All four normal walks passed, including the updated sound example. Held-input, replay, restoration, PLAY and computer-led recovery checks passed locally. No physical FM-1 was accessed.
+
+Local packs use 16,022 bytes for Hear the bass and 15,730 for Try two sounds, each within the 49,152-byte slot. Each pack is a separate example. The new bass bindings require c4dev8.

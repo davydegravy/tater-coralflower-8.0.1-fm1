@@ -14,14 +14,18 @@
 4. **Strip:** Use [SELECT] for bass sound 003.
    - **Do:** turn SELECT
    - **Until:** bass sound 003
-5. **Card:** Play [5] to hear your choices.
+5. **Card:** Tap [BLACK 9], marked M. / This selects a major chord.
+   - **Do:** tap C#5
+   - **Until:** major selected
+6. **Card:** Play [5] for C major. / Bass follows if switched on.
    - **Do:** tap C4
-6. **Card:** Press [SEQ] for the metronome.
+   - **Until:** major played
+7. **Card:** Press [SEQ] for the metronome.
    - **Do:** press SEQ
    - **Until:** page metronome
-7. **Strip:** Here [SELECT] picks a page. / Choose Rhythm machine.
+8. **Strip:** Here [SELECT] picks a page. / Choose Rhythm machine.
    - **Do:** turn SELECT
    - **Until:** destination Rhythm machine
    - **Robot:** turn SELECT right 1
-8. **Card:** Finish to get your sounds back.
+9. **Card:** Finish to get your sounds back.
    - **OCT+:** Finish

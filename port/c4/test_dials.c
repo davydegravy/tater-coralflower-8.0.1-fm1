@@ -13,7 +13,7 @@ static void turn(unsigned role,int delta) { web_enc(role,delta); web_step(120); 
 static void step(unsigned n) { assert(tcf.view==TCF_STEP && tcf.engine.step==n); }
 int main(int argc,char **argv)
 {
-    assert(argc==4+CF_NSCALES+CF_NCLICKS);
+    assert(argc==5+CF_NSCALES+CF_NCLICKS);
     for (unsigned i=0;i<CF_NSCALES;i++) assert(!strcasecmp(argv[3+i],CF_SCALES[i].name));
     for (unsigned i=0;i<CF_NCLICKS;i++) assert(!strcasecmp(argv[3+CF_NSCALES+i],CF_CLICKS[i].name));
     FILE *f=fopen(argv[1],"rb"); assert(f);
@@ -112,7 +112,7 @@ int main(int argc,char **argv)
     assert(trk[CF_PART_CHORD].p[P_GLIDE]==original_glide && cf_click_sound==original_click);
     button(B_OCTDN); step(0); button(B_OCTDN); turn(EMU_E_SELECT,5); button(B_OCTUP);
     assert(tcf.view==TCF_CLOSED && !memcmp(&cs,&original,sizeof cs));
-    f=fopen(argv[argc-1],"rb"); assert(f);
+    f=fopen(argv[argc-2],"rb"); assert(f);
     n=fread(course,1,sizeof course,f); fclose(f);
     assert(n>64 && tcf_mount_c4(course+64,n-64));
     web_step(120); st_async_drain();
@@ -145,10 +145,11 @@ int main(int argc,char **argv)
     assert(tcf_control_fill(TC_DIAL_FRAME)==-255);
     web_step(1300); step(4);
     assert(cf_snd_pos(1)==2 && cs.snd[0]==1 && cs.snd[1]==1);
+    web_keys(1u<<20); web_step(100); web_keys(0); web_step(150); step(5);
     web_keys(1u<<7); web_step(100); assert(cf_sn.out.sounding);
-    web_keys(0); web_step(120); step(5);
-    button(B_SEQ); step(6);
-    turn(EMU_E_SELECT,1); step(7); assert(dm_seq_to==1 && cf_snd_pos(1)==2);
+    web_keys(0); web_step(120); step(6);
+    button(B_SEQ); step(7);
+    turn(EMU_E_SELECT,1); step(8); assert(dm_seq_to==1 && cf_snd_pos(1)==2);
     button(B_OCTUP); web_step(200);
     assert(tcf.view==TCF_DONE && !memcmp(&cs,&original,sizeof cs));
     assert(cu.sel_btn==3 && !dm_seq_to && cf_snd_pos(0)==1 && cf_snd_pos(1)==1);
@@ -156,6 +157,52 @@ int main(int argc,char **argv)
     assert(cf_snd_pos(0)+1==cf_snd_count(0)); /* wrap to final sound */
     button(B_OCTDN); turn(EMU_E_SELECT,5); button(B_OCTUP); web_step(200);
     assert(tcf.view==TCF_CLOSED && cf_snd_pos(0)==1 && cf_snd_pos(1)==1);
+    f=fopen(argv[argc-1],"rb"); assert(f);
+    n=fread(course,1,sizeof course,f); fclose(f);
+    assert(n>64 && tcf_mount_c4(course+64,n-64));
+    web_step(120); st_async_drain();
+    cs.bass_on=1; cs.bass_oct=1; cs.bass_level=91; cs.octaver=0;
+    cf_send_config(); web_step(100); original=cs;
+    button(B_OCTUP); button(B_OCTUP); step(0);
+    assert(!cf4_native_dial(CF4_BASS,2).available);
+    button(B_LFO); step(0); assert(cu.scr==SCR_BASS);
+    turn(EMU_E_K1,-1); step(0); assert(!cs.bass_on); /* release too early */
+    button(B_HOME); web_buttons(1u<<B_LFO); web_step(100);
+    assert(tcf_control_fill(TC_CONTROL_FRAME+5)==255 && cu.scr==SCR_BASS);
+    turn(EMU_E_K1,1); step(0); /* wrong direction */
+    turn(EMU_E_K1,-1); step(0); assert(!cs.bass_on);
+    web_buttons(0); web_step(150); step(1);
+    web_keys(1u<<20); web_step(100); web_keys(0); web_step(150); step(2);
+    web_keys(1u<<7); web_step(100);
+    assert(cf_sn.out.sounding && !cf_sn.out.single && cf_sn.nb==0 && tcf.observer.no_bass);
+    web_keys(0); web_step(150); step(3);
+    turn(EMU_E_K1,1); step(4); assert(cs.bass_on);
+    assert(cf4_native_dial(CF4_BASS,3).value==71);
+    tcf.engine.hint_ms=fm1_ms-45100u; web_step(100);
+    assert(tcf.engine.phase==CF4_HELP && tcf.show_offer);
+    button(B_OCTUP); web_step(1050); step(5); assert(cs.bass_level==95);
+    turn(EMU_E_K3,-1); step(6);
+    web_keys(1u<<7); web_step(100); assert(cf_sn.out.sounding);
+    turn(EMU_E_K3,-2); step(6); /* overshoot at release */
+    web_keys(0); web_step(150); step(6);
+    turn(EMU_E_K3,1); step(6); /* reaching -1 without the key cannot pass */
+    turn(EMU_E_K3,1); step(6);
+    web_keys(1u<<7); web_step(100); turn(EMU_E_K3,-1); step(6);
+    assert(cs.bass_oct==-1 && tcf_control_fill(TC_DIAL_FRAME+4)==-255);
+    web_keys(0); web_step(150); step(7);
+    turn(EMU_E_K4,1); step(8); assert(cs.octaver);
+    web_keys(1u<<7); web_step(100);
+    fprintf(stderr,"Octaver check: chord=%u bass notes=%u [%u,%u]\n",!cf_sn.out.single,cf_sn.nb,cf_sn.bass[0],cf_sn.bass[1]);
+    assert(tcf.observer.octave_bass && cf_sn.out.sounding && cf_sn.nb==2 && cf_sn.bass[1]==cf_sn.bass[0]+12);
+    web_keys(0); web_step(150); step(9);
+    button(B_HOME); step(10); button(B_OCTUP);
+    assert(tcf.view==TCF_DONE && !memcmp(&cs,&original,sizeof cs));
+    assert(trk[CF_PART_BASS].p[P_LEVEL]==91);
+    button(B_OCTDN); step(0); button(B_LFO); turn(EMU_E_K2,6);
+    button(B_OCTDN); turn(EMU_E_SELECT,5); button(B_OCTUP); web_step(200);
+    assert(tcf.view==TCF_CLOSED && !memcmp(&cs,&original,sizeof cs));
+    assert(cu.scr==SCR_HOME && trk[CF_PART_BASS].p[P_LEVEL]==91);
+    puts("PASS C4 bass: held LFO and key, early release, wrong direction, signed octave, zero vs two bass notes, level help, restore and exit");
     puts("PASS C4 encoders: algorithm order, preview fill/reversal, wrong part, wrap, metronome destination, replay, restore");
     puts("PASS C4 guides: native scale, glide and click, steady keys, three-beat bar lights, wrap, ordered roots, replay and exit");
     puts("PASS C4 Show me: page, tempo, unavailable page help, held key, captured turns, exit");

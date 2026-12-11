@@ -41,9 +41,8 @@ static void tcf_demo_note(void *ctx,unsigned key,int down)
     (void)ctx;
     uint32_t bit=1u<<key;
     if (down) {
-        /* Current practice stays on HOME and never records. Do not let a future
-         * page route a demonstration into editing the learner's pattern. */
-        if (cu.scr!=SCR_HOME || cf_sn.sq_rec!=255) { tcf.engine.phase=CF4_ERROR; return; }
+        /* Only these pages send keys directly to the chord model. */
+        if ((cu.scr!=SCR_HOME && cu.scr!=SCR_SEQ && cu.scr!=SCR_BASS) || cf_sn.sq_rec!=255) { tcf.engine.phase=CF4_ERROR; return; }
         tcf.demo_owned|=bit;
         ui_note_key_aged(key,1,0);
     } else if (tcf.demo_owned&bit) {
@@ -224,11 +223,13 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
     for (unsigned id=0;id<14;id++) {
         uint32_t mask=1u<<panel.btn[tcf_button_map[id]];
         if (pr&mask) {
-            int play=(id==12 || id==8 || (id==11 && cu.scr==SCR_HOME)) &&
-                tcf.prepared && tcf_session.valid && (cu.scr==SCR_HOME || cu.scr==SCR_SEQ) &&
+            int play=(id==12 || id==8 || id==5 || (id==11 && cu.scr!=SCR_SEQ)) &&
+                tcf.prepared && tcf_session.valid && cf4_current_page()<CF4_PAGES &&
                 tcf_playable() && !(fm1_in.buttons&~mask) &&
                 !((tcf.input.captured|tcf.input.forwarded)&(UINT64_C(1)<<id));
-            cf4_input_feed(&tcf.input,id,1,!play,tcf_queue() && id!=0,tcf.engine.revision,fm1_ms);
+            /* A blocked page press cannot begin a held turn or answer a prompt. */
+            int queue=tcf_queue() && (id==1 || play);
+            cf4_input_feed(&tcf.input,id,1,!play,queue,tcf.engine.revision,fm1_ms);
             if (play) ui_button(tcf_button_map[id]);
             if (id==0 && tcf.painted) { tcf.left_down=1; tcf.left_ms=fm1_ms; }
             if (id==1 && tcf.painted && (tcf.view!=TCF_STEP || tcf.engine.phase==CF4_HELP)) {
@@ -277,7 +278,7 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
         else tcf.menu=clampi((int)tcf.menu+select,0,5);
         tcf.selection_ms=fm1_ms; fb_full=1;
     }
-    if (playable && tcf_playable() && (cu.scr==SCR_HOME || cu.scr==SCR_SEQ)) {
+    if (playable && tcf_playable() && cf4_current_page()<CF4_PAGES) {
         for (unsigned id=0;id<7;id++) {
             int delta=turns[id];
             if (!delta) continue;
@@ -329,7 +330,7 @@ static void tcf_tick(void)
         unsigned n; const uint8_t *p=cf4_field(&tcf.engine,CF4_DO,&n);
         if (tcf.engine.phase==CF4_ACTION && !cf4_page_ready(&tcf.engine)) {
             p=cf4_field(&tcf.engine,CF4_PAGE,&n);
-            if (p && !cu.pop) cf_led(fm1_led,panel.btn[*p?B_SEQ:B_HOME],1);
+            if (p && !cu.pop) cf_led(fm1_led,panel.btn[tcf_button_map[cf4_page_button(*p)]],1);
         } else if (tcf.engine.phase==CF4_ACTION && p && tcf.engine.action<n/3) {
             p+=3*tcf.engine.action;
             if (p[0]==1 || p[0]==2) cf_led(fm1_led,panel.btn[tcf_button_map[p[1]]],1);

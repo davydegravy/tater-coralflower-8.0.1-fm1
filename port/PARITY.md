@@ -149,3 +149,9 @@ The native dispatcher test exercises the original chord and guided lessons, retr
 [Try two sounds](c4/examples/01-sounds.md) pairs HOME [ALGORITHM], [PRESETS] and [SELECT] with live targets and checks [SELECT] again on METRONOME. Together with the four knobs, all seven encoders now have lesson targets. Sound previews stay separate from project edits, including while playing. See [the preservation checks](SESSION-REVIEW.md#temporary-previews-in-c4dev7).
 
 Native checks cover wrong-part turns, partial fill, overshoot and return, wrap, replay, blocked turns across Retry and timeout restoration. The original, guided and new sound lessons pass simulator walks. Additional pages, held-button shortcuts and safe editing and arrangement controls remain open. Hardware checks remain deferred.
+
+## BASS and held turns, c4dev8
+
+[Hear the bass](c4/examples/01-bass.md) opens BASS with [LFO], teaches its four controls and checks the generated bass notes. The native test caught a missing musical step. Without a chord type [5] plays a single note. Both sound examples now select major first. The bass example requires a fresh major chord with no bass, then a fresh major chord with two bass notes one octave apart.
+
+The SLOOP held-turn gesture maps here to a page button or musical key held while turning a numbered knob. [LFO], [HOME] and [SEQ] are the supported page buttons. The example checks release after a real turn, including a signed octave target. The native checks exercise the [LFO] and key holds, wrong direction, early release, overshoot, changing the value after release, help, replay, exit and restoration of both the settings and live bass level. All four simulator walks pass. Editing shortcuts that copy or move music remain blocked. Further work includes more pages, comparison conditions and safe song editing. Physical checks remain deferred.
