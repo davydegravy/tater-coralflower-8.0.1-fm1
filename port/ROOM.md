@@ -94,3 +94,24 @@ The downloaded artifact archive was verified against GitHub's SHA-256 digest and
 - Default tater4 `.fwsc`: `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, byte-identical to the preceding verified tater4 artifact.
 
 No physical device was accessed. Broader parity and physical-only verification remain separate gates.
+
+
+## C4 session and PLAY integration
+
+[Build 48845287431](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48845287431), commit `7d50f58`, passed native session/PLAY, lesson/UI/performance/storage/restart regressions, isolated Linux ASan/UBSan and both target builds. `8.0.1-c4dev3` includes the live snapshot, native sound overlay and entering/restoring state machine.
+
+| Region | Used bytes | Change from c4dev2 | Free bytes |
+|---|---:|---:|---:|
+| Application code and stored data | 493,624 | +1,888 | 79,816 |
+| Ordinary RAM | 96,828 | 0 | 1,476 |
+| Buffer pool | 331,948 | +1,556 | 12,116 |
+| RAM-resident code | 23,756 | 0 | 820 |
+| NOINIT | 6,896 | 0 | 8,768 |
+
+The pool retains 3,924 bytes above the required 8,192-byte reserve. The larger session snapshot replaces the earlier partial chord snapshot. No feature or flash allocation was removed. Target execution, interrupt latency, external MIDI and physical sound remain unverified; native tests exercise the firmware's own handlers/audio model.
+
+Verified archive saved in ignored `build/final-c4dev3/`:
+
+- Archive SHA-256: `8defe9d2d5194ef0aebe4ecc1631f6aa96454072e30900089eb8e577f27478d4`.
+- C4 `.fwsc`: `6bfdf0a0577281f4665f18694254b9c49c82b141b338acc804c8d34f9655ff46`.
+- Default tater4 `.fwsc`: `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, unchanged from the prior verified release.

@@ -130,3 +130,5 @@ The earlier prototype checkpoints above are now integrated in the experimental p
 [The playback example](examples/01-playback.md) teaches starting music, listening for a bar and stopping it. `check_play.py` compiles that exact file and runs it through native buttons/audio/display with song, rhythm and empty-project fixtures. No new firmware is needed to change its words once the C4 player is installed. The default tater4 firmware still uses its earlier lesson format; do not send this C4 example to it.
 
 The native tests also cover restart during playback, held-key exit and timeout/retry. Full parity and physical testing remain unfinished. The experimental target release for this integration is `8.0.1-c4dev3`.
+
+Verified by [Linux build 48845287431](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48845287431) at `7d50f58`, including the complete native PLAY lifecycle fixture and both firmware builds. C4 pool use is 331,948 bytes with the required reserve retained. See [ROOM.md](../ROOM.md) for measurements and checksums. No physical testing was performed.
