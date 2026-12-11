@@ -8,7 +8,9 @@ Reference: local SLOOP 2.8.5 fit at `106e81643e61b80a7e05af8423a963b4fc983fd4`, 
 
 Parity means equivalent learner and authoring capabilities using CoralFlower's native musical concepts. It does not mean importing SLOOP's songs, inventing missing CoralFlower features, or claiming identical page names. Each firmware-specific operation needs an explicit mapping or a documented non-equivalence. No silent fallback from an unsupported instruction.
 
-## Current gaps
+## Original audit gaps (tater4 baseline)
+
+This table preserves the starting audit, not the present C4 status. Implementation checkpoints below record progress. At c4dev4, navigation, shared scenes, value-led HOME/METRONOME targets, hints/retry/continue, demonstration/echo, musical clock, branching, credits and transfer/progress have native coverage. Broad native controls and music-editing bindings, show-me/full guide vocabulary, and computer-led transport/reconnect remain incomplete. Isolated engine support does not count as native integration.
 
 | Capability | Current CoralFlower fit | Acceptance evidence required |
 |---|---|---|
@@ -128,4 +130,4 @@ The player state is 1,008 native bytes plus the 1,676-byte pool snapshot and clo
 
 The C4 adapter now routes native HOME→METRONOME [SEQ], [HOME] back, [PLAY] and four knobs on both pages. It captures repeated [SEQ] during practice so an unsupported sequencer editor cannot open. Typed targets cover HOME quantize/key and metronome level/tempo/meter; page gates and disabled-control observations use native values. Compiler validation rejects mismatched knob/page targets and invalid ranges; readable targets remain value-led with existing frame fill and overshoot reversal.
 
-The native tempo lesson passes with actual button/encoder hooks, wrong-knob rejection, 50-percent tempo fill, overshoot/reversal, hidden/disabled observations, and full session restoration including the click-sound cache and metronome carousel destination. Existing C4 regressions pass locally. Broader page/encoder/editing bindings, show-me and host control remain incomplete. No physical FM-1 accessed or features removed. Target/Linux checks are pending.
+The native tempo lesson passes with actual button/encoder hooks, wrong-knob rejection, 50-percent tempo fill, overshoot/reversal, hidden/disabled observations, and full session restoration including the click-sound cache and metronome carousel destination. Existing C4 regressions pass locally. Broader page/encoder/editing bindings, show-me and host control remain incomplete. No physical FM-1 accessed or features removed. Linux native checks, isolated ASan/UBSan and both target builds passed at `83b93f6` in [run 48862419880](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48862419880). Native player state is 1,016 bytes; target pool use is 331,952 bytes, leaving 3,920 bytes above the required reserve. The archive checksum was verified and saved under ignored `build/final-c4dev4/`; the default tater4 firmware is byte-identical to the previous verified build. See ROOM.md for measurements and checksums.

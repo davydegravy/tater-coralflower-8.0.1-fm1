@@ -115,3 +115,24 @@ Verified archive saved in ignored `build/final-c4dev3/`:
 - Archive SHA-256: `8defe9d2d5194ef0aebe4ecc1631f6aa96454072e30900089eb8e577f27478d4`.
 - C4 `.fwsc`: `6bfdf0a0577281f4665f18694254b9c49c82b141b338acc804c8d34f9655ff46`.
 - Default tater4 `.fwsc`: `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, unchanged from the prior verified release.
+
+
+## C4 HOME/metronome bindings
+
+[Build 48862419880](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48862419880), commit `83b93f6`, passed the complete native suite, isolated Linux ASan/UBSan and both target builds. The new tempo lesson exercises real page/button/encoder handlers and restores its starting settings. `8.0.1-c4dev4` measures:
+
+| Region | Used bytes | Change from c4dev3 | Free bytes |
+|---|---:|---:|---:|
+| Application code and stored data | 494,024 | +400 | 79,416 |
+| Ordinary RAM | 96,828 | 0 | 1,476 |
+| Buffer pool | 331,952 | +4 | 12,112 |
+| RAM-resident code | 23,756 | 0 | 820 |
+| NOINIT | 6,896 | 0 | 8,768 |
+
+The pool retains 3,920 bytes above the required 8,192-byte reserve. Course/progress allocation is unchanged. No feature was removed and no physical FM-1 was accessed. Native behavior and a successful target build do not establish physical audio, display, flash or interrupt timing.
+
+Verified archive saved in ignored `build/final-c4dev4/`:
+
+- Archive SHA-256: `144d9c7ba56bf4b86963985014dd25150009248b47758a145ca68404dbe468b4`.
+- C4 `.fwsc`: `35a58b85b15d8586290f1b91a25dc6735a13da226ad41dde9742b72ee2ed35ba`.
+- Default tater4 `.fwsc`: `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, byte-identical to the preceding verified build.

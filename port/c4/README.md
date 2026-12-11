@@ -1,6 +1,8 @@
 # C4 migration foundation
 
-This directory is **development-only**. It does not replace the installable tater4 player or enable additional lesson features yet.
+This directory contains the **experimental C4 player**, currently `8.0.1-c4dev4`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and HOME/METRONOME targets. Full parity and physical testing remain unfinished.
+
+For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
 
 `schema.h` wraps the kit's unchanged C4 stream and scene validators. It accepts the common step/field/action shapes and delegates musical operations to a mandatory fit-specific validator. Unknown page, dial, setup and condition bindings fail closed. Resources also remain rejected until their typed schema is defined.
 
@@ -152,3 +154,5 @@ Dial targets infer their page; an explicit `Page: HOME` or `Page: METRONOME` mus
 [Set your tempo](examples/01-tempo.md) is the readable native-test example. It covers page navigation, tempo, click level, meter and quantize, then restores the starting settings. Native checks include incorrect knob input, tempo half-fill and overshoot reversal, blocked sequencer entry, disabled observations, and restoration of the click sound cache and metronome navigation choice. No firmware update is needed to change lesson text once a compatible C4 firmware is installed.
 
 This adds two supported pages and several typed readings, not all native pages or all seven encoders. SCALE/GLIDE named targets, other pages, held shortcuts, show-me and host control remain parity work. Existing SLOOP-style button borders, icons and knob frames are reused.
+
+Verified: Linux native checks, isolated ASan/UBSan and both target builds passed at `83b93f6` in [run 48862419880](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48862419880). Native player state is 1,016 bytes; target pool use is 331,952 bytes, leaving 3,920 bytes above the required reserve. The archive checksum was verified and saved under ignored `build/final-c4dev4/`; the default tater4 firmware is byte-identical to the previous verified build. See [ROOM.md](../ROOM.md) for measurements and checksums.

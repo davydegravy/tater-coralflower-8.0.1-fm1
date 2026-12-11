@@ -1,5 +1,7 @@
 # CoralFlower 8.0.1 lesson words
 
+This page describes the default **tater4/TC1** player. For the experimental **c4dev4/C4** player, use [the C4 guide](c4/README.md) and its [HOME/METRONOME vocabulary](c4/README.md#home-and-metronome-bindings-c4dev4). The formats are not interchangeable.
+
 This first fit plays **one lesson per pack**, using the universal TATER card and key-tap formats. Start from [the working lesson](../lessons/01-major-chord.md).
 
 | Field | Supported behavior |
