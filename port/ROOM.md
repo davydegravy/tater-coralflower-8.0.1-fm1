@@ -57,3 +57,17 @@ The sections above record the unchanged baseline. After approval, [final fitted 
 | NOINIT | 6,896 | 0 | 8,768 |
 
 The pool retains the required 8,192-byte margin. No features were removed. The pack is 16,145 bytes in a 53,248-byte allocation at `0xA4000`; completion uses the following sector at `0xB1000`. Firmware and packer now enforce update-record exclusion. Native emulator tests verify writes stay inside this reserved range. Physical flash behavior remains untested. The radio-table licensing caution in `SEAMS.md` remains unresolved.
+
+## Experimental C4 measurements
+
+[Build 48686211969](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48686211969), commit `e5e7959`, built both players successfully. The released player's memory totals remain unchanged. The opt-in `8.0.1-c4dev1` target measures:
+
+| Region | Used bytes | Change from tater4 | Free bytes |
+|---|---:|---:|---:|
+| Application code and stored data | 490,552 | +8,160 | 82,888 |
+| Ordinary RAM | 96,828 | +16 | 1,476 |
+| Buffer pool | 330,360 | +408 | 13,704 |
+| RAM-resident code | 23,756 | 0 | 820 |
+| NOINIT | 6,896 | 0 | 8,768 |
+
+The pool leaves 5,512 bytes above the required 8,192-byte reserve. No CoralFlower feature was removed. Within the same `0xA4000..0xB1FFF` allocation, the C4 course slot is 49,152 bytes and progress uses two 4,096-byte sectors. This spends 4 KB of prior course capacity on recovery-safe journal rollover; the two-lesson capability pack is about 16 KB. See [the format record](c4/TRANSFER.md). These are linker and native-test results, not physical flash verification.
