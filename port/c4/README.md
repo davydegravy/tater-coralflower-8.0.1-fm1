@@ -132,3 +132,23 @@ The earlier prototype checkpoints above are now integrated in the experimental p
 The native tests also cover restart during playback, held-key exit and timeout/retry. Full parity and physical testing remain unfinished. The experimental target release for this integration is `8.0.1-c4dev3`.
 
 Verified by [Linux build 48845287431](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48845287431) at `7d50f58`, including the complete native PLAY lifecycle fixture and both firmware builds. C4 pool use is 331,948 bytes with the required reserve retained. See [ROOM.md](../ROOM.md) for measurements and checksums. No physical testing was performed.
+
+
+## HOME and METRONOME bindings (c4dev4)
+
+The experimental player now admits ordinary `[SEQ]` from HOME to METRONOME, `[HOME]` back, and the four native knobs on either page. A second `[SEQ]` is captured inside temporary practice because sequencer editing is not yet admitted. `[PLAY]` works on both pages. These restrictions apply only while a lesson owns input.
+
+| Author condition | Native reading / target range |
+|---|---|
+| `page home`, `page metronome` | Actual visible page, with no popup |
+| `quantize Off`, `quantize Basic`, `quantize Full` | HOME KNOB1 |
+| `key C` … `key B` (sharps supported) | HOME KNOB2, circular pitch-class domain |
+| `metronome level 50` | METRONOME KNOB1, 0–100 percent |
+| `tempo 120` | METRONOME KNOB3, 30–300 BPM |
+| `beats 3` | METRONOME KNOB4, 2–7 beats |
+
+Dial targets infer their page; an explicit `Page: HOME` or `Page: METRONOME` must match. `Do: turn KNOB n` must name that target's knob. Completion and the existing rounded-frame fill use the actual value, not click count. A hidden page/popup is unavailable; KEY is unavailable with quantize Off, TEMPO under external clock, and TIME SIG while a rhythm controls the meter. External clock delivery remains physically untested.
+
+[Set your tempo](examples/01-tempo.md) is the readable native-test example. It covers page navigation, tempo, click level, meter and quantize, then restores the starting settings. Native checks include incorrect knob input, tempo half-fill and overshoot reversal, blocked sequencer entry, disabled observations, and restoration of the click sound cache and metronome navigation choice. No firmware update is needed to change lesson text once a compatible C4 firmware is installed.
+
+This adds two supported pages and several typed readings, not all native pages or all seven encoders. SCALE/GLIDE named targets, other pages, held shortcuts, show-me and host control remain parity work. Existing SLOOP-style button borders, icons and knob frames are reused.

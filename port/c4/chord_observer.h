@@ -28,14 +28,22 @@ static void cf4_chord_observe(cf4_chord_observer *observer)
 static int cf4_chord_page(void *ctx,const uint8_t *p,unsigned size)
 {
     (void)ctx;
-    return size==1 && !p[0] && cu.scr==SCR_HOME && !cu.pop;
+    return size==1 && p[0]<=1 && cu.scr==(p[0]?SCR_SEQ:SCR_HOME) && !cu.pop;
 }
-static cf4_dial cf4_chord_key(void)
+static cf4_dial cf4_native_dial(unsigned page,unsigned encoder)
 {
-    cf4_dial value={(int16_t)cs.chord.tonic,0,11,
-        cu.scr==SCR_HOME && !cu.pop && cs.chord.quantize!=CF_Q_OFF,1};
-    return value;
+    cf4_dial d={0,0,0,0,0};
+    if (page>1 || cu.pop || cu.scr!=(page?SCR_SEQ:SCR_HOME)) return d;
+    d.available=1;
+    if (page==0 && encoder==2) { d.value=cs.chord.quantize; d.maximum=2; }
+    else if (page==0 && encoder==3) { d.value=cs.chord.tonic; d.maximum=11; d.wraps=1; d.available=cs.chord.quantize!=CF_Q_OFF; }
+    else if (page==1 && encoder==2) { d.value=cs.metro_level; d.maximum=100; }
+    else if (page==1 && encoder==4) { d.value=cs.bpm; d.minimum=30; d.maximum=300; d.available=!cf_sn.ext_clock; }
+    else if (page==1 && encoder==5) { d.value=cs.beats; d.minimum=2; d.maximum=7; d.available=!cf_sn.dm_on; }
+    else d.available=0;
+    return d;
 }
+static cf4_dial cf4_chord_key(void) { return cf4_native_dial(0,3); }
 static int cf4_chord_condition(void *ctx,const uint8_t *p,unsigned size)
 {
     cf4_chord_observer *o=ctx;
@@ -44,9 +52,10 @@ static int cf4_chord_condition(void *ctx,const uint8_t *p,unsigned size)
     case CF4C_MAJOR_SELECTED: return o->major_selected;
     case CF4C_MAJOR_PLAYED: return o->major_played;
     case CF4C_DIAL: {
-        cf4_dial d=cf4_chord_key();
+        cf4_dial d=cf4_native_dial(p[1],p[2]);
         return cf4_dial_valid(d,tc_u16(p+4)) && d.value==(int)tc_u16(p+4);
     }
+    case CF4C_PAGE: return cf4_chord_page(ctx,p+1,1);
     case CF4C_PLAYING: return cf_sn.running || cf_sn.sq_on || cf_sn.dm_on;
     case CF4C_STOPPED: return !cf_sn.running && !cf_sn.sq_on && !cf_sn.dm_on && cf_evq_w==cf_evq_r;
     default: return 0;

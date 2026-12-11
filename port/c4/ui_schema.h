@@ -30,7 +30,7 @@ static int tcf_ui_step_ok(const uint8_t *r,unsigned size,unsigned count,tc4_supp
     }
     const uint8_t *moves=tc4_field(r,CF4_DO,0,&n);
     for (unsigned i=0;moves && i<n;i+=3) {
-        if ((moves[i]==1 || moves[i]==2 || moves[i]==11) && moves[i+1]!=1 && !(moves[i]==1 && moves[i+1]==12)) return 0;
+        if ((moves[i]==1 || moves[i]==2 || moves[i]==11) && moves[i+1]!=1 && !(moves[i]==1 && (moves[i+1]==12 || moves[i+1]==11 || moves[i+1]==8))) return 0;
         if (moves[i]==6 && (moves[i+1]<2 || moves[i+1]>5)) return 0;
     }
     return 1;

@@ -66,8 +66,23 @@ def wait(text):
 def condition(text):
     names={'major selected':1,'major played':2,'playing':4,'stopped':5}
     if text.lower() in names: return bytes((1,names[text.lower()]))
-    if text.lower() in ('key d','knob 2 says d'):
-        return bytes((6,3,0,3,2,2,0))
+    value=text.lower()
+    if value=='knob 2 says d': value='key d'
+    if value in ('page home','page metronome'):
+        return bytes((2,6,int(value.endswith('metronome'))))
+    target=None
+    if value.startswith('key '):
+        notes={'c':0,'c#':1,'d':2,'d#':3,'e':4,'f':5,'f#':6,'g':7,'g#':8,'a':9,'a#':10,'b':11}
+        if value[4:] in notes: target=(0,3,notes[value[4:]])
+    elif value.startswith('quantize ') and value[9:] in ('off','basic','full'):
+        target=(0,2,('off','basic','full').index(value[9:]))
+    else:
+        m=re.fullmatch(r'(tempo|metronome level|beats) (\d+)',value)
+        if m: target=(1,{'tempo':4,'metronome level':2,'beats':5}[m[1]],int(m[2]))
+    if target:
+        page,encoder,v=target
+        if v>65535: raise ValueError('dial target out of range')
+        return bytes((6,3,page,encoder,2))+struct.pack('<H',v)
     raise ValueError(f'CoralFlower condition not bound: {text}')
 
 def answer(text):
@@ -139,17 +154,29 @@ def compile_step(lesson, authored):
         elif name in ('Play','Echo','Lights','Follow'):
             put(name.upper(),performance(text,lesson.phrases,name=='Play'))
         elif name=='Keys' and text=='silent': put('SILENT',b'')
-        elif name=='Page' and text.upper()=='HOME': put('PAGE',b'\0')
+        elif name=='Page' and text.upper() in ('HOME','METRONOME'): put('PAGE',bytes((int(text.upper()=='METRONOME'),)))
         else: raise ValueError(f'CoralFlower field not bound: {name}: {text}')
     # A readable target is authoritative. Its Do is guidance, never an extra click-count requirement.
     dial=has_dial_condition(fields)
     if dial:
-        if 'Page' not in seen: put('PAGE',b'\0')
+        targets=[]
+        for tag,data in fields:
+            if tag!=F['UNTIL']: continue
+            at=0
+            while at<len(data):
+                n=data[at]
+                if data[at+1]==3: targets.append((data[at+2],data[at+3]))
+                at+=n+1
+        if len(set(targets))!=1: raise ValueError('one dial target per step is supported')
+        page,encoder=targets[0]
+        if 'Page' not in seen: put('PAGE',bytes((page,)))
+        elif next(data for tag,data in fields if tag==F['PAGE'])!=bytes((page,)):
+            raise ValueError('Page does not match the dial target')
         normalized=[]
         for tag,data in fields:
             if tag==F['DO']:
-                if len(data)!=3 or data[:2]!=bytes((6,3)): raise ValueError('KEY D suggests KNOB 2 only')
-                data=bytes((6,3,0))
+                if len(data)!=3 or data[:2]!=bytes((6,encoder)): raise ValueError('Do must name the target knob')
+                data=bytes((6,encoder,0))
             normalized.append((tag,data))
         fields=normalized
     elif any(tag==F['DO'] and any(data[i]==6 for i in range(0,len(data),3)) for tag,data in fields):

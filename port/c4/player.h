@@ -24,7 +24,7 @@ static struct {
     uint8_t mounted, transfer, progress_bank, saved_lesson, storage_error;
     uint8_t header[64], chunk[256];
     uint8_t view, lesson, menu, painted, menu_down, prepared, error;
-    uint8_t page, arp, left_down;
+    uint8_t page, arp, left_down, metro_destination;
     uint8_t clock_owned, leave_to, restore_phase;
     uint32_t session_ms;
     uint8_t overlay_top, overlay_end, overlay_width;
@@ -104,7 +104,7 @@ static void tcf_start(void)
         cu.rec_hold || cu.save_hold || squ.edit_down || squ.sel_down || squ.oct_down || sqk.on) {
         tcf.error=1; return;
     }
-    tcf4_save_progress(); tcf.page=cu.scr; tcf.arp=cu.arp_on;
+    tcf4_save_progress(); tcf.page=cu.scr; tcf.arp=cu.arp_on; tcf.metro_destination=dm_seq_to;
     tcf.prepared=1; tcf.error=0; tcf.restore_phase=0; tcf.leave_to=TCF_LIST; tcf.session_ms=fm1_ms; tcf_view(TCF_ENTER);
 }
 static void tcf_session_tick(void)
@@ -128,7 +128,7 @@ static void tcf_session_tick(void)
     }
     if (fm1_in.notes || fm1_in.buttons || !cf4_session_idle()) return;
     if (tcf.restore_phase==1) {
-        cu.scr=tcf.page; cu.arp_on=tcf.arp; cu.pop=0;
+        cu.scr=tcf.page; cu.arp_on=tcf.arp; cu.pop=0; dm_seq_to=tcf.metro_destination;
         if (tcf_session.valid && !cf4_session_restore(&tcf_session)) return;
         cf4_session_active=0; tcf.restore_phase=2; return;
     }
@@ -209,11 +209,12 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
     for (unsigned id=0;id<14;id++) {
         uint32_t mask=1u<<panel.btn[tcf_button_map[id]];
         if (pr&mask) {
-            int play=id==12 && tcf.prepared && tcf_session.valid && cu.scr==SCR_HOME &&
+            int play=(id==12 || id==8 || (id==11 && cu.scr==SCR_HOME)) &&
+                tcf.prepared && tcf_session.valid && (cu.scr==SCR_HOME || cu.scr==SCR_SEQ) &&
                 tcf_playable() && !(fm1_in.buttons&~mask) &&
                 !((tcf.input.captured|tcf.input.forwarded)&(UINT64_C(1)<<id));
             cf4_input_feed(&tcf.input,id,1,!play,tcf_queue() && id!=0,tcf.engine.revision,fm1_ms);
-            if (play) ui_button(B_PLAY);
+            if (play) ui_button(tcf_button_map[id]);
             if (id==0 && tcf.painted) { tcf.left_down=1; tcf.left_ms=fm1_ms; }
             if (id==1 && tcf.painted && (tcf.view!=TCF_STEP || tcf.engine.phase==CF4_HELP)) {
                 tcf.menu_down=1; tcf.right_ms=fm1_ms;
@@ -251,7 +252,7 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
         else tcf.menu=clampi((int)tcf.menu+select,0,5);
         tcf.selection_ms=fm1_ms; fb_full=1;
     }
-    if (tcf_playable() && cu.scr==SCR_HOME) for (unsigned k=0;k<4;k++) {
+    if (tcf_playable() && (cu.scr==SCR_HOME || cu.scr==SCR_SEQ)) for (unsigned k=0;k<4;k++) {
         int delta=panel_enc(EN_K1+k);
         if (delta) { ui_knob_turn(k,delta); cu.idle_ms=0;
             cf4_input_feed(&tcf.input,43+k,delta,0,1,tcf.engine.revision,fm1_ms); }

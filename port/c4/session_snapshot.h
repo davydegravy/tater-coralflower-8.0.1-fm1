@@ -123,7 +123,7 @@ static int cf4_session_restore(cf4_session_snapshot *s)
         t->xf_on=t->xf=t->xp_n=t->nmono=t->mono_note=0;
         eng_state_clear(part);
     }
-    cs=s->settings;
+    cs=s->settings; cf_click_sound=cs.click;
     for (unsigned part=0;part<3;part++) {
         track_t *t=&trk[part]; const cf4_live_sound *d=&s->sound[part];
         cf_stage[part].ready=cf_stage[part].taken=0;

@@ -54,6 +54,9 @@ if a.generated:
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_play','port/c4/test_play.c')
     run(sys.executable,'-B','port/c4/check_play.py',build/'test_schema_ui',build/'test_play')
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
+        '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_dials','port/c4/test_dials.c')
+    run(sys.executable,'-B','port/c4/check_dials.py',build/'test_schema_ui',build/'test_dials')
+    run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_storage','port/c4/test_storage.c')
     run(sys.executable,'-B','port/c4/check_sender.py',build/'test_storage',build/'ui.tc4')
     run(build/'test_storage',build/'ui.tcf4',build/'c4-flash.bin','fresh')
