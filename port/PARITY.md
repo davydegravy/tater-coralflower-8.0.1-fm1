@@ -64,3 +64,11 @@ This document records the audit and proposed architecture. It does **not** mark 
 ## Review checkpoint
 
 The authorized Extra High review is complete; decisions are recorded in [ARCHITECTURE.md](ARCHITECTURE.md). Work has begun on the C4 validation boundary in `port/c4/`: 28 native schema cases pass. This is an offline foundation, not execution support; the installed player and all missing runtime rows above remain unchanged.
+
+## C4 implementation checkpoint
+
+The development compiler and shared execution core now exist in `port/c4/`. Verified offline: multi-lesson compilation with contributor cards and branches; original lesson progression through both local and host controllers; action/hold matching, demo/echo, timed/musical waits, hints and retry/continue; ownership retained through release; bounded queue overflow rejection; value progress with wrapping, overshoot and unavailable controls. Schema (28) and authoring (21) checks pass.
+
+A native CoralFlower test completes the original lesson through the new core using real key/knob handlers and chord observations. It rejects wrong chord/root actions and disabled/hidden KEY; KEY target completion does not depend on click count. New core plus input queue occupy 568 bytes on the Mac, before adapter/session/UI state; target memory remains unmeasured.
+
+These are development components, not completed installed-player parity rows. The next integration seam is screen composition and lesson navigation, followed by transfer/progress versioning and the remaining native bindings/session policies. The native test bypasses new UI, USB, progress persistence and full session restoration. The host controller test is an in-process API test, not host transport/reconnect verification. See `c4/README.md` for the supported development subset and reproduction command.

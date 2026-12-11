@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Run focused C4 checks using existing cc/Python; never installs dependencies."""
+from pathlib import Path
+import argparse
+import os
+import shlex
+import subprocess
+import sys
+
+root=Path(__file__).resolve().parents[2]
+p=argparse.ArgumentParser(description=__doc__)
+p.add_argument('--generated',type=Path,help='existing CoralFlower generated headers; enables native musical check')
+p.add_argument('--sanitize',action='store_true',help='ASan/UBSan for isolated C4 checks (use Linux)')
+a=p.parse_args()
+os.chdir(root)
+build=root/'build/parity'; build.mkdir(parents=True,exist_ok=True)
+cc=shlex.split(os.environ.get('CC','cc'))
+flags=['-std=c11','-Wall','-Wextra','-Wno-unused-function','-O1']
+if a.sanitize: flags+=['-g','-fsanitize=address,undefined','-fno-omit-frame-pointer']
+def run(*args):
+    subprocess.run([str(x) for x in args],check=True,timeout=60)
+def compile(name,source,extra=()):
+    run(*cc,*flags,*extra,'-o',build/name,root/'port/c4'/source)
+compile('test_schema','test_schema.c')
+compile('test_schema_bound','test_schema.c',['-DCF4_BINDINGS'])
+compile('test_engine','test_engine.c')
+compile('test_controls','test_controls.c')
+run(sys.executable,'-B','port/c4/check_schema.py',build/'test_schema')
+run(sys.executable,'-B','port/c4/check_compiler.py',build/'test_schema_bound')
+run(sys.executable,'-B','port/c4/check_engine.py',build/'test_schema_bound',build/'test_engine')
+run(build/'test_controls')
+run(sys.executable,'-B','port/c4/compile_course.py','--validator',build/'test_schema_bound',
+    build/'chord.tc4','lessons/01-major-chord.md')
+if a.generated:
+    generated=a.generated.resolve()
+    if not generated.is_dir(): p.error('generated headers do not exist; no toolchain will be installed')
+    run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
+        '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_native','port/c4/test_native.c')
+    run(build/'test_native',build/'chord.tc4')
+else:
+    print('Native musical check not run: pass --generated with existing firmware headers.')
