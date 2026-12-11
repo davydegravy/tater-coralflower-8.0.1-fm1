@@ -126,3 +126,9 @@ The native tempo lesson passes with actual button/encoder hooks, wrong-knob reje
 CoralFlower v8.0.1 `2334bdd1bc4e94978263b6fc87046129728281c8`, fit `3fd55afe0903461de8434aa6657a33ee48031641`, experimental c4dev5, TCF4 schema 1. [Linux build 48866665318](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48866665318) passed both firmware builds, native guidance, live readings, session restoration, PLAY, storage, restart and isolated sanitizers. See [ROOM.md](ROOM.md) for checksums and sizes.
 
 The subsequent author-only change adds a local simulator walk. It completed both the original chord lesson and Follow the roots. A wrong scripted root stopped at step 3 and a corrected script completed. Robot actions are excluded from the packed scene and device data. The resulting guided lesson matches the Linux archive byte for byte. These walk results are local, separate from that Linux run. Neither the packaged target in an emulator nor a physical FM-1 was tested.
+
+## Computer-led lessons and reconnect
+
+CoralFlower v8.0.1 `2334bdd1bc4e94978263b6fc87046129728281c8`, fit `e7fe54d691f84edb9e7aa660220d5d56b932a247`, experimental c4dev6, TCF4 schema 1, TCH4 version 1. [Linux run 48868080264](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48868080264) includes both native Robot walks and both connected lesson paths. Checks include wrong inputs, lost replies, duplicate advancement, wrong identities, playback and demo timeout, held-key exit and local return. The simulator drives the actual foreground dispatcher over pipes. The MIDI backend and physical cable were not exercised. The packaged firmware was built and measured but not executed. No physical device was accessed.
+
+[Session review](SESSION-REVIEW.md#home-sound-preview-probe-after-c4dev6) records the separate stopped-preview experiment. Direct preset forwarding would change pattern assignments. No such route was enabled by this build.
