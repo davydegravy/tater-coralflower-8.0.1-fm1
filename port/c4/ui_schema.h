@@ -18,6 +18,17 @@ static int tcf_ui_step_ok(const uint8_t *r,unsigned size,unsigned count,tc4_supp
         tc4_field(r,CF4_FOLLOW,0,&n) || tc4_field(r,CF4_LIGHTS,0,&n)) return 0;
     const uint8_t *wait=tc4_field(r,CF4_WAIT_FIELD,0,&n);
     if (wait && wait[0]==4) return 0; /* CoralFlower songs loop; there is no natural stop to observe. */
+    for (unsigned side=CF4_LEFT;side<=CF4_RIGHT;side++) {
+        const uint8_t *p=tc4_field(r,side,0,&n);
+        if (!p) continue;
+        while (n && *p) { p++; n--; }
+        p++; n--; /* Validated label terminator. */
+        while (n) {
+            unsigned size=*p++; n--;
+            if (*p==4) return 0; /* Nested choice setup is not executed by the current engine. */
+            p+=size; n-=size;
+        }
+    }
     const uint8_t *moves=tc4_field(r,CF4_DO,0,&n);
     for (unsigned i=0;moves && i<n;i+=3) {
         if ((moves[i]==1 || moves[i]==2 || moves[i]==11) && moves[i+1]!=1) return 0;

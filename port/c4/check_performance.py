@@ -3,11 +3,23 @@
 """Native demonstration/echo and audio-clock fixture; no physical device."""
 from pathlib import Path
 import subprocess
+import struct
 import sys
 import tempfile
 from compile_course import compile_course
+from tater_course_stream import Step, FIELD as F, write_transfer
+from tater_scene import compile_scene
 
 root = Path(__file__).resolve().parents[2]
+def rejected(step):
+    wire=write_transfer([(1,'Rejected capability',[step])],b'','coral8.0.1')
+    data=wire[32:32+struct.unpack_from('<I',wire,24)[0]]
+    result=subprocess.run([str(Path(sys.argv[1]).resolve())],
+        input=struct.pack('<I',len(data))+data,capture_output=True,check=True,timeout=10)
+    assert result.stdout==b'\0'
+rejected(Step(7,0,((F['WAIT'],bytes((4,0,0))),)))
+rejected(Step(1,0,((F['TEXT'],compile_scene('card','Unsupported choice setup.')),
+    (F['RIGHT'],b'Go\0\x04\x04\x02\x01\x01'))))
 with tempfile.TemporaryDirectory(prefix='cf4-performance-') as temp:
     lesson = Path(temp) / '01-performance.md'
     lesson.write_text('''# Lesson 1: Listen and repeat
