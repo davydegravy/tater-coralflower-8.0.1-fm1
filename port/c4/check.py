@@ -24,6 +24,7 @@ def compile(name,source,extra=()):
     run(*cc,*flags,*extra,'-o',build/name,root/'port/c4'/source)
 compile('test_schema','test_schema.c')
 compile('test_schema_bound','test_schema.c',['-DCF4_BINDINGS'])
+compile('test_schema_ui','test_schema.c',['-DCF4_UI_BINDINGS'])
 compile('test_engine','test_engine.c')
 compile('test_controls','test_controls.c')
 run(sys.executable,'-B','port/c4/check_schema.py',build/'test_schema')
@@ -40,6 +41,11 @@ if a.generated:
     run(build/'test_native',build/'chord.tc4')
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_ui','port/c4/test_ui.c')
-    run(sys.executable,'-B','port/c4/check_ui.py',build/'test_schema_bound',build/'test_ui')
+    run(sys.executable,'-B','port/c4/check_ui.py',build/'test_schema_ui',build/'test_ui')
+    run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
+        '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_storage','port/c4/test_storage.c')
+    run(sys.executable,'-B','port/c4/check_sender.py',build/'test_storage',build/'ui.tc4')
+    run(build/'test_storage',build/'ui.tcf4',build/'c4-flash.bin','fresh')
+    run(build/'test_storage',build/'ui.tcf4',build/'c4-flash.bin','resume')
 else:
     print('Native musical check not run: pass --generated with existing firmware headers.')

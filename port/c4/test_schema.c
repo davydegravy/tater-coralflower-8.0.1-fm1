@@ -5,11 +5,14 @@
 #include <string.h>
 #include <stdlib.h>
 #include "schema.h"
-#ifdef CF4_BINDINGS
+#if defined(CF4_BINDINGS) || defined(CF4_UI_BINDINGS)
 #include "bindings.h"
 #define FIT_SUPPORTS cf4_binding_ok
 #else
 #define FIT_SUPPORTS 0
+#endif
+#ifdef CF4_UI_BINDINGS
+#include "ui_schema.h"
 #endif
 int main(void)
 {
@@ -20,7 +23,11 @@ int main(void)
         uint8_t *p=malloc(n?n:1); if (!p) return 3;
         if (fread(p,1,n,stdin)!=n) { free(p); return 4; }
         /* Unknown fit instructions fail closed until a real binding validator is connected. */
+#ifdef CF4_UI_BINDINGS
+        putchar(cf4_ui_course_ok(p,n)?1:0);
+#else
         putchar(cf4_course_ok(p,n,FIT_SUPPORTS)?1:0);
+#endif
         free(p);
     }
     return ferror(stdin)?5:0;

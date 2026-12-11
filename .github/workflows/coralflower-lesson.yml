@@ -50,6 +50,10 @@ jobs:
           for p in Path('build/lesson-test').glob('*.ppm'):
               Image.open(p).resize((480,480),Image.Resampling.NEAREST).save(p.with_suffix('.png'))
           PY
+      - name: C4 native and sanitizer checks
+        run: |
+          set -euo pipefail
+          python3 -B port/c4/check.py --sanitize --generated firmware/build/gen | tee build/parity-check.log
       - name: Build fitted firmware
         working-directory: firmware
         run: |
@@ -57,6 +61,15 @@ jobs:
           mkdir -p build
           ulimit -n 8192
           ./build.sh --release 8.0.1-tater4 2>&1 | tee build/lesson-build.log
+      - name: Preserve released-player measurements
+        run: |
+          mkdir -p build/default-player
+          cp firmware/build/coralflower.sections firmware/build/coralflower.symbols build/default-player/
+      - name: Build experimental C4 player
+        run: |
+          set -euo pipefail
+          ulimit -n 8192
+          python3 port/c4/build_target.py --release 8.0.1-c4dev1 2>&1 | tee build/c4-target.log
       - name: Keep measured result
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -65,6 +78,13 @@ jobs:
           retention-days: 7
           path: |
             build/major-chord.tcf
+            build/parity-check.log
+            build/c4-target.log
+            build/default-player/
+            build/parity/*.tc4
+            build/parity/*.tcf4
+            build/parity/*.ppm
+            firmware/build/release-8.0.1-c4dev1/
             build/lesson-test/*.log
             build/lesson-test/*.png
             build/lesson-test/*.ppm

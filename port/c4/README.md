@@ -38,7 +38,7 @@ On the existing Linux CI runner, use its generated header directory `firmware/bu
 
 ## Native screen and navigation integration
 
-`player.h` now connects the C4 runner to the real foreground key/button/encoder hooks, scene drawing, single LCD present and bounded practice restoration. It is selected only by `TATER_C4_EXPERIMENTAL`; the default firmware still builds the released TC1 player. The two interpreters are never active together. Raw C4 mounting is emulator-only until the new transfer/progress format is implemented.
+`player.h` now connects the C4 runner to the real foreground key/button/encoder hooks, scene drawing, single LCD present and bounded practice restoration. It is selected only by `TATER_C4_EXPERIMENTAL`; the default firmware still builds the released TC1 player. The two interpreters are never active together. C4 transfer and two-bank saved progress are now connected; see [TRANSFER.md](TRANSFER.md).
 
 `display.h` and the released player share `port/tater_cf_canvas.h`: the existing peach/red palette, fonts, rounded control frames and knob glyphs. Full cards, large cards, top/bottom strips, corner reminders, hints, help and timed replies are exercised through the native display. Corner palette ownership checks both x and y; pixels outside the rectangle match CoralFlower's own framebuffer/palette. Nonvisual steps retain the preceding primary scene from their own lesson.
 
@@ -47,18 +47,18 @@ Navigation in this development UI:
 - Welcome → Lessons → choose with the framed SELECT control → Begin.
 - A short OCT- opens the lesson menu unless the authored step has a left answer. Holding OCT- for at least 800 ms and releasing opens the menu even on a two-answer step.
 - The menu offers retry, previous/next step, restart lesson, lesson list and Just play. Back safely re-arms the current step; it does not preserve a partially matched gesture.
-- Completion offers Replay or Next. Selection and completion are held in RAM only at this checkpoint.
+- Completion offers Replay or Next. Selection and completion are saved to the progress journal (the current step is not saved).
 - From Just play, pressing OCT- and OCT+ together reopens TATER without rebooting. Individual octave buttons retain their native behavior outside lessons.
 - Timed help offers Try again or Continue. Buttons held before the help prompt cannot choose an answer on release.
 
 The current adapter admits only the connected HOME/key/choice subset. It rejects unsupported demo/setup/transport clocks and other unconnected fields before mounting. Standalone engine tests cover more capabilities than this adapter enables. General panel pages and held-button native shortcuts still require their own safe routing/session policy; `Do: press OCT-` remains rejected because OCT- currently belongs to navigation.
 
-`test_ui.c` runs the complete original lesson solely through native input and display hooks. A second small fixture checks two-lesson navigation, all display geometries, hint/help timing, stale help releases, exit/reopen and restoration of chord settings, GLIDE and sound edit flags. Screenshots are generated under ignored `build/parity/`. The entire integration state is 760 bytes on the Mac, including engine, queue and the initial practice snapshot; this is not a target linker measurement.
+`test_ui.c` runs the complete original lesson solely through native input and display hooks. A second small fixture checks two-lesson navigation, all display geometries, hint/help timing, stale help releases, exit/reopen and restoration of chord settings, GLIDE and sound edit flags. Screenshots are generated under ignored `build/parity/`. With transfer buffers and progress state, the integration state is 1,120 bytes on the Mac; this is not a target linker measurement.
 
 The same `check.py --generated ...` command now runs this UI test too. The separate `test_native.c` still provides a smaller observation-binding check. The released player's native transfer, musical lesson, restoration and restart regression tests pass after the shared-canvas extraction.
 
 ### Still not connected
 
-There is no new installable release, C4 USB transfer or persistent selection/completion yet. General page/setup bindings, native demonstrations, played-beat/arrangement clocks, Robot/show-me, full guide-light vocabulary, host transport/reconnect and music-editing session policies remain work. Only the existing bounded chord-practice policy is integrated. No parity claim is based on a parsed field alone.
+C4 lesson transfer and persistent selection/completion now pass native checks. The player remains behind the experimental switch while broader parity work continues. General page/setup bindings, native demonstrations, played-beat/arrangement clocks, Robot/show-me, full guide-light vocabulary, host transport/reconnect and music-editing session policies remain work. Only the existing bounded chord-practice policy is integrated. No parity claim is based on a parsed field alone.
 
 Verification: 28 schema cases and 21 authoring checks pass, along with the isolated engine/control suite, native chord binding test and full native UI course. Physical FM-1 behavior, target memory/code size for the experimental player and Linux sanitizers remain unverified. No physical device was accessed and no packages were installed.

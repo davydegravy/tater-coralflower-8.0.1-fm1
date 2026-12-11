@@ -30,7 +30,7 @@ static int tcf_control_fill(unsigned tag)
 }
 static const uint8_t *tcf_visible_scene(void)
 {
-    if (tcf.view!=TCF_STEP || tcf.engine.phase==CF4_HELP || tcf.engine.phase==CF4_ERROR) return 0;
+    if (tcf.transfer || tcf.view!=TCF_STEP || tcf.engine.phase==CF4_HELP || tcf.engine.phase==CF4_ERROR) return 0;
     return tcf.engine.scene;
 }
 static int tcf_strip(void)
@@ -79,13 +79,14 @@ static void tcf_select_hint(int y)
 static int tcf_draw(void)
 {
     tcf.overlay_top=tcf.overlay_end=tcf.overlay_width=0;
-    if (!tcf.view) return 0;
+    if (!tcf.view && !tcf.transfer) return 0;
     if (tcf_strip()) {
         const uint8_t *s=tcf_visible_scene();
         tcf.overlay_top=tc_scene_top(s); tcf.overlay_end=tc_scene_end(s); tcf.overlay_width=tc_scene_width(s);
         cf_palette_build(); return 0;
     }
     tcf_palette(); fb_unclip(); fb_fill(0);
+    if (tcf.transfer) { tcf_center(90,"Loading lessons..."); return 1; }
     if (tcf.view==TCF_STEP) {
         if (tcf.engine.phase==CF4_HELP) {
             tcf_center(65,"Need a hand?"); tcf_choice(0,"Try again"); tcf_choice(1,"Continue");
@@ -104,6 +105,7 @@ static int tcf_draw(void)
         if (tcf.view==TCF_DONE) tcf_center(25,"Lesson complete!"); else tcf_select_hint(25);
         tcf_center(58,label); tcf_title((const char *)cf4_lesson(&tcf.engine,tcf.lesson)+2,86);
         if (tcf.error) tcf_center(165,"Stop music. Release keys.");
+        else if (tcf.storage_error) tcf_center(165,"Progress was not saved.");
         tcf_choice(0,tcf.view==TCF_DONE?"Replay":"Home");
         tcf_choice(1,tcf.view==TCF_DONE?"Next":"Begin");
     } else if (tcf.view==TCF_MENU) {
@@ -111,6 +113,7 @@ static int tcf_draw(void)
         tcf_center(30,"Lesson menu"); tcf_select_hint(66);
         tcf_center(110,options[tcf.menu]); tcf_choice(0,"Back"); tcf_choice(1,"Choose");
         if (tcf.error) tcf_center(165,"Stop music. Release keys.");
+        else if (tcf.storage_error) tcf_center(165,"Progress was not saved.");
     }
     return 1;
 }

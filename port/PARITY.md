@@ -80,3 +80,11 @@ The experimental C4 player now runs the original lesson through actual native in
 Verified: lesson picker, previous/next/retry, completion/replay, exit and reopen without reboot; hints/help with fresh-button gates; actual value-based KNOB2 fill and reversal; original chord/GLIDE/edit-flag restoration. Nonvisual steps retain their lesson's preceding scene. Complete experimental state is 760 bytes in the native build. Default-player transfer/lesson/restart regressions pass after extracting the canvas and adding the x coordinate to the present hook.
 
 This is selected only by `TATER_C4_EXPERIMENTAL` and currently mounts C4 through an emulator-only API. It does not yet supply C4 transfer, persisted selection/completion, host transport or broad native musical bindings. The installed-player column above remains the released tater4 baseline. The next integration is transfer/progress versioning, followed by the remaining binding/session and host work. A target build and linker measurements are still required before promoting the new player.
+
+## Transfer and persistence checkpoint
+
+C4/schema-1 discovery, header-last upload, native validation and a two-bank progress journal are implemented. A successful replacement resets progress. Interrupted uploads do not mount. The sender is exercised against the actual native dispatcher, including reconnect after a lost BEGIN acknowledgement. Native tests recover the previous progress at every tested append/rollover cut point, preserve unrelated flash, and load the saved lesson/completion in a separate process.
+
+The second progress bank uses the last 4 KB of the former course slot; total TATER allocation is unchanged. Course capacity is now 49,152 bytes including its header. The current two-lesson fixture is about 16 KB. This trades unused course capacity for power-loss-safe rollover and removes no CoralFlower feature. Details and reproduction are in `c4/TRANSFER.md`.
+
+Native integration state is 1,120 bytes. The Linux target/sanitizer build is the next verification gate. Remaining parity work includes broader native musical/page/setup bindings, demo/clock wiring, show-me, host control/reconnect and the music-editing session policy; the current bounded practice policy remains in place. Physical testing is still deferred.
