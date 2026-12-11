@@ -39,3 +39,8 @@ The learner said "ok continue" after the strip result and the proposed next step
 ## Full parity before hardware
 
 The learner requested feature parity with TATER for SLOOP before any learner hardware testing and authorized Extra High for one architecture review, followed by continued implementation. The review was performed with the chat configured for Extra High. Its decisions and the remaining acceptance gate are in ARCHITECTURE.md and PARITY.md. Keep the existing single-agent and no-flash constraints.
+
+
+## Playback review approval
+
+The learner approved a short Extra High review specifically to preserve unsaved music when ordinary PLAY loads stored sounds: "ok it is on extra high please continue". The review is bounded to the restoration design and its focused native proof; implementation toward parity remains authorized. One agent, no new packages, no feature removals and no physical writes remain the constraints.

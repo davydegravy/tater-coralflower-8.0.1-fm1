@@ -107,3 +107,8 @@ A beat/bar wait does not start playback by itself. Use `beat start` before it. T
 CoralFlower songs loop, so `Wait: until song ends` is rejected by the device validator. Ordinary `[PLAY]` routing is still withheld: it can select stored patterns/drums and load their sounds, which needs the broader restoration policy. The bare-clock setup is not a claim that this work is finished. External MIDI clock behavior remains unverified.
 
 `check_performance.py` / `test_performance.c` exercise the actual native display, input and audio paths: demo/echo, wrong and held-early keys, corner capture, note cleanup, stopped waits, pause/restart, three- and seven-beat bars, authored clock setup and restoration. The test's initial pause/resume events are fixture control, not a public host protocol. Native state is 1,128 bytes plus a separate 24-byte clock observer. The final code passed [Linux native/sanitizer and target build 48689705530](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48689705530) at `6110e42`. Target pool use is 330,392 bytes; full measurements are in ROOM.md.
+
+
+## Playback restoration prototype
+
+`session_snapshot.h` and `test_session.c` are an unconnected native proof from the [playback review](../SESSION-REVIEW.md). The snapshot fits 1,676 bytes and restores unsaved sound definitions after real song/rhythm playback. Ordinary lesson PLAY is still rejected: production entry/exit sequencing and the unsaved-sound overlay on pattern re-entry must be integrated first. The prototype is now part of the native `check.py` suite; it does not change the released or experimental player binary.

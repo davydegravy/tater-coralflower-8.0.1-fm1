@@ -80,3 +80,8 @@ Progress records need pack identity/generation, lesson selection and completion,
 6. Verify target memory and storage boundaries, then update the author guide and parity matrix with evidence. Only then propose one consolidated hardware trial.
 
 The architecture review is complete. No runtime capability is marked complete by this document, a compiler, or a validator alone.
+
+
+## Playback preservation follow-up
+
+The additional authorized Extra High review is complete. [SESSION-REVIEW.md](SESSION-REVIEW.md) specifies the bounded snapshot, required in-memory unsaved-sound overlay, and asynchronous entry/restore gates. The native proof restores an unsaved two-pattern/rhythm session in 1,676 bytes, but ordinary lesson PLAY remains disabled until those gates and the overlay are integrated.
