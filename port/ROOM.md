@@ -71,3 +71,26 @@ The pool retains the required 8,192-byte margin. No features were removed. The p
 | NOINIT | 6,896 | 0 | 8,768 |
 
 The pool leaves 5,512 bytes above the required 8,192-byte reserve. No CoralFlower feature was removed. Within the same `0xA4000..0xB1FFF` allocation, the C4 course slot is 49,152 bytes and progress uses two 4,096-byte sectors. This spends 4 KB of prior course capacity on recovery-safe journal rollover; the two-lesson capability pack is about 16 KB. See [the format record](c4/TRANSFER.md). These are linker and native-test results, not physical flash verification.
+
+
+## C4 demonstrations and clock measurements
+
+[Build 48689705530](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48689705530) at `6110e42` passed the original-player regressions, C4 native performance/transfer/restart checks, isolated ASan/UBSan and both target builds. `8.0.1-c4dev2` measures:
+
+| Region | Used bytes | Change from c4dev1 | Free bytes |
+|---|---:|---:|---:|
+| Application code and stored data | 491,736 | +1,184 | 81,704 |
+| Ordinary RAM | 96,828 | 0 | 1,476 |
+| Buffer pool | 330,392 | +32 | 13,672 |
+| RAM-resident code | 23,756 | 0 | 820 |
+| NOINIT | 6,896 | 0 | 8,768 |
+
+The pool retains 5,480 bytes above the required 8,192-byte reserve. Course/progress flash allocation is unchanged. No feature was removed. The audio hook performs clock arithmetic only when a grid pulse changes; this build does not establish physical audio timing or external MIDI synchronization.
+
+The downloaded artifact archive was verified against GitHub's SHA-256 digest and saved under ignored `build/final-c4dev2/`. Checksums:
+
+- Artifact ZIP: `83e236b674f2be7b40cdd13b3c456100e2c3bc96ee723d659b7f539d3da76e83`.
+- C4 `.fwsc`: `bf7e6212f12a9dbdefbae72a1cca366bd9f690133d27d03d214c021f6734a0c8`.
+- Default tater4 `.fwsc`: `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, byte-identical to the preceding verified tater4 artifact.
+
+No physical device was accessed. Broader parity and physical-only verification remain separate gates.
