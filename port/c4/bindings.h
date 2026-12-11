@@ -12,8 +12,14 @@ static int cf4_dial_operand_ok(const uint8_t *p,unsigned n)
 {
     if (n!=5 || p[2]!=2) return 0;
     unsigned v=tc_u16(p+3);
-    if (p[0]==0) return (p[1]==2 && v<=2) || (p[1]==3 && v<12);
-    if (p[0]==1) return (p[1]==2 && v<=100) || (p[1]==4 && v>=30 && v<=300) ||
+    if (p[0]==0 && p[1]==5) {
+        /* Native HOME GLIDE detents, expressed in displayed milliseconds. */
+        static const uint16_t ms[]={0,6,13,23,33,44,57,71,87,105,131,160,192,236,285,349,420,510,625,768,944,1158,1463};
+        for (unsigned i=0;i<sizeof ms/sizeof ms[0];i++) if (v==ms[i]) return 1;
+        return 0;
+    }
+    if (p[0]==0) return (p[1]==2 && v<=2) || (p[1]==3 && v<12) || (p[1]==4 && v<27);
+    if (p[0]==1) return (p[1]==2 && v<=100) || (p[1]==3 && v<5) || (p[1]==4 && v>=30 && v<=300) ||
         (p[1]==5 && v>=2 && v<=7);
     return 0;
 }

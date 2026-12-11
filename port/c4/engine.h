@@ -12,7 +12,7 @@
 
 enum cf4_phase {
     CF4_IDLE, CF4_PAINT, CF4_DEMO, CF4_LISTEN, CF4_ACTION, CF4_CHOOSE,
-    CF4_DELAY, CF4_MESSAGE, CF4_READY, CF4_FINISHED, CF4_HELP, CF4_APPLY, CF4_ERROR
+    CF4_DELAY, CF4_MESSAGE, CF4_READY, CF4_FINISHED, CF4_HELP, CF4_APPLY, CF4_ERROR, CF4_SHOW
 };
 typedef struct { uint32_t ms, music_q8, song_ends, bars_q8; } cf4_clock;
 typedef struct {
@@ -297,20 +297,26 @@ static void cf4_tick(cf4_engine *e, cf4_clock clock)
         } else cf4_after_demo(e,clock);
         break;
     case CF4_ACTION:
-        if (!cf4_page_ready(e)) break;
         p=cf4_field(e,CF4_DO,&n);
-        if (p && e->action<n/3) {
+        if (cf4_page_ready(e) && p && e->action<n/3) {
             const uint8_t *a=p+3*e->action;
             if ((a[0]==6 && !a[2]) || (a[0]==9 && clock.ms-e->action_ms>=10u*tc_u16(a+1)) ||
                 (a[0]==10 && !e->down) || (a[0]==8 && !e->down && !e->held))
                 cf4_action_advance(e,clock);
         }
-        if (e->action==n/3 && cf4_conditions(e)) { cf4_wait_phase(e,clock); break; }
+        if (e->action==n/3 && cf4_page_ready(e) && cf4_conditions(e)) { cf4_wait_phase(e,clock); break; }
         if (clock.ms-e->hint_ms>=25000u) {
             p=tc4_field(e->record,CF4_HINT,e->hint,&n);
             if (p) { e->scene=p; e->scene_size=n; e->hint++; e->hint_ms=clock.ms; }
             else if (clock.ms-e->hint_ms>=45000u) cf4_phase_set(e,CF4_HELP,clock);
         }
+        break;
+    case CF4_SHOW:
+        /* Only an observed result can finish assisted playback. Never repost
+         * a transport toggle while waiting for the audio thread. */
+        if (clock.ms-e->since.ms>=900u && cf4_page_ready(e) && cf4_conditions(e))
+            cf4_wait_phase(e,clock);
+        else if (clock.ms-e->since.ms>=3000u) cf4_phase_set(e,CF4_HELP,clock);
         break;
     case CF4_DELAY:
         p=cf4_field(e,CF4_WAIT_FIELD,&n);
@@ -330,8 +336,7 @@ static void cf4_tick(cf4_engine *e, cf4_clock clock)
     default: break;
     }
 }
-/* Explicit help commands can be shared by device and host UI. Show-me needs a
- * firmware binding and is intentionally unavailable until it can be safe. */
+/* Retry and skip are explicit. The native adapter validates Show me separately. */
 static int cf4_help(cf4_engine *e, int retry, cf4_clock clock)
 {
     if (e->phase!=CF4_HELP) return 0;

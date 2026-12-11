@@ -1,8 +1,8 @@
 # C4 migration foundation
 
-This directory contains the **experimental C4 player**, currently `8.0.1-c4dev4`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and HOME/METRONOME targets. Full parity and physical testing remain unfinished.
+This directory contains the **experimental C4 player**, currently `8.0.1-c4dev5`. It builds separately from the default tater4 player. C4 supports multiple lessons, native screens, transfer/progress, demonstrations, safe practice entry/exit, PLAY and HOME/METRONOME targets. Full parity and physical testing remain unfinished.
 
-For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
+For guided playing and automatic help see [Follow the roots](examples/01-follow.md) and [the guidance words](#guided-playing-and-help). For current authoring, start with [Set your tempo](examples/01-tempo.md), [the supported HOME/METRONOME words](#home-and-metronome-bindings-c4dev4), and [packing/loading](TRANSFER.md#reproduction). The sections below retain earlier development checkpoints; later integration sections supersede their descriptions of disconnected features. The default tater4 author guide describes a different lesson format.
 
 `schema.h` wraps the kit's unchanged C4 stream and scene validators. It accepts the common step/field/action shapes and delegates musical operations to a mandatory fit-specific validator. Unknown page, dial, setup and condition bindings fail closed. Resources also remain rejected until their typed schema is defined.
 
@@ -153,6 +153,31 @@ Dial targets infer their page; an explicit `Page: HOME` or `Page: METRONOME` mus
 
 [Set your tempo](examples/01-tempo.md) is the readable native-test example. It covers page navigation, tempo, click level, meter and quantize, then restores the starting settings. Native checks include incorrect knob input, tempo half-fill and overshoot reversal, blocked sequencer entry, disabled observations, and restoration of the click sound cache and metronome navigation choice. No firmware update is needed to change lesson text once a compatible C4 firmware is installed.
 
-This adds two supported pages and several typed readings, not all native pages or all seven encoders. SCALE/GLIDE named targets, other pages, held shortcuts, show-me and host control remain parity work. Existing SLOOP-style button borders, icons and knob frames are reused.
+This adds two supported pages and several typed readings, not all native pages or all seven encoders. See the c4dev5 updates below for SCALE, GLIDE, click sounds and help. Existing SLOOP-style button borders, icons and knob frames are reused.
 
 Verified: Linux native checks, isolated ASan/UBSan and both target builds passed at `83b93f6` in [run 48862419880](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48862419880). Native player state is 1,016 bytes; target pool use is 331,952 bytes, leaving 3,920 bytes above the required reserve. The archive checksum was verified and saved under ignored `build/final-c4dev4/`; the default tater4 firmware is byte-identical to the previous verified build. See [ROOM.md](../ROOM.md) for measurements and checksums.
+
+## Guided playing and help
+
+[Follow the roots](examples/01-follow.md) uses the experimental c4dev5 player and the same TCF4/schema 1 pack format. Change the phrase once to change both the guide and the notes the lesson checks.
+
+- `Follow: ROOTS` blinks one key per bar, wrapping to the start of the phrase. With playback stopped it points to the first key. The clock follows CoralFlower's actual meter.
+- `Lights: ROOTS` holds all the phrase keys lit. The lights alone never count as an answer. Add `Do: tap ROOTS` to require the taps in order.
+- A guided choice card lets the learner play before choosing an answer. `Keys: silent` keeps those keys quiet. A demonstration or echo still uses its own key cues.
+- If the learner changes pages during a dial step, the correct page button blinks. Hints and help stay available.
+
+After the hints, [OCT-] retries. [OCT+] offers **Show me** for a single matching page, PLAY or supported dial action with a readable target. It uses the native control once, shows its filled frame and checks the result before advancing. If the result fails to arrive within three seconds, help reopens. For mixed steps, unavailable controls, GLIDE and key gestures, [OCT+] offers **Continue**. GLIDE edits the live patch, so automatic help leaves it to the learner. `Robot` is a separate tester instruction and remains unsupported by the device validator.
+
+| Author condition | Native control |
+|---|---|
+| `scale Dorian` | HOME [KNOB3], full scale name from [the list](compile_course.py), with quantize enabled |
+| `glide Off` or `glide 23 ms` | HOME [KNOB4], using the displayed times below |
+| `click Wood` | METRONOME [KNOB2], Beep, Wood, Click, Hat or Rim |
+
+GLIDE times in milliseconds are 6, 13, 23, 33, 44, 57, 71, 87, 105, 131, 160, 192, 236, 285, 349, 420, 510, 625, 768, 944, 1158 and 1463. Use multiples of five for metronome level. Earlier schema 1 packs remain readable.
+
+Build this example after creating the [native validator](TRANSFER.md#reproduction).
+
+```sh
+python3 -B port/c4/pack_course.py --validator build/parity/test_schema_ui build/parity/follow.tcf4 port/c4/examples/01-follow.md
+```

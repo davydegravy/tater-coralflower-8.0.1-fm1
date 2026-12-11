@@ -37,6 +37,13 @@ static cf4_dial cf4_native_dial(unsigned page,unsigned encoder)
     d.available=1;
     if (page==0 && encoder==2) { d.value=cs.chord.quantize; d.maximum=2; }
     else if (page==0 && encoder==3) { d.value=cs.chord.tonic; d.maximum=11; d.wraps=1; d.available=cs.chord.quantize!=CF_Q_OFF; }
+    else if (page==0 && encoder==4) {
+        d.value=cs.chord.scale; d.maximum=CF_NSCALES-1; d.available=cs.chord.quantize!=CF_Q_OFF;
+    } else if (page==0 && encoder==5) {
+        int g=trk[CF_PART_CHORD].p[P_GLIDE];
+        d.value=g>0?(int)cfe_glide_ms(g):0; d.maximum=1463;
+    }
+    else if (page==1 && encoder==3) { d.value=cs.click; d.maximum=CF_NCLICKS-1; d.wraps=1; }
     else if (page==1 && encoder==2) { d.value=cs.metro_level; d.maximum=100; }
     else if (page==1 && encoder==4) { d.value=cs.bpm; d.minimum=30; d.maximum=300; d.available=!cf_sn.ext_clock; }
     else if (page==1 && encoder==5) { d.value=cs.beats; d.minimum=2; d.maximum=7; d.available=!cf_sn.dm_on; }

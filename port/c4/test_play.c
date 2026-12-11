@@ -81,12 +81,18 @@ int main(int argc,char **argv)
     button(B_OCTUP); settle(); assert(tcf.view==TCF_STEP && tcf.engine.step==0 && tcf_session.valid);
     saved=tcf_session; memcpy(flash_before,web_flash(),sizeof flash_before);
     button(B_REC); assert(!sqk.on && cf_sn.sq_rec==255); /* no recording route */
-    button(B_PLAY); assert(cf_sn.sq_on && tcf.engine.step==1);
+    tcf.engine.hint_ms=fm1_ms-45100u; web_step(80);
+    assert(tcf.engine.phase==CF4_HELP && tcf.show_offer);
+    button(B_OCTUP); assert(cf_sn.sq_on && tcf.engine.phase==CF4_SHOW);
+    button(B_PLAY); assert(cf_sn.sq_on); /* No second toggle during help. */
+    web_step(850); assert(tcf.engine.step==1);
     web_step(1500); assert(tcf.engine.step==2 && cf_sn.sq_on);
     assert(!memcmp(web_flash(),flash_before,sizeof flash_before));
     assert(!memcmp(&sq_st.song,&project.song,sizeof project.song));
     assert(!memcmp(sq_st.pat,project.pat,sizeof project.pat)); /* Autosave may refresh the checksum header after exit. */
-    button(B_PLAY); assert(!cf_sn.running && tcf.engine.step==3);
+    tcf.engine.hint_ms=fm1_ms-45100u; web_step(80);
+    assert(tcf.engine.phase==CF4_HELP && tcf.show_offer);
+    button(B_OCTUP); web_step(950); assert(!cf_sn.running && tcf.engine.step==3);
     button(B_OCTUP); settle(); assert(tcf.view==TCF_DONE && !tcf.prepared);
     same_sound();
     /* Restart during playback must restore before starting a new session. */

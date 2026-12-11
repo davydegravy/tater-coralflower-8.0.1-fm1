@@ -63,6 +63,38 @@ def wait(text):
     if not amount.is_integer() or not 1<=amount<=65535: raise ValueError('invalid wait duration')
     return bytes((kind,))+struct.pack('<H',int(amount))
 
+# CoralFlower 8.0.1 CF_SCALES and CF_CLICKS order. Native tests check the display names.
+SCALES = (
+    'major',
+    'natural minor',
+    'major pentatonic',
+    'minor pentatonic',
+    'dorian',
+    'mixolydian',
+    'lydian',
+    'phrygian',
+    'locrian',
+    'harmonic minor',
+    'melodic minor',
+    'blues',
+    'major blues',
+    'harmonic major',
+    'phrygian dominant',
+    'lydian dominant',
+    'altered',
+    'whole tone',
+    'diminished w-h',
+    'diminished h-w',
+    'hungarian minor',
+    'double harmonic',
+    'hirajoshi',
+    'in sen',
+    'iwato',
+    'kumoi',
+    'chromatic',
+)
+CLICKS = ('beep','wood','click','hat','rim')
+
 def condition(text):
     names={'major selected':1,'major played':2,'playing':4,'stopped':5}
     if text.lower() in names: return bytes((1,names[text.lower()]))
@@ -71,7 +103,15 @@ def condition(text):
     if value in ('page home','page metronome'):
         return bytes((2,6,int(value.endswith('metronome'))))
     target=None
-    if value.startswith('key '):
+    if value.startswith('scale ') and value[6:] in SCALES:
+        target=(0,4,SCALES.index(value[6:]))
+    elif value.startswith('click ') and value[6:] in CLICKS:
+        target=(1,3,CLICKS.index(value[6:]))
+    elif value=='glide off':
+        target=(0,5,0)
+    elif re.fullmatch(r'glide [1-9][0-9]* ms',value):
+        target=(0,5,int(value.split()[1]))
+    elif value.startswith('key '):
         notes={'c':0,'c#':1,'d':2,'d#':3,'e':4,'f':5,'f#':6,'g':7,'g#':8,'a':9,'a#':10,'b':11}
         if value[4:] in notes: target=(0,3,notes[value[4:]])
     elif value.startswith('quantize ') and value[9:] in ('off','basic','full'):
@@ -81,6 +121,8 @@ def condition(text):
         if m: target=(1,{'tempo':4,'metronome level':2,'beats':5}[m[1]],int(m[2]))
     if target:
         page,encoder,v=target
+        if (page,encoder)==(1,2) and v%5:
+            raise ValueError('metronome level must be a multiple of 5')
         if v>65535: raise ValueError('dial target out of range')
         return bytes((6,3,page,encoder,2))+struct.pack('<H',v)
     raise ValueError(f'CoralFlower condition not bound: {text}')
@@ -167,7 +209,7 @@ def compile_step(lesson, authored):
                 n=data[at]
                 if data[at+1]==3: targets.append((data[at+2],data[at+3]))
                 at+=n+1
-        if len(set(targets))!=1: raise ValueError('one dial target per step is supported')
+        if len(targets)!=1: raise ValueError('one dial target per step is supported')
         page,encoder=targets[0]
         if 'Page' not in seen: put('PAGE',bytes((page,)))
         elif next(data for tag,data in fields if tag==F['PAGE'])!=bytes((page,)):

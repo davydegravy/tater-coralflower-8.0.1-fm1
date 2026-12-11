@@ -25,7 +25,7 @@ static struct {
     uint8_t header[64], chunk[256];
     uint8_t view, lesson, menu, painted, menu_down, prepared, error;
     uint8_t page, arp, left_down, metro_destination;
-    uint8_t clock_owned, leave_to, restore_phase;
+    uint8_t clock_owned, leave_to, restore_phase, show_offer;
     uint32_t session_ms;
     uint8_t overlay_top, overlay_end, overlay_width;
 } tcf __attribute__((section(".pool"), aligned(4)));
@@ -161,7 +161,9 @@ static int tcf_playable(void)
 }
 static int tcf_key(unsigned key,int down)
 {
-    int capture=tcf.transfer || (tcf.view && (!tcf_playable() || cf4_has(&tcf.engine,CF4_SILENT)));
+    int guided=tcf_queue() && tcf.engine.phase==CF4_CHOOSE &&
+        (cf4_has(&tcf.engine,CF4_FOLLOW) || cf4_has(&tcf.engine,CF4_LIGHTS));
+    int capture=tcf.transfer || (tcf.view && ((!tcf_playable() && !guided) || cf4_has(&tcf.engine,CF4_SILENT)));
     return cf4_input_feed(&tcf.input,14+key,down?1:-1,capture,tcf_queue(),tcf.engine.revision,fm1_ms);
 }
 static void tcf_menu_answer(unsigned side)
@@ -183,6 +185,7 @@ static void tcf_menu_answer(unsigned side)
         }
     }
 }
+#include "guidance.h"
 static int tcf_controls(uint32_t pr,uint32_t rel)
 {
     rel|=(tcf.buttons&~fm1_in.buttons)|(pr&~fm1_in.buttons); tcf.buttons=fm1_in.buttons;
@@ -240,7 +243,17 @@ static int tcf_controls(uint32_t pr,uint32_t rel)
             }
             if (id==1 && tcf.view==TCF_STEP && tcf.engine.phase==CF4_HELP && tcf.painted && tcf.menu_down) {
                 tcf.menu_down=0;
-                if ((int32_t)(tcf.right_ms-tcf.engine.gate_ms)>=0) cf4_help(&tcf.engine,0,tcf_clock());
+                if ((int32_t)(tcf.right_ms-tcf.engine.gate_ms)>=0) {
+                    if (!tcf.show_offer) cf4_help(&tcf.engine,0,tcf_clock());
+                    else if (!fm1_in.buttons && !fm1_in.notes && tcf_show_target(1)) {
+                        cf4_primary(&tcf.engine);
+                        cf4_phase_set(&tcf.engine,CF4_SHOW,tcf_clock());
+                    } else if (!fm1_in.buttons && !fm1_in.notes) {
+                        /* An offer can expire while the learner is reading.
+                         * Refresh the label without turning this release into a skip. */
+                        tcf.show_offer=0;
+                    }
+                }
                 fb_full=1;
             }
             if (id==1 && tcf.menu_down) { tcf.menu_down=0; tcf_menu_answer(1); }
@@ -274,7 +287,12 @@ static void tcf_tick(void)
     cf4_input_event event;
     while (cf4_input_pop(&tcf.input,&event))
         cf4_event(&tcf.engine,event.revision,event.ms,event.id,event.delta,0,tcf_clock());
+    unsigned previous_phase=tcf.engine.phase;
     cf4_tick(&tcf.engine,tcf_clock());
+    if (tcf.engine.phase==CF4_HELP && previous_phase!=CF4_HELP) {
+        tcf.show_offer=tcf_show_target(0);
+        tcf.menu_down=tcf.left_down=tcf.painted=0; fb_full=1;
+    }
     if (tcf.engine.phase==CF4_FINISHED) {
         unsigned bit=(tcf.lesson-1)&31;
         if (tcf.lesson<=32) tcf.completed_low|=1u<<bit; else tcf.completed_high|=1u<<bit;
@@ -285,10 +303,14 @@ static void tcf_tick(void)
         cf4_input_reset_queue(&tcf.input); tcf.painted=0; tcf.menu_down=tcf.left_down=0; fb_full=1;
     }
     if (tcf.engine.scene!=tcf.last_scene) { tcf.last_scene=tcf.engine.scene; fb_full=1; }
+    tcf_guide_keys();
     if (tcf.engine.phase==CF4_DEMO && tcf.engine.demo_key<27) cf_led(fm1_led,14+tcf.engine.demo_key,1);
     if ((fm1_ms/350u)&1u) {
         unsigned n; const uint8_t *p=cf4_field(&tcf.engine,CF4_DO,&n);
-        if (tcf.engine.phase==CF4_ACTION && p && tcf.engine.action<n/3) {
+        if (tcf.engine.phase==CF4_ACTION && !cf4_page_ready(&tcf.engine)) {
+            p=cf4_field(&tcf.engine,CF4_PAGE,&n);
+            if (p && !cu.pop) cf_led(fm1_led,panel.btn[*p?B_SEQ:B_HOME],1);
+        } else if (tcf.engine.phase==CF4_ACTION && p && tcf.engine.action<n/3) {
             p+=3*tcf.engine.action;
             if (p[0]==1 || p[0]==2) cf_led(fm1_led,panel.btn[tcf_button_map[p[1]]],1);
             else if ((p[0]>=3 && p[0]<=5) || (p[0]==7 && p[1]<27)) cf_led(fm1_led,14+p[1],1);
