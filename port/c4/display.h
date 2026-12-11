@@ -25,7 +25,7 @@ static int tcf_control_fill(unsigned tag)
     }
     if (tag<TC_CONTROL_FRAME) return 0;
     unsigned id=tag-TC_CONTROL_FRAME;
-    if (id>=14) return (fm1_in.notes&(1u<<(id-14)))?255:0;
+    if (id>=14) return ((fm1_in.notes|tcf.demo_owned)&(1u<<(id-14)))?255:0;
     return (fm1_in.buttons&(1u<<panel.btn[tcf_button_map[id]]))?255:0;
 }
 static const uint8_t *tcf_visible_scene(void)
@@ -93,6 +93,10 @@ static int tcf_draw(void)
         } else if (tcf.engine.phase==CF4_ERROR) {
             tcf_center(65,"This step cannot run."); tcf_choice(0,"Lesson menu");
         } else if (tcf.engine.scene) tcf_scene(tcf.engine.scene,tcf.engine.scene_size);
+        else {
+            tcf_center(65,tcf.engine.phase==CF4_DEMO?"Listen...":tcf.engine.phase==CF4_LISTEN?"Your turn":"Wait...");
+            tcf_center(110,"Follow the key lights.");
+        }
         return 1;
     }
     if (tcf.view==TCF_WELCOME) {

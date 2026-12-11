@@ -51,7 +51,7 @@ Navigation in this development UI:
 - From Just play, pressing OCT- and OCT+ together reopens TATER without rebooting. Individual octave buttons retain their native behavior outside lessons.
 - Timed help offers Try again or Continue. Buttons held before the help prompt cannot choose an answer on release.
 
-The current adapter admits only the connected HOME/key/choice subset. It rejects unsupported demo/setup/transport clocks and other unconnected fields before mounting. Standalone engine tests cover more capabilities than this adapter enables. General panel pages and held-button native shortcuts still require their own safe routing/session policy; `Do: press OCT-` remains rejected because OCT- currently belongs to navigation.
+The current adapter admits only the connected HOME/key/choice subset. It admits native phrase demonstrations and beat/bar waits, plus the bounded clock setup commands below; other unconnected fields fail validation before mounting. Standalone engine tests cover more capabilities than this adapter enables. General panel pages and held-button native shortcuts still require their own safe routing/session policy; `Do: press OCT-` remains rejected because OCT- currently belongs to navigation.
 
 `test_ui.c` runs the complete original lesson solely through native input and display hooks. A second small fixture checks two-lesson navigation, all display geometries, hint/help timing, stale help releases, exit/reopen and restoration of chord settings, GLIDE and sound edit flags. Screenshots are generated under ignored `build/parity/`. With transfer buffers and progress state, the integration state is 1,120 bytes on the Mac; this is not a target linker measurement.
 
@@ -59,6 +59,51 @@ The same `check.py --generated ...` command now runs this UI test too. The separ
 
 ### Still not connected
 
-C4 lesson transfer and persistent selection/completion now pass native checks. The player remains behind the experimental switch while broader parity work continues. General page/setup bindings, native demonstrations, played-beat/arrangement clocks, Robot/show-me, full guide-light vocabulary, host transport/reconnect and music-editing session policies remain work. Only the existing bounded chord-practice policy is integrated. No parity claim is based on a parsed field alone.
+C4 lesson transfer and persistent selection/completion now pass native checks. The player remains behind the experimental switch while broader parity work continues. General page/setup bindings, arrangement observations, Robot/show-me, full guide-light vocabulary, host transport/reconnect and music-editing session policies remain work. Demonstrations and native beat/bar timing are connected as described below. Only the existing bounded chord-practice policy is integrated. No parity claim is based on a parsed field alone.
 
 Verification: 28 schema cases and 21 authoring checks pass, along with the isolated engine/control suite, native chord binding test and full native UI course. Linux native/sanitizer checks and the experimental target build passed at `e5e7959` in run `48686211969`. Target pool use is 330,360/344,064 bytes, leaving the required reserve. Physical FM-1 behavior and execution of the packaged target binary remain unverified. No physical device was accessed and no packages were installed on this Mac.
+
+
+## Demonstrations and the native beat clock
+
+The experimental player plays named phrases through CoralFlower's ordinary HOME key path. These are physical key positions, not a promise of fixed note pitches: HOME can generate chords from those keys. The sounding demo key lights up and its authored control frame fills. Keys pressed during a demonstration are captured, including on corner strips; held early keys cannot count as a new answer. Echo requires the written key order. Leaving, retrying or closing a step releases the demonstration's owned note.
+
+A minimal author example, using the existing rounded key icons:
+
+```markdown
+# Lesson 1: Listen and repeat
+- **Phrase THREE:** white keys 5 7 9
+## Steps
+1. **Card:** Listen, then play [5] [7] [9].
+   - **Play:** slow THREE
+   - **Echo:** THREE
+2. **Card:** You repeated the three chord roots.
+   - **OCT+:** Finish
+```
+
+The first clock setup vocabulary is deliberately small:
+
+| Author text | Native action |
+|---|---|
+| `Setup: tempo 120` | Temporary tempo, 30–300 BPM |
+| `Setup: beats 3` | Temporary native bar length, 1–12 beats |
+| `Setup: beat start` | Start a bare internal beat clock from beat one; no stored music or sounds loaded |
+| `Setup: beat stop` | Stop that clock |
+| `Wait: 2 beats` / `Wait: 1 bar` | Accumulate actual running audio-clock pulses, using the current bar length |
+
+Use the same bold step syntax as the example. Setup clauses can be combined with comma-space separators:
+
+```markdown
+1. **Setup:** tempo 120, beats 3, beat start
+2. **Strip:** Play a root while three beats pass.
+   - **Wait:** 1 bar
+3. **Setup:** beat stop
+4. **Card:** One three-beat bar passed.
+   - **OCT+:** Finish
+```
+
+A beat/bar wait does not start playback by itself. Use `beat start` before it. The native audio hook counts played time; stopped clock motion does not advance a wait, and restarting does not count the reset as music. Bar duration follows the time signature rather than assuming four beats. Tempo, bar length and clock mode are restored on completion or exit, and the bare beat is stopped. No lesson setting is saved to CoralFlower's settings storage.
+
+CoralFlower songs loop, so `Wait: until song ends` is rejected by the device validator. Ordinary `[PLAY]` routing is still withheld: it can select stored patterns/drums and load their sounds, which needs the broader restoration policy. The bare-clock setup is not a claim that this work is finished. External MIDI clock behavior remains unverified.
+
+`check_performance.py` / `test_performance.c` exercise the actual native display, input and audio paths: demo/echo, wrong and held-early keys, corner capture, note cleanup, stopped waits, pause/restart, three- and seven-beat bars, authored clock setup and restoration. The test's initial pause/resume events are fixture control, not a public host protocol. Native state is 1,128 bytes plus a separate 24-byte clock observer. Target measurements for c4dev2 are recorded in ROOM.md after CI.

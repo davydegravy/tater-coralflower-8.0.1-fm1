@@ -66,6 +66,9 @@ with tempfile.TemporaryDirectory(prefix='cf4-author-') as temp:
     bad=base/'01-bad.md'
     for fields in [
         '**Setup:** fresh song',
+        '**Setup:** tempo 301',
+        '**Setup:** beats 0',
+        '**Setup:** beat toggle',
         '**Card:** Bad\n   - **Page:** SEQ',
         '**Card:** Bad\n   - **Until:** unknown',
         '**Card:** Bad\n   - **OCT+:** Jump → go to 2',

@@ -13,11 +13,11 @@ static int tcf_ui_step_ok(const uint8_t *r,unsigned size,unsigned count,tc4_supp
     if (!cf4_step_ok(r,size,count,supports)) return 0;
     unsigned n;
     /* The shared engine knows more than this adapter currently connects. */
-    if (tc4_field(r,CF4_PLAY_FIELD,0,&n) || tc4_field(r,CF4_ROBOT,0,&n) ||
-        tc4_field(r,CF4_SETUP_FIELD,0,&n) || tc4_field(r,CF4_DIAL,0,&n) ||
+    if (tc4_field(r,CF4_ROBOT,0,&n) ||
+        tc4_field(r,CF4_DIAL,0,&n) ||
         tc4_field(r,CF4_FOLLOW,0,&n) || tc4_field(r,CF4_LIGHTS,0,&n)) return 0;
     const uint8_t *wait=tc4_field(r,CF4_WAIT_FIELD,0,&n);
-    if (wait && wait[0]!=0 && wait[0]!=3) return 0;
+    if (wait && wait[0]==4) return 0; /* CoralFlower songs loop; there is no natural stop to observe. */
     const uint8_t *moves=tc4_field(r,CF4_DO,0,&n);
     for (unsigned i=0;moves && i<n;i+=3) {
         if ((moves[i]==1 || moves[i]==2 || moves[i]==11) && moves[i+1]!=1) return 0;

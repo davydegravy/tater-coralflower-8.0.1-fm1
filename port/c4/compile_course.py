@@ -90,6 +90,22 @@ def performance(text, phrases, timed):
     notes=keys(' '.join(words),phrases)
     return bytes((speed,))+notes if timed else notes
 
+def setup(text):
+    out=bytearray()
+    for clause in text.lower().split(', '):
+        if clause in ('beat start','beat stop'):
+            out.extend((2,1,int(clause=='beat start')))
+        elif re.fullmatch(r'tempo \d+',clause):
+            value=int(clause.split()[1])
+            if not 30<=value<=300: raise ValueError('tempo must be 30..300')
+            out.extend(bytes((3,2))+struct.pack('<H',value))
+        elif re.fullmatch(r'beats \d+',clause):
+            value=int(clause.split()[1])
+            if not 1<=value<=12: raise ValueError('beats must be 1..12')
+            out.extend((2,3,value))
+        else: raise ValueError(f'CoralFlower Setup not bound: {clause}')
+    return bytes(out)
+
 def has_dial_condition(fields):
     for tag,data in fields:
         if tag!=F['UNTIL']: continue
@@ -108,7 +124,7 @@ def compile_step(lesson, authored):
     scenes=course_scenes(kind,authored.text,authored.subs)
     for tag,values in scenes.items():
         for scene in values: put(tag,scene)
-    if kind=='setup': raise ValueError('CoralFlower Setup bindings are not implemented yet')
+    if kind=='setup': put('SETUP',setup(authored.text))
     if kind=='wait': put('WAIT',wait(authored.text))
     if kind in ('play','echo'): put(kind.upper(),performance(authored.text,lesson.phrases,kind=='play'))
     seen=set()

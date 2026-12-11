@@ -90,3 +90,12 @@ The second progress bank uses the last 4 KB of the former course slot; total TAT
 Native integration state is 1,120 bytes. The Linux target/sanitizer build is the next verification gate. Remaining parity work includes broader native musical/page/setup bindings, demo/clock wiring, show-me, host control/reconnect and the music-editing session policy; the current bounded practice policy remains in place. Physical testing is still deferred.
 
 The Linux gate passed in [run 48686211969](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48686211969) at `e5e7959`: native/sender/restart checks, isolated C4 ASan/UBSan and both target builds. C4 leaves 13,704 pool bytes free (5,512 above the required reserve); ordinary RAM has 1,476 bytes free. See ROOM.md for the full linker measurements. Remaining parity rows and physical-only checks are not waived by this successful build.
+
+
+## Demonstration and musical-clock checkpoint
+
+Native phrase demonstration and echo are connected behind the C4 switch. Demo notes use the normal HOME key path, light the key and fill its control frame. Corner reminders now capture input throughout demonstration; fresh physical presses are required afterward. Retry/menu/exit release owned notes. Chord evidence is refreshed after synthetic playback.
+
+Beat/bar waits observe the audio-side 24-pulse grid, ignore stopped clock movement and restart resets, and measure bars using the native time signature. Bounded Setup commands set temporary tempo/meter and start/stop the bare internal beat without selecting stored music. The previous tempo, meter and clock mode are restored, and exit explicitly stops the bare clock (panic alone did not). Native fixtures pass demonstration/echo, wrong/early input, pause/resume, three/seven-beat bars, authored setup and cleanup. Complete native state is 1,128 bytes plus a 24-byte clock observer.
+
+CoralFlower songs loop: natural song-end waits remain rejected. General PLAY, page/sound/editing setup, Robot/show-me, full guide lights and host control/reconnect remain parity work. PLAY can load stored sounds, so it still needs the broader restoration policy. No physical device was accessed; external MIDI timing and physical audio/display behavior are not verified. Target/sanitizer results for this checkpoint are pending CI.

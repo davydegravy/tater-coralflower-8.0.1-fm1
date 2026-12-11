@@ -11,6 +11,10 @@
  * Felucca's sequencer (seq.c and its satellites) is not in the unit: what the kept files call of it is below, as
  * ChoralRoot's cr_out.c provided it (events_block, midi_event, panic_req, motion_guard ...). */
 
+#ifdef TATER_C4_EXPERIMENTAL
+#include "../../../port/c4/music_clock.h" /* TATER: shared target/emulator audio-clock observer. */
+#endif
+
 #if !FELUCCA_SEQ
 /* ---------------------------------------------- what seq.c provided --- */
 static volatile uint8_t panic_req;               /* bit per part: its notes released (a sound load, M-UPGRADE) */
@@ -862,6 +866,9 @@ static void cf_audio_block(uint32_t n)
         cfm_tick(n, 0);
     }
     cf_clock_out();
+#ifdef TATER_C4_EXPERIMENTAL
+    tcf_music_sample(cf_grid.g24, cfm.running, cfm.beats); /* TATER: actual played time, including external clock. */
+#endif
     CF_SEG(VLS_PLAY);
 #undef CF_SEG
 }

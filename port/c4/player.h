@@ -18,18 +18,56 @@ static struct {
     cf_chord_cfg_t saved;
     uint32_t buttons, revision, left_ms, right_ms, completed_low, completed_high;
     uint32_t pack_crc, pack_length, progress_seq, saved_low, saved_high;
-    uint32_t length, pos, pending_ms, selection_ms;
-    uint16_t progress_at;
+    uint32_t length, pos, pending_ms, selection_ms, demo_owned;
+    uint16_t progress_at, saved_bpm;
     uint8_t mounted, transfer, progress_bank, saved_lesson, storage_error;
     uint8_t header[64], chunk[256];
     int16_t glide;
     uint8_t view, lesson, menu, painted, menu_down, prepared, error;
     uint8_t page, arp, edited, kept, kept_gen, left_down;
+    uint8_t saved_beats, saved_clock, clock_owned;
     uint8_t overlay_top, overlay_end, overlay_width;
 } tcf __attribute__((section(".pool"), aligned(4)));
 static const uint8_t tcf_button_map[14]={B_OCTDN,B_OCTUP,B_FX,B_SCL,B_ENV,B_LFO,B_EDIT,B_GLO,B_HOME,B_SAVE,B_ARP,B_SEQ,B_PLAY,B_REC};
-static cf4_clock tcf_clock(void) { return (cf4_clock){fm1_ms,0,0}; }
+static cf4_clock tcf_clock(void)
+{
+    cf4_clock clock={fm1_ms,0,0,0};
+    fm1_irq_off(); clock.music_q8=tcf_music.beats_q8; clock.bars_q8=tcf_music.bars_q8; fm1_irq_on();
+    return clock;
+}
+static void tcf_demo_note(void *ctx,unsigned key,int down)
+{
+    (void)ctx;
+    uint32_t bit=1u<<key;
+    if (down) {
+        /* Current practice stays on HOME and never records. Do not let a future
+         * page route a demonstration into editing the learner's pattern. */
+        if (cu.scr!=SCR_HOME || cf_sn.sq_rec!=255) { tcf.engine.phase=CF4_ERROR; return; }
+        tcf.demo_owned|=bit;
+        ui_note_key_aged(key,1,0);
+    } else if (tcf.demo_owned&bit) {
+        /* Release the owned chord-model key, even if the page changed meanwhile. */
+        cf_post(CFE_KEY,key,0,0); tcf.demo_owned&=~bit;
+    }
+}
 static void tcf4_mount(void);
+static int tcf_setup(void *ctx,const uint8_t *p,unsigned size)
+{
+    (void)ctx;
+    if (!cf4_binding_ok(CF4_SETUP_FIELD,p,size) || !tcf.prepared ||
+        cf_sn.sq_on || cf_sn.dm_on || cf_sn.sq_rec!=255) return -1;
+    /* Bare internal beat only: never select a stored pattern, song or sound. */
+    switch (p[0]) {
+    case CF4S_BEAT:
+        cs.clock_in=0; cf_send_config(); cf_post(CFE_TRANSPORT,0,0,p[1]);
+        tcf.clock_owned=p[1]; break;
+    case CF4S_TEMPO:
+        cs.bpm=tc_u16(p+1); cf_send_config(); cf_post(CFE_TEMPO,0,0,cs.bpm); break;
+    case CF4S_METRE:
+        cs.beats=p[1]; cf_post(CFE_SIG,0,0,cs.beats); break;
+    }
+    return 1;
+}
 static void tcf4_save_progress(void);
 static void tcf4_abort(void);
 static int tcf_busy(void) { return tcf.prepared || tcf.transfer; }
@@ -43,11 +81,14 @@ static void tcf_view(unsigned view)
 static void tcf_restore(void)
 {
     if (!tcf.prepared) return;
+    cf_post(CFE_TRANSPORT,0,0,0); /* TATER: panic alone does not stop a bare beat clock. */
+    tcf.clock_owned=0;
     cf_post(CFE_PANIC,0,0,0); cs.chord=tcf.saved; cu.arp_on=tcf.arp; cu.scr=tcf.page;
+    cs.bpm=tcf.saved_bpm; cs.beats=tcf.saved_beats; cs.clock_in=tcf.saved_clock;
     fm1_irq_off(); trk[CF_PART_CHORD].p[P_GLIDE]=tcf.glide; fm1_irq_on();
     cu.edited[CF_PART_CHORD]=tcf.edited;
     cfk_on[CF_PART_CHORD]=tcf.kept; cfk_gen[CF_PART_CHORD]=tcf.kept_gen;
-    cu_spell_update(); cf_send_config(); tcf.prepared=0;
+    cu_spell_update(); cf_send_config(); cf_send_metro(); tcf.prepared=0;
 }
 static void tcf_exit(void)
 {
@@ -62,14 +103,17 @@ static void tcf_present(unsigned step)
 }
 static void tcf_start(void)
 {
-    if (!tcf.course || cr_safe || cfs_restore_lock || cu.keys || cf_sn.running || cf_sn.sq_on ||
+    if (!tcf.course || cr_safe || cfs_restore_lock || cu.keys ||
+        (cf_sn.running && !(tcf.prepared && tcf.clock_owned)) || cf_sn.sq_on ||
         cf_sn.dm_on || cf_sn.sq_rec!=255 || cf_sn.out.sounding) { tcf.error=1; return; }
     tcf4_save_progress();
     if (!tcf.prepared) {
         st_async_drain(); tcf.saved=cs.chord; tcf.page=cu.scr; tcf.arp=cu.arp_on;
+        tcf.saved_bpm=cs.bpm; tcf.saved_beats=cs.beats; tcf.saved_clock=cs.clock_in;
         tcf.glide=trk[CF_PART_CHORD].p[P_GLIDE]; tcf.edited=cu.edited[CF_PART_CHORD];
         tcf.kept=cfk_on[CF_PART_CHORD]; tcf.kept_gen=cfk_gen[CF_PART_CHORD]; tcf.prepared=1;
     }
+    if (tcf.clock_owned) { cf_post(CFE_TRANSPORT,0,0,0); tcf.clock_owned=0; }
     tcf.error=0; cf_chord_defaults(&cs.chord); cu.arp_on=0; cu.scr=SCR_HOME; cu.pop=0;
     cf_post(CFE_PANIC,0,0,0); cf_send_config(); tcf_present(0);
 }
@@ -79,7 +123,7 @@ static int tcf_mount_c4(const uint8_t *course,unsigned size)
 {
     if (tcf.prepared) return 0;
     if (!tc4_stream_ok(course,size,tcf_ui_step_ok,cf4_chord_supports)) return 0;
-    cf4_io io={&tcf.observer,cf4_chord_begin,cf4_chord_condition,cf4_chord_page,0,0};
+    cf4_io io={&tcf.observer,cf4_chord_begin,cf4_chord_condition,cf4_chord_page,tcf_setup,tcf_demo_note};
     if (!cf4_mount(&tcf.engine,course,size,cf4_chord_supports,io)) return 0;
     tcf.course=course; tcf.lesson=1; tcf_view(TCF_WELCOME); return 1;
 }
@@ -90,7 +134,7 @@ static int tcf_queue(void)
 }
 static int tcf_playable(void)
 {
-    return tcf_queue() && (tcf.engine.phase==CF4_ACTION || tcf.engine.phase==CF4_LISTEN ||
+    return tcf_queue() && tcf.engine.phase!=CF4_DEMO && (tcf.engine.phase==CF4_ACTION || tcf.engine.phase==CF4_LISTEN ||
         tcf.engine.phase==CF4_DELAY || tcf.engine.record[2]==CF4_CORNER);
 }
 static int tcf_key(unsigned key,int down)
@@ -186,7 +230,7 @@ static void tcf_tick(void)
     if (tcf.view==TCF_LIST && fm1_ms-tcf.selection_ms>=500u) tcf4_save_progress();
     if (tcf.view!=TCF_STEP) return;
     if (tcf.input.overflow) { tcf_present(tcf.engine.step); return; }
-    cf4_chord_observe(&tcf.observer);
+    if (tcf.engine.phase!=CF4_DEMO && !tcf.demo_owned) cf4_chord_observe(&tcf.observer);
     cf4_input_event event;
     while (cf4_input_pop(&tcf.input,&event))
         cf4_event(&tcf.engine,event.revision,event.ms,event.id,event.delta,0,tcf_clock());
@@ -201,6 +245,7 @@ static void tcf_tick(void)
         cf4_input_reset_queue(&tcf.input); tcf.painted=0; tcf.menu_down=tcf.left_down=0; fb_full=1;
     }
     if (tcf.engine.scene!=tcf.last_scene) { tcf.last_scene=tcf.engine.scene; fb_full=1; }
+    if (tcf.engine.phase==CF4_DEMO && tcf.engine.demo_key<27) cf_led(fm1_led,14+tcf.engine.demo_key,1);
     if ((fm1_ms/350u)&1u) {
         unsigned n; const uint8_t *p=cf4_field(&tcf.engine,CF4_DO,&n);
         if (tcf.engine.phase==CF4_ACTION && p && tcf.engine.action<n/3) {

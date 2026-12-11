@@ -27,10 +27,12 @@ compile('test_schema_bound','test_schema.c',['-DCF4_BINDINGS'])
 compile('test_schema_ui','test_schema.c',['-DCF4_UI_BINDINGS'])
 compile('test_engine','test_engine.c')
 compile('test_controls','test_controls.c')
+compile('test_music_clock','test_music_clock.c')
 run(sys.executable,'-B','port/c4/check_schema.py',build/'test_schema')
 run(sys.executable,'-B','port/c4/check_compiler.py',build/'test_schema_bound')
 run(sys.executable,'-B','port/c4/check_engine.py',build/'test_schema_bound',build/'test_engine')
 run(build/'test_controls')
+run(build/'test_music_clock')
 run(sys.executable,'-B','port/c4/compile_course.py','--validator',build/'test_schema_bound',
     build/'chord.tc4','lessons/01-major-chord.md')
 if a.generated:
@@ -42,6 +44,9 @@ if a.generated:
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_ui','port/c4/test_ui.c')
     run(sys.executable,'-B','port/c4/check_ui.py',build/'test_schema_ui',build/'test_ui')
+    run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
+        '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_performance','port/c4/test_performance.c')
+    run(sys.executable,'-B','port/c4/check_performance.py',build/'test_schema_ui',build/'test_performance')
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_storage','port/c4/test_storage.c')
     run(sys.executable,'-B','port/c4/check_sender.py',build/'test_storage',build/'ui.tc4')
