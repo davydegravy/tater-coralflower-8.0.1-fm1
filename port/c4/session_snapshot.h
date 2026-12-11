@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * TATER restoration prototype, included after native CoralFlower definitions.
- * Not yet wired to the player. Caller owns the session, inhibits persistence
+ * TATER bounded practice snapshot, included after native CoralFlower definitions.
+ * The player owns the session, inhibits persistence
  * and editing, drains pending events, and stops playback before restore.
  * This saves sound definitions, not sounding voices or an entire project. */
 #ifndef TATER_CF4_SESSION_SNAPSHOT_H

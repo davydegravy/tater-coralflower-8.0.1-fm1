@@ -6,7 +6,8 @@
 #include <assert.h>
 static uint8_t course[49152];
 static void button(unsigned role)
-{ web_buttons(1u<<role); web_step(40); web_buttons(0); web_step(40); }
+{ web_buttons(1u<<role); web_step(40); web_buttons(0); web_step(40);     for (unsigned i=0;i<300 && (tcf.view==TCF_ENTER || tcf.view==TCF_RESTORE);i++) web_step(10);
+}
 static void key(unsigned k)
 { web_keys(1u<<k); web_step(60); web_keys(0); web_step(60); }
 static void await_note(void)

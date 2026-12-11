@@ -5,7 +5,6 @@
 #include "bindings.h"
 static int cf4_ui_supports(unsigned tag,const uint8_t *p,unsigned size)
 {
-    if (tag==CF4_UNTIL && size && (p[0]==CF4C_PLAYING || p[0]==CF4C_STOPPED)) return 0;
     return cf4_binding_ok(tag,p,size);
 }
 static int tcf_ui_step_ok(const uint8_t *r,unsigned size,unsigned count,tc4_supports_fn supports)
@@ -31,7 +30,7 @@ static int tcf_ui_step_ok(const uint8_t *r,unsigned size,unsigned count,tc4_supp
     }
     const uint8_t *moves=tc4_field(r,CF4_DO,0,&n);
     for (unsigned i=0;moves && i<n;i+=3) {
-        if ((moves[i]==1 || moves[i]==2 || moves[i]==11) && moves[i+1]!=1) return 0;
+        if ((moves[i]==1 || moves[i]==2 || moves[i]==11) && moves[i+1]!=1 && !(moves[i]==1 && moves[i+1]==12)) return 0;
         if (moves[i]==6 && (moves[i+1]<2 || moves[i+1]>5)) return 0;
     }
     return 1;

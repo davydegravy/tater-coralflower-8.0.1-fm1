@@ -119,3 +119,14 @@ CoralFlower songs loop, so `Wait: until song ends` is rejected by the device val
 The opt-in session hooks now supply the captured unsaved patch to both native immediate loading (`cfk_take`) and next-pattern sound staging (`sq_snd_poll`). Matching requires the original owner, part, preset identity and a valid edited snapshot. Another pattern using the same preset does not inherit the edit; returning to the original pattern restores it even through the same-preset fast path. The hooks never save the patch or mark it as committed to flash.
 
 The focused native test passes immediate and staged loads, two patterns sharing a preset with different owners, mismatched-name rejection, inactive/invalid session rejection, final restoration and unchanged flash/project data. `TATER_C4_SESSION_EXPERIMENTAL` is currently selected by this test only; the production player does not yet select or own a session snapshot. Entering/restoring phases are still required before enabling lesson PLAY. The 1,676-byte snapshot and 2 KB ceiling are unchanged; no target memory claim is made for this dormant component.
+
+
+## Current session lifecycle and PLAY support
+
+The earlier prototype checkpoints above are now integrated in the experimental player. Entry waits for background saves and sound changes to settle. Exit and restart restore the captured sounds/settings before releasing the session; held controls delay completion. A timeout shows Retry while retaining the snapshot and save protection. Before any capture has taken place, Cancel returns to the lesson list.
+
+`Do: press PLAY` now uses native HOME playback. `Until: playing` observes any running player; `Until: stopped` waits for all players and pending audio events to stop. PLAY may select the last song, pattern or rhythm, or start the bare beat when none exists. Temporary practice uses internal clock. Recording, song edits, held-PLAY gestures and other unbound controls remain unavailable.
+
+[The playback example](examples/01-playback.md) teaches starting music, listening for a bar and stopping it. `check_play.py` compiles that exact file and runs it through native buttons/audio/display with song, rhythm and empty-project fixtures. No new firmware is needed to change its words once the C4 player is installed. The default tater4 firmware still uses its earlier lesson format; do not send this C4 example to it.
+
+The native tests also cover restart during playback, held-key exit and timeout/retry. Full parity and physical testing remain unfinished. The experimental target release for this integration is `8.0.1-c4dev3`.

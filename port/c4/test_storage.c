@@ -37,7 +37,8 @@ static void save(const char *path)
     assert(fwrite(web_flash(),1,web_flash_size(),f)==web_flash_size()); fclose(f);
 }
 static void button(unsigned role)
-{ web_buttons(1u<<role); web_step(80); web_buttons(0); web_step(150); }
+{ web_buttons(1u<<role); web_step(80); web_buttons(0); web_step(150);     for (unsigned i=0;i<300 && (tcf.view==TCF_ENTER || tcf.view==TCF_RESTORE);i++) web_step(10);
+}
 static void key(unsigned k)
 { web_keys(1u<<k); web_step(100); web_keys(0); web_step(150); }
 static void complete_lesson(void)

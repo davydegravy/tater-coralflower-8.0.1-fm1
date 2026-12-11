@@ -10,7 +10,6 @@ typedef struct { uint32_t serial; uint8_t major_played, major_selected; } cf4_ch
 static int cf4_chord_supports(unsigned tag,const uint8_t *p,unsigned size)
 {
     /* Only bindings implemented by this adapter may mount. */
-    if (tag==CF4_UNTIL && size && (p[0]==CF4C_PLAYING || p[0]==CF4C_STOPPED)) return 0;
     return cf4_binding_ok(tag,p,size);
 }
 static void cf4_chord_begin(void *ctx)
@@ -48,8 +47,8 @@ static int cf4_chord_condition(void *ctx,const uint8_t *p,unsigned size)
         cf4_dial d=cf4_chord_key();
         return cf4_dial_valid(d,tc_u16(p+4)) && d.value==(int)tc_u16(p+4);
     }
-    /* Transport conditions require a deliberate mapping of the separate players.
-     * Do not guess whether running, sq_on or dm_on is the intended transport. */
+    case CF4C_PLAYING: return cf_sn.running || cf_sn.sq_on || cf_sn.dm_on;
+    case CF4C_STOPPED: return !cf_sn.running && !cf_sn.sq_on && !cf_sn.dm_on && cf_evq_w==cf_evq_r;
     default: return 0;
     }
 }

@@ -87,6 +87,13 @@ static int tcf_draw(void)
     }
     tcf_palette(); fb_unclip(); fb_fill(0);
     if (tcf.transfer) { tcf_center(90,"Loading lessons..."); return 1; }
+    if (tcf.view==TCF_ENTER || tcf.view==TCF_RESTORE || tcf.view==TCF_FAULT) {
+        tcf_center(65,tcf.view==TCF_ENTER?"Preparing lesson...":tcf.view==TCF_RESTORE?"Restoring your sounds...":"Session is paused.");
+        tcf_center(110,"Release all controls.");
+        if (tcf.view==TCF_FAULT) tcf_choice(1,"Retry");
+        if (tcf.view==TCF_FAULT && !tcf_session.valid && !tcf.restore_phase) tcf_choice(0,"Cancel");
+        return 1;
+    }
     if (tcf.view==TCF_STEP) {
         if (tcf.engine.phase==CF4_HELP) {
             tcf_center(65,"Need a hand?"); tcf_choice(0,"Try again"); tcf_choice(1,"Continue");

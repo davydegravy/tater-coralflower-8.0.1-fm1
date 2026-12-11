@@ -12,6 +12,11 @@ static void tcf_overlay(void);
 static uint16_t tcf_pixel(unsigned x, unsigned y, unsigned color);
 static void tcf_painted(void);
 static int tcf_wire(const uint8_t *f, uint32_t n);
+#ifdef TATER_C4_EXPERIMENTAL
+#ifndef TATER_C4_SESSION_EXPERIMENTAL
+#define TATER_C4_SESSION_EXPERIMENTAL 1
+#endif
+#endif
 #ifdef TATER_C4_SESSION_EXPERIMENTAL
 /* TATER: opt-in session sound hooks; disabled until session lifecycle integration. */
 static int tcf_session_take(unsigned part,unsigned owner);
