@@ -112,3 +112,10 @@ CoralFlower songs loop, so `Wait: until song ends` is rejected by the device val
 ## Playback restoration prototype
 
 `session_snapshot.h` and `test_session.c` are an unconnected native proof from the [playback review](../SESSION-REVIEW.md). The snapshot fits 1,676 bytes and restores unsaved sound definitions after real song/rhythm playback. Ordinary lesson PLAY is still rejected: production entry/exit sequencing and the unsaved-sound overlay on pattern re-entry must be integrated first. The prototype is now part of the native `check.py` suite; it does not change the released or experimental player binary.
+
+
+### Unsaved sounds during playback (2026-12-11)
+
+The opt-in session hooks now supply the captured unsaved patch to both native immediate loading (`cfk_take`) and next-pattern sound staging (`sq_snd_poll`). Matching requires the original owner, part, preset identity and a valid edited snapshot. Another pattern using the same preset does not inherit the edit; returning to the original pattern restores it even through the same-preset fast path. The hooks never save the patch or mark it as committed to flash.
+
+The focused native test passes immediate and staged loads, two patterns sharing a preset with different owners, mismatched-name rejection, inactive/invalid session rejection, final restoration and unchanged flash/project data. `TATER_C4_SESSION_EXPERIMENTAL` is currently selected by this test only; the production player does not yet select or own a session snapshot. Entering/restoring phases are still required before enabling lesson PLAY. The 1,676-byte snapshot and 2 KB ceiling are unchanged; no target memory claim is made for this dormant component.

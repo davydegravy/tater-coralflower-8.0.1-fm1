@@ -1701,7 +1701,11 @@ static void sq_snd_poll(void)
         if (nx < SQ_NPAT && nx != cur) {
             uint32_t o1 = cfps.r[nx][part].own ? nx + 1u : 0u;
             sq_snd_want(nx, part, &ne, &np);
-            if (ne == cf_snd[part].engine && np == cf_snd[part].pos && !cfk_edited(part) && !sq_snd_tweaked(o1, part)) {
+            int session_tweak = 0;
+#ifdef TATER_C4_SESSION_EXPERIMENTAL
+            session_tweak = tcf_session_has(o1, part, ne, np); /* TATER: same preset can have an unsaved owner patch. */
+#endif
+            if (ne == cf_snd[part].engine && np == cf_snd[part].pos && !cfk_edited(part) && !sq_snd_tweaked(o1, part) && !session_tweak) {
                 s->ready = 0;                    /* (the same sound, no tweak on either: nothing to change; its owner
                                                   * is taken at the bar line, above) */
             } else if (!(s->ready && s->pat == nx && s->meta.engine == ne && s->meta.pos == np && s->own1 == o1)) {
@@ -1718,6 +1722,9 @@ static void sq_snd_poll(void)
                     memcpy(s->blob, cfk_rec.blob, s->blen);
                     s->tw = 1;
                 }
+#ifdef TATER_C4_SESSION_EXPERIMENTAL
+                tcf_session_stage(o1, part, s); /* TATER: preserve unsaved sound at the next bar line. */
+#endif
                 s->pat = (uint8_t)nx;
                 RING_PUBLISH();
                 s->ready = 1;

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Bounded architecture proof, not enabled lesson PLAY or hardware delivery. */
 #define TATER_C4_EXPERIMENTAL 1
+#define TATER_C4_SESSION_EXPERIMENTAL 1
 #include "../../firmware/tools/emu/web/emu_web.c"
 #include <assert.h>
 #include "session_snapshot.h"
@@ -64,25 +65,55 @@ int main(void)
     web_step(40);
     project=sq_st; memcpy(flash_before,web_flash(),sizeof flash_before);
     assert(cf4_session_capture(&saved));
+    cf4_session_active=&saved;
     sq_home_play(); play_frames(250);
     assert(cf_sn.sq_on && sqp.song);
     assert(!cf4_session_restore(&saved)); /* never restore while audio is running */
-    unsigned seen=1u<<cf_sn.sq_pat, returned_without_edit=0;
+    unsigned seen=1u<<cf_sn.sq_pat, returned_with_edit=0;
     for (unsigned i=0;i<140;i++) {
         play_frames(10); seen|=1u<<cf_sn.sq_pat;
         if (seen==3 && cf_sn.sq_pat==0 && trk[0].engine==saved.sound[0].engine &&
             !trk[0].xf_on) {
             uint8_t blob[ENG_BLOB_MAX]; cfk_deep(&trk[0])->blob_get(&trk[0],blob);
-            returned_without_edit|=memcmp(blob,saved.sound[0].blob,saved.sound[0].blen)!=0;
+            assert(!memcmp(blob,saved.sound[0].blob,saved.sound[0].blen));
+            returned_with_edit=1;
         }
     }
-    /* This exposes the extra requirement: a session sound overlay must serve
-     * the unsaved patch on pattern re-entry, without writing it to flash. */
-    assert(returned_without_edit);
-    assert(seen==3); assert(memcmp(trk[0].p,saved.sound[0].p,sizeof saved.sound[0].p));
+    assert(returned_with_edit && seen==3);
     assert(!memcmp(&sq_st,&project,sizeof project) && sq_dirty);
-    stopped(); assert(cf4_session_restore(&saved)); play_frames(60); same_sound();
+    stopped(); assert(cf4_session_restore(&saved)); cf4_session_active=0; play_frames(60); same_sound();
     assert(!cf4_session_restore(&saved)); /* one restoration only */
+    /* Same preset, different owners: the fast path must not skip the saved
+     * edit on the return to pattern 0. The other owner's patch stays unedited. */
+    for (unsigned part=0;part<3;part++) cfps.r[1][part]=cfps.r[0][part];
+    assert(cf4_session_capture(&saved)); cf4_session_active=&saved;
+    sq_home_play(); play_frames(250); seen=1; returned_with_edit=0;
+    unsigned other_owner_unedited=0;
+    for (unsigned i=0;i<140;i++) {
+        play_frames(10); seen|=1u<<cf_sn.sq_pat;
+        uint8_t blob[ENG_BLOB_MAX]; cfk_deep(&trk[0])->blob_get(&trk[0],blob);
+        int equal=!memcmp(blob,saved.sound[0].blob,saved.sound[0].blen);
+        if (cf_sn.sq_pat==1 && cfk_own[0]==2) other_owner_unedited|=!equal;
+        if (seen==3 && cf_sn.sq_pat==0 && cfk_own[0]==1) {
+            assert(equal); returned_with_edit=1;
+        }
+    }
+    assert(returned_with_edit && other_owner_unedited);
+    stopped(); assert(cf4_session_restore(&saved)); cf4_session_active=0; play_frames(60); same_sound();
+    /* Immediate loading uses the same owner/identity policy, not just staging. */
+    assert(cf4_session_capture(&saved)); cf4_session_active=&saved;
+    cf_pool_load(0,saved.sound[0].meta.engine,saved.sound[0].meta.pos);
+    cfk_take(0,2); web_step(40);
+    uint8_t immediate[ENG_BLOB_MAX]; cfk_deep(&trk[0])->blob_get(&trk[0],immediate);
+    assert(memcmp(immediate,saved.sound[0].blob,saved.sound[0].blen));
+    cfk_take(0,1); web_step(40);
+    cfk_deep(&trk[0])->blob_get(&trk[0],immediate);
+    assert(!memcmp(immediate,saved.sound[0].blob,saved.sound[0].blen));
+    cf_snd_t identity=cf_snd[0]; cf_snd[0].name[0]^=1;
+    assert(!tcf_session_take(0,1)); cf_snd[0]=identity;
+    assert(!tcf_session_take(3,1));
+    stopped(); assert(cf4_session_restore(&saved)); cf4_session_active=0; play_frames(60); same_sound();
+    assert(!tcf_session_take(0,1)); /* disabled outside a valid owned session */
     /* The drum machine has another playback route; it must preserve the same
      * unsaved sounds and project, including when its time signature changes. */
     dmr.last=1;
@@ -94,5 +125,5 @@ int main(void)
     cf_stage[0].ready=1; assert(!cf4_session_capture(&saved)); cf_stage[0].ready=0;
     assert(!saved.valid);
     printf("PASS C4 session proof: two-pattern song and rhythm, FM6/VA unsaved patches, drum controls, dirty project and flash preserved; snapshot=%zu bytes\n",sizeof saved);
-    puts("CONFIRMED integration gap: pattern re-entry needs the session's unsaved sound overlay");
+    puts("PASS C4 session overlay: immediate/staged loads, shared preset/different owners, identity guards, no flash writes");
 }

@@ -93,3 +93,10 @@ CoralFlower songs loop: natural song-end waits remain rejected. General PLAY, pa
 ## Native restoration design proof
 
 `port/c4/test_session.c` passes with a 1,676-byte snapshot: real two-pattern song and rhythm playback; FM6/VA unsaved patch/parameter restoration; drum controls; unchanged dirty project and flash; blocked restore during playback; blocked capture of an unsettled stage; restored state surviving resumed sound polling. The proof also confirms stale saved-patch reload on pattern re-entry, which requires a session sound overlay before PLAY is enabled. See SESSION-REVIEW.md. This is a native design proof only; the production player and c4dev2 target binary are unchanged.
+
+
+## Unsaved-sound overlay implementation checkpoint, 2026-12-11
+
+At the learner's requested High setting, the native load/stage hooks now preserve a captured unsaved sound throughout pattern re-entry. The same-preset optimization checks session ownership, so a different pattern does not inherit the edit and returning to the original owner does not skip it. Matching also checks the sound identity and active edited generation. No overlay write goes to flash or changes the saved-record checksum.
+
+The expanded native session test passes the two-pattern song, immediate reload, different owners sharing a preset, mismatched identity, inactive session, rhythm playback, final restoration and unchanged project/flash checks. The snapshot remains 1,676 bytes. Hooks are behind the test-only `TATER_C4_SESSION_EXPERIMENTAL` switch; the current C4 player still rejects general lesson PLAY. The remaining integration is the asynchronous entering/restoring controller, including queue drain, original selection restoration, held-input handling and timeout recovery. This checkpoint implements the previously identified overlay requirement; it does not mark playback parity complete or verify physical sound/interrupt timing.

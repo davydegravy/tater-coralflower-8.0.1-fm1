@@ -36,3 +36,10 @@ The native snapshot is **1,676 bytes**; a compile-time ceiling reserves **2,048 
 The focused native proof passes using existing tools and is added to `c4/check.py` for subsequent CI runs. No package was installed, upstream source changed, or physical FM-1 accessed. Full-course work, custom installation, broad native PLAY, sound editing and hardware testing remain outside this review checkpoint.
 
 Next implementation: the saved-sound overlay plus the entering/restoring state machine, tested with the same unsaved two-pattern fixture before admitting `[PLAY]` to lesson actions. The architectural question is resolved; another high-reasoning review is not required to start that work.
+
+
+## Unsaved-sound overlay implementation checkpoint, 2026-12-11
+
+At the learner's requested High setting, the native load/stage hooks now preserve a captured unsaved sound throughout pattern re-entry. The same-preset optimization checks session ownership, so a different pattern does not inherit the edit and returning to the original owner does not skip it. Matching also checks the sound identity and active edited generation. No overlay write goes to flash or changes the saved-record checksum.
+
+The expanded native session test passes the two-pattern song, immediate reload, different owners sharing a preset, mismatched identity, inactive session, rhythm playback, final restoration and unchanged project/flash checks. The snapshot remains 1,676 bytes. Hooks are behind the test-only `TATER_C4_SESSION_EXPERIMENTAL` switch; the current C4 player still rejects general lesson PLAY. The remaining integration is the asynchronous entering/restoring controller, including queue drain, original selection restoration, held-input handling and timeout recovery. This checkpoint implements the previously identified overlay requirement; it does not mark playback parity complete or verify physical sound/interrupt timing.

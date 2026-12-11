@@ -24,6 +24,52 @@ typedef struct {
 } cf4_session_snapshot;
 _Static_assert(sizeof(cf4_session_snapshot)<=2048, "TATER practice snapshot must fit its 2 KB budget");
 
+#ifdef TATER_C4_SESSION_EXPERIMENTAL
+/* The lifecycle controller owns this pointer; no flash writes or allocation.
+ * It must clear the pointer before releasing the session's capture/save guards. */
+static const cf4_session_snapshot *cf4_session_active;
+static const cf4_live_sound *cf4_session_sound(unsigned owner,unsigned part,const cf_snd_t *meta)
+{
+    if (!cf4_session_active || !cf4_session_active->valid || part>=3) return 0;
+    const cf4_live_sound *s=&cf4_session_active->sound[part];
+    if (!s->on || s->gen!=s->generation || s->owner!=owner ||
+        s->meta.engine!=meta->engine || s->meta.pos!=meta->pos || s->meta.kind!=meta->kind ||
+        s->meta.fk!=meta->fk || s->meta.slot!=meta->slot || !cfk_name_eq(s->meta.name,meta->name)) return 0;
+    return s;
+}
+static int tcf_session_has(unsigned owner,unsigned part,unsigned engine,unsigned pos)
+{
+    if (!cf4_session_active || !cf4_session_active->valid || part>=3 ||
+        cf4_session_active->sound[part].owner!=owner) return 0;
+    cf_snd_t meta; cf_snd_meta(engine,pos,&meta);
+    return cf4_session_sound(owner,part,&meta)!=0;
+}
+static void tcf_session_stage(unsigned owner,unsigned part,void *opaque)
+{
+    cf_stage_t *stage=opaque;
+    const cf4_live_sound *s=cf4_session_sound(owner,part,&stage->meta);
+    if (!s || s->blen!=stage->blen) return;
+    for (unsigned i=0;i<P_COUNT;i++) if (!param_kept(i)) stage->p[i]=s->p[i];
+    memcpy(stage->blob,s->blob,s->blen); stage->tw=1;
+}
+static int tcf_session_take(unsigned part,unsigned owner)
+{
+    if (part>=3) return 0;
+    const cf4_live_sound *s=cf4_session_sound(owner,part,&cf_snd[part]);
+    if (!s) return 0;
+    track_t *t=&trk[part]; const eng_deep_t *deep=cfk_deep(t);
+    if (s->blen!=(deep?deep->blob_size:0)) return 0;
+    fm1_irq_off();
+    for (unsigned i=0;i<P_COUNT;i++) if (!param_kept(i)) t->p[i]=s->p[i];
+    if (deep) deep->blob_set(t,s->blob);
+    fm1_irq_on();
+    cfk_own[part]=owner; cfk_on[part]=1; cfk_gen[part]=cf_snd_gen[part];
+    cfk_full[part]=0; cu.edited[part]=1;
+    /* No cfk_seen update: a session patch has not become a saved flash record. */
+    return 1;
+}
+#endif
+
 static int cf4_session_idle(void)
 {
     return !cfm.running && !sqp.on && !dmp.on && sqp.rec==255 && !sqk.on &&

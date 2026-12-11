@@ -598,6 +598,9 @@ static int cfk_read(uint32_t st, uint32_t part, const cf_snd_t *m)
 /* a part has loaded a sound of owner pat1 (cf_sequi.c sq_snd_poll; power-on): its tweak back on it, if made on it */
 static void cfk_take(uint32_t part, uint32_t pat1)
 {
+#ifdef TATER_C4_SESSION_EXPERIMENTAL
+    if (tcf_session_take(part, pat1)) return; /* TATER: unsaved session patch precedes flash. */
+#endif
     track_t *t = &trk[part];
     const eng_deep_t *d = cfk_deep(t);
     int st = cfk_find(pat1, part);
