@@ -136,3 +136,14 @@ Verified archive saved in ignored `build/final-c4dev4/`:
 - Archive SHA-256: `144d9c7ba56bf4b86963985014dd25150009248b47758a145ca68404dbe468b4`.
 - C4 `.fwsc`: `35a58b85b15d8586290f1b91a25dc6735a13da226ad41dde9742b72ee2ed35ba`.
 - Default tater4 `.fwsc`: `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, byte-identical to the preceding verified build.
+
+## C4 guided practice
+
+[Build 48866665318](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48866665318) at `3fd55af` built both firmwares and passed native checks and isolated Linux ASan/UBSan. The `8.0.1-c4dev5` application occupies 495,192 of 573,440 bytes, up 1,168 from c4dev4, with 78,248 free. Ordinary RAM remains 96,828 of 98,304. Pool use remains 331,952 of 344,064, leaving 3,920 bytes above the required reserve. RAMTEXT remains 23,756 of 24,576 and NOINIT remains 6,896 of 15,664. No allocation or CoralFlower feature was removed.
+
+Verified SHA-256 values from the local copy under ignored `build/final-c4dev5/` follow.
+
+- Archive `3879a503837207edcd53f808964b1989dbcbf16d4e484c8f2d98071f12b1ad14`
+- Experimental firmware `6558a1f6969d3edbd2313e28d10fd766c2798d8e65a35212cde806a9ed85c53d`
+- Default tater4 firmware `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, unchanged
+- Follow the roots, 15,699 of 49,152 bytes, `e42bf9346b869e39c0406f69c6ffc1d8750156190bf3b941898c3026b6968cd6`

@@ -53,6 +53,25 @@ def moves(text, phrases):
     if not out: raise ValueError('empty Do')
     return bytes(out)
 
+def robot_moves(text,phrases):
+    """Offline gestures only. Never place the tester's script in the device pack."""
+    out=bytearray()
+    for clause in text.split(', '):
+        if clause.lower() in ('answer left','answer right'):
+            out.extend((1,int(clause.lower().endswith('right')),0))
+        elif re.fullmatch(r'wait [0-9]+(?:[.][0-9]+)?',clause,re.I):
+            out.extend(bytes((9,))+wait(clause[5:]+' seconds')[1:])
+        else:
+            seq=moves(clause,phrases)
+            for i in range(0,len(seq),3):
+                op,key,count=seq[i:i+3]
+                if op==1 and key in (0,1,8,11,12): pass
+                elif op in (3,4,5,8,10): pass
+                elif op==6 and 2<=key<=5 and count: pass
+                else: raise ValueError(f'Robot needs a concrete supported gesture: {clause}')
+            out.extend(seq)
+    return bytes(out)
+
 def wait(text):
     if text.lower() in ('until','until song ends'):
         return bytes((3 if text.lower()=='until' else 4,0,0))
@@ -178,7 +197,7 @@ def compile_step(lesson, authored):
     if kind not in KINDS or authored.tags-FLAGS.keys(): raise ValueError('unsupported step kind or flag')
     fields=[]
     def put(tag,data): fields.append((F[tag],data))
-    scenes=course_scenes(kind,authored.text,authored.subs)
+    scenes=course_scenes(kind,authored.text,[(k,v) for k,v in authored.subs if k!='Robot'])
     for tag,values in scenes.items():
         for scene in values: put(tag,scene)
     if kind=='setup': put('SETUP',setup(authored.text))
@@ -190,7 +209,8 @@ def compile_step(lesson, authored):
         seen.add(name)
         if name in ('Hint','Right','Wrong'): continue
         if name in ('OCT-','OCT+'): put('LEFT' if name=='OCT-' else 'RIGHT',answer(text))
-        elif name in ('Do','Robot'): put(name.upper(),moves(text,lesson.phrases))
+        elif name=='Do': put('DO',moves(text,lesson.phrases))
+        elif name=='Robot': robot_moves(text,lesson.phrases)
         elif name=='Until': put('UNTIL',b''.join(condition(s.strip()) for s in re.split(r'\band\b',text)))
         elif name=='Wait': put('WAIT',wait(text))
         elif name in ('Play','Echo','Lights','Follow'):

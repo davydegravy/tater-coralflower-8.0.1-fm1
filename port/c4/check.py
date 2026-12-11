@@ -44,6 +44,7 @@ if a.generated:
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_ui','port/c4/test_ui.c')
     run(sys.executable,'-B','port/c4/check_ui.py',build/'test_schema_ui',build/'test_ui')
+    run(sys.executable,'-B','port/c4/check_walk.py')
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_performance','port/c4/test_performance.c')
     run(sys.executable,'-B','port/c4/check_performance.py',build/'test_schema_ui',build/'test_performance')

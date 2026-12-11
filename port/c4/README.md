@@ -166,7 +166,7 @@ Verified: Linux native checks, isolated ASan/UBSan and both target builds passed
 - A guided choice card lets the learner play before choosing an answer. `Keys: silent` keeps those keys quiet. A demonstration or echo still uses its own key cues.
 - If the learner changes pages during a dial step, the correct page button blinks. Hints and help stay available.
 
-After the hints, [OCT-] retries. [OCT+] offers **Show me** for a single matching page, PLAY or supported dial action with a readable target. It uses the native control once, shows its filled frame and checks the result before advancing. If the result fails to arrive within three seconds, help reopens. For mixed steps, unavailable controls, GLIDE and key gestures, [OCT+] offers **Continue**. GLIDE edits the live patch, so automatic help leaves it to the learner. `Robot` is a separate tester instruction and remains unsupported by the device validator.
+After the hints, [OCT-] retries. [OCT+] offers **Show me** for a single matching page, PLAY or supported dial action with a readable target. It uses the native control once, shows its filled frame and checks the result before advancing. If the result fails to arrive within three seconds, help reopens. For mixed steps, unavailable controls, GLIDE and key gestures, [OCT+] offers **Continue**. GLIDE edits the live patch, so automatic help leaves it to the learner. The [simulator walk](#simulator-walk) reads `Robot` instructions separately.
 
 | Author condition | Native control |
 |---|---|
@@ -181,3 +181,23 @@ Build this example after creating the [native validator](TRANSFER.md#reproductio
 ```sh
 python3 -B port/c4/pack_course.py --validator build/parity/test_schema_ui build/parity/follow.tcf4 port/c4/examples/01-follow.md
 ```
+
+## Simulator walk
+
+Run a single lesson numbered 1 using the native simulator created by [the checks](TRANSFER.md#reproduction). No MIDI port is opened.
+
+```sh
+python3 -B port/c4/walk.py lessons/01-major-chord.md
+python3 -B port/c4/walk.py port/c4/examples/01-follow.md
+```
+
+The simulator uses the lesson's `Do` when it describes concrete actions. To give a direction and count for a value target, or to try a wrong key before the right one, add a `Robot` line. It only drives the simulator. It cannot satisfy an `Until` check by itself or change the lesson's icons.
+
+```markdown
+3. **Strip top:** Play [5] and let go.
+   - **Do:** tap C4
+   - **Until:** major played
+   - **Robot:** tap D4, wait 0.3, tap C4
+```
+
+The test starts from the emulator's own defaults. It supports taps, long presses and holds on keys, let go, idle, waits in seconds, the four knobs with concrete turns, HOME, SEQ, PLAY and the octave buttons. Set `answer left` or `answer right` for a choice. With no script the walk prefers [OCT+] and plays back echo notes in order. It reports the step if the action fails. Each new step discards unused actions from the previous one. This is a single simulator route, with a limit of 4,096 commands. It does not provide a live computer connection to the instrument.

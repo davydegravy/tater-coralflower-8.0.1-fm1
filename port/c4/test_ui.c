@@ -37,8 +37,10 @@ static void outside(void)
         assert(web_fb()[y*240+x]==fb_lut[fb[y*240+x]&63]);
     }
 }
+#include "walk_native.h"
 int main(int argc,char **argv)
 {
+    if (argc==3 && !strcmp(argv[1],"--walk")) return walk_native(argv[2]);
     assert(argc==2); FILE *f=fopen(argv[1],"rb"); assert(f);
     unsigned size=fread(course,1,sizeof course,f); fclose(f);
     web_boot(); web_step(2000);
