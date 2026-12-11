@@ -106,7 +106,7 @@ int main(int argc,char **argv)
     assert(e.phase==CF4_LISTEN && !notes_on && note_downs==3 && note_ups==3);
     cf4_event(&e,e.revision,e.gate_ms-1,21,1,0,clock_now); assert(e.echo==0);
     tap(22); assert(e.echo==0); tap(21); tap(25); tap(28);
-    next(); arm(); assert(e.step==3 && e.phase==CF4_DELAY);
+    next(); arm(); assert(e.step==3 && e.phase==CF4_DELAY && e.scene);
     tick(100000); assert(e.phase==CF4_DELAY); /* stopped transport adds no played beats */
     clock_now.music_q8+=511; tick(1); assert(e.phase==CF4_DELAY);
     clock_now.music_q8++; next(); arm(); assert(e.step==4);

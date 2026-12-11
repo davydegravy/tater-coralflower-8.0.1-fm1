@@ -105,6 +105,14 @@ static int cf4_present(cf4_engine *e, unsigned lesson, unsigned step, cf4_clock 
     e->step=step; e->next=step+1;
     e->record=step<l[1]?cf4_record(l,step):0;
     cf4_phase_set(e,e->record?CF4_PAINT:CF4_FINISHED,clock);
+    /* Nonvisual steps keep the last primary scene in this lesson. Reconstruct
+     * it on navigation too, so a hint or another lesson cannot leak through. */
+    for (unsigned i=0;e->record && i<step;i++) {
+        const uint8_t *r=cf4_record(l,i);
+        if (((r[3]&1) && !e->beginners) || ((r[3]&2) && !e->host)) continue;
+        unsigned n; const uint8_t *s=tc4_field(r,CF4_TEXT,0,&n);
+        if (s) { e->scene=s; e->scene_size=n; }
+    }
     cf4_primary(e);
     return 1;
 }

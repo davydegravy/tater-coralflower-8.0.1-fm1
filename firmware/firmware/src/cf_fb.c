@@ -318,7 +318,7 @@ static void cf_present(void)
             for (r = 0; r < FB_TS; r++) {
                 const uint8_t *s = fb + (ty * FB_TS + r) * FB_W + x0;
                 for (i = 0; i < w; i++)
-                    *d++ = tcf_pixel((unsigned)(ty * FB_TS + r), s[i] & (FB_PAL - 1)); /* TATER: strip colors only inside its rows. */
+                    *d++ = tcf_pixel((unsigned)(x0 + i), (unsigned)(ty * FB_TS + r), s[i] & (FB_PAL - 1)); /* TATER: overlay colors only inside its rectangle. */
             }
             lcd_blit((uint32_t)x0, (uint32_t)(ty * FB_TS), (uint32_t)w, FB_TS, fb_dma[which ^ 1]);
 #if CF_EVENT_DIAG

@@ -38,5 +38,8 @@ if a.generated:
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_native','port/c4/test_native.c')
     run(build/'test_native',build/'chord.tc4')
+    run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
+        '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_ui','port/c4/test_ui.c')
+    run(sys.executable,'-B','port/c4/check_ui.py',build/'test_schema_bound',build/'test_ui')
 else:
     print('Native musical check not run: pass --generated with existing firmware headers.')

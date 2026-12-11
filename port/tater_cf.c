@@ -1,3 +1,7 @@
+/* TATER: opt-in C4 integration; the released TC1 player remains the default. */
+#ifdef TATER_C4_EXPERIMENTAL
+#include "c4/player.h"
+#else
 /* SPDX-License-Identifier: GPL-3.0-only
  * TATER: a small CoralFlower fit, using the universal card reader and matcher.
  * Included after cf_backup.c; all interpretation and flash writes run in the foreground. */
@@ -289,3 +293,5 @@ reply:
     crb_send(TCF_CMD,5);
     return 1;
 }
+
+#endif /* TATER_C4_EXPERIMENTAL */

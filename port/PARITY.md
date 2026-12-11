@@ -72,3 +72,11 @@ The development compiler and shared execution core now exist in `port/c4/`. Veri
 A native CoralFlower test completes the original lesson through the new core using real key/knob handlers and chord observations. It rejects wrong chord/root actions and disabled/hidden KEY; KEY target completion does not depend on click count. New core plus input queue occupy 568 bytes on the Mac, before adapter/session/UI state; target memory remains unmeasured.
 
 These are development components, not completed installed-player parity rows. The next integration seam is screen composition and lesson navigation, followed by transfer/progress versioning and the remaining native bindings/session policies. The native test bypasses new UI, USB, progress persistence and full session restoration. The host controller test is an in-process API test, not host transport/reconnect verification. See `c4/README.md` for the supported development subset and reproduction command.
+
+## Native UI integration checkpoint
+
+The experimental C4 player now runs the original lesson through actual native input/display hooks, with a second compact lesson exercising all scene geometries. The existing SLOOP-style canvas is shared with the released player. Corner overlays use x/y palette bounds; native pixel comparisons verify the surrounding instrument display. SELECT navigation uses the SLOOP framed label and turn glyph.
+
+Verified: lesson picker, previous/next/retry, completion/replay, exit and reopen without reboot; hints/help with fresh-button gates; actual value-based KNOB2 fill and reversal; original chord/GLIDE/edit-flag restoration. Nonvisual steps retain their lesson's preceding scene. Complete experimental state is 760 bytes in the native build. Default-player transfer/lesson/restart regressions pass after extracting the canvas and adding the x coordinate to the present hook.
+
+This is selected only by `TATER_C4_EXPERIMENTAL` and currently mounts C4 through an emulator-only API. It does not yet supply C4 transfer, persisted selection/completion, host transport or broad native musical bindings. The installed-player column above remains the released tater4 baseline. The next integration is transfer/progress versioning, followed by the remaining binding/session and host work. A target build and linker measurements are still required before promoting the new player.
