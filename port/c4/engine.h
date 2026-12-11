@@ -5,7 +5,9 @@
  */
 #ifndef TATER_CF4_ENGINE_H
 #define TATER_CF4_ENGINE_H
+#ifndef TATER_CF4_FIRMWARE
 #include <string.h>
+#endif /* The bare-metal translation unit supplies memcpy/memset/memcmp. */
 #include "schema.h"
 
 enum cf4_phase {

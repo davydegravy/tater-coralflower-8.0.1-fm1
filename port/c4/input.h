@@ -5,7 +5,6 @@
 #ifndef TATER_CF4_INPUT_H
 #define TATER_CF4_INPUT_H
 #include <stdint.h>
-#include <string.h>
 typedef struct {
     uint32_t revision, ms;
     uint8_t id;

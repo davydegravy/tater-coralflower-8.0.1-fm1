@@ -2,7 +2,9 @@
  * TATER C4 integration behind TATER_C4_EXPERIMENTAL. Uses native foreground
  * input and display hooks, no second framebuffer and no parallel interpreter.
  * The full musical vocabulary and host-control transport remain in development. */
+#define TATER_CF4_FIRMWARE 1
 #include "engine.h"
+#undef TATER_CF4_FIRMWARE
 #include "input.h"
 #include "ui_schema.h"
 #include "chord_observer.h"
