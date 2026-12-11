@@ -158,3 +158,14 @@ Archive verified under ignored `build/final-c4dev6/`. SHA-256 values follow.
 - Experimental firmware `eff747041c84894b13cdf4e925054881b63ff2b25dccc52cf60279e3316afbac`
 - Default tater4 firmware `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, unchanged
 - Follow the roots `e42bf9346b869e39c0406f69c6ffc1d8750156190bf3b941898c3026b6968cd6`, unchanged
+
+## Sound preview and seven encoders
+
+[Build 48872323734](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/runs/48872323734) at `8b7a7b5` passed native checks, isolated ASan/UBSan and both firmware builds. Experimental c4dev7 uses 496,968 of 573,440 application bytes, up 608 with 76,472 free. The pool uses 331,988 of 344,064 bytes, up 24 with 3,884 free above the 8,192-byte reserve. Ordinary RAM remains 96,828 of 98,304, RAMTEXT 23,756 of 24,576 and NOINIT 6,896 of 15,664. No change to flash allocation or feature set outside practice.
+
+Verified SHA-256 values under ignored `build/final-c4dev7/` follow.
+
+- Archive `2b27b618b5e24e350152b293d6e9db1ac1a188fdfa353fdc68d7b40ebc019c44`
+- Experimental firmware `6df7425678dc014efc16f4441264980e101b3c22cb22fdc251b4810d860b282b`
+- Default tater4 firmware `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, unchanged
+- Try two sounds, 15,621 of 49,152 bytes, `c38a6f63aae2e14ec8ba79814e752e9d6ae45f2a9a162f85daccfb9b139909ed`, identical to the local pack
