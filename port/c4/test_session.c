@@ -65,6 +65,8 @@ int main(void)
     web_step(40);
     project=sq_st; memcpy(flash_before,web_flash(),sizeof flash_before);
     assert(cf4_session_capture(&saved));
+    assert(saved.keep_unsaved && !saved.keep_blank);
+    assert(saved.keep_to[0]==2 && saved.keep_to[1]==3);
     cf4_session_active=&saved;
     sq_home_play(); play_frames(250);
     assert(cf_sn.sq_on && sqp.song);
@@ -88,11 +90,11 @@ int main(void)
     cfps_rec_t refs=cfps;
     uint8_t stores[sizeof cfk_st]; memcpy(stores,cfk_st,sizeof stores);
     assert(cf4_session_capture(&saved)); cf4_session_active=&saved;
-    assert(!tcf_preview_turn(2,1));
-    assert(tcf_preview_turn(0,1) && tcf_preview_turn(1,1));
+    assert(!tcf_preview_turn(3,1));
+    assert(tcf_preview_turn(0,1) && tcf_preview_turn(1,1) && tcf_preview_turn(2,1));
     play_frames(100);
-    unsigned preset[2]={cf_snd_pos(0),cf_snd_pos(1)};
-    for (unsigned p=0;p<2;p++)
+    unsigned preset[3]={cf_snd_pos(0),cf_snd_pos(1),cf_snd_pos(2)};
+    for (unsigned p=0;p<3;p++)
         assert(preset[p]+1==saved.preview[1][p] && !saved.preview[2][p]);
     sq_home_play(); play_frames(100);
     int heard_other=0,heard_return=0;
@@ -100,14 +102,15 @@ int main(void)
         play_frames(10);
         if (cf_sn.sq_pat==1 && cfk_own[0]==2 && !heard_other) {
             assert(cf_snd[0].engine==refs.r[1][0].engine);
-            assert(tcf_preview_turn(0,2)); heard_other=1;
+            assert(cf_snd[2].engine==refs.r[1][2].engine);
+            assert(tcf_preview_turn(0,2) && tcf_preview_turn(2,2)); heard_other=1;
         }
         if (heard_other && !cf_sn.sq_pat && cfk_own[0]==1) {
-            assert(cf_snd_pos(0)==preset[0] && cf_snd_pos(1)==preset[1]);
+            for (unsigned p=0;p<3;p++) assert(cf_snd_pos(p)==preset[p]);
             heard_return=1;
         }
     }
-    assert(heard_other && heard_return && saved.preview[2][0]);
+    assert(heard_other && heard_return && saved.preview[2][0] && saved.preview[2][2]);
     assert(!memcmp(&refs,&cfps,sizeof refs) && !memcmp(stores,cfk_st,sizeof stores));
     stopped(); assert(cf4_session_restore(&saved)); cf4_session_active=0;
     play_frames(100); same_sound();

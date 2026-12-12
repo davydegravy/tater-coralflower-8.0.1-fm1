@@ -33,6 +33,11 @@ static unsigned tcf_host_command(const uint8_t *f,unsigned n,unsigned op)
         unsigned old=tcf.lesson;
         tcf.lesson=lesson; tcf_start();
         if (!tcf.prepared) { tcf.lesson=old; return 2; }
+        if (tcf.bank) {
+            /* A host can start a lesson outside the current panel filter. */
+            tc_menu_init(&tcf.browse);
+            tc_menu_press(&tcf.browse,tcf.bank,tcf.course[6],lesson,0);
+        }
         tcf.host_epoch++; tcf.host_token=token; e->host=1;
     } else {
         if (!e->host || token!=tcf.host_token || lesson!=tcf.lesson) return 3;
@@ -45,7 +50,7 @@ static unsigned tcf_host_command(const uint8_t *f,unsigned n,unsigned op)
                 if (!cf4_host_next(e,revision,tcf_clock())) return 2;
                 tcf_reset_prompt();
             } else {
-                if (e->phase==CF4_PAINT || e->phase==CF4_APPLY) return 2;
+                if (tcf.take || e->phase==CF4_PAINT || e->phase==CF4_APPLY) return 2;
                 tcf_present(e->step);
             }
         }

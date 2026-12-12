@@ -53,7 +53,13 @@ int main(int argc,char **argv)
         tcf.engine.step,tcf.engine.phase,cs.bpm,cs.beats);
     assert(tcf.engine.step==4 && cs.bpm==180 && cs.beats==7);
     web_step(2000); assert(tcf.engine.step==4);
-    web_step(450); assert(tcf.engine.step==6 && !cf_sn.running);
+    for (unsigned i=0;i<60 && tcf.engine.step==4;i++) web_step(10);
+    assert(tcf.engine.step==5 && tcf.engine.phase==CF4_DELAY);
+    /* At 180 BPM half a 7/4 bar is 1167 ms, then 3/4 of a beat is 250 ms. */
+    web_step(1050); assert(tcf.engine.step==5);
+    web_step(180); assert(tcf.engine.step==6);
+    web_step(100); assert(tcf.engine.step==6);
+    web_step(200); assert(tcf.engine.step==8 && !cf_sn.running);
     button(B_OCTUP); web_step(100);
     assert(tcf.view==TCF_DONE && !cf_sn.running && !tcf.demo_owned);
     assert(cs.bpm==saved_bpm && cs.beats==saved_beats && cs.clock_in==saved_clock);
@@ -66,5 +72,5 @@ int main(int argc,char **argv)
     web_enc(EMU_E_SELECT,5); web_step(50); button(B_OCTUP); web_step(100);
     assert(tcf.view==TCF_CLOSED && !tcf.prepared && !tcf.demo_owned && !cf_sn.out.sounding);
     assert(!cf_sn.running);
-    printf("PASS C4 native performance: demo/echo, early/wrong input, pause/restart, 3/7-beat bars, clock setup/restore, note cleanup; state=%zu bytes\n",sizeof tcf);
+    printf("PASS C4 native performance: demo/echo, early/wrong input, pause/restart, 3/7-beat bars, fractional cues, clock setup/restore, note cleanup; state=%zu bytes\n",sizeof tcf);
 }

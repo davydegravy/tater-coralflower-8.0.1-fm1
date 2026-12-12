@@ -9,23 +9,23 @@ All storage remains in TATER's previously allocated `0xA4000..0xB1FFF` range. Th
 | Header offset | Value |
 |---|---|
 | 0 | `TCF4` |
-| 4–7 | Schema 1, header length 64, two zero bytes |
+| 4–7 | Envelope version 1, header length 64, two zero bytes |
 | 8–23 | `CF8.0.1-TATER`, zero padded |
 | 24 | Total length, little-endian u32 |
 | 28 | CRC32 of raw C4 content after the header |
-| 32 | Adapter schema 1, u32 |
+| 32 | Adapter schema 1 (inline) or 2 (collection), u32 |
 | 36 | CRC32 of header bytes 0–35 |
 | 40–63 | Zero |
 
-The body is the unchanged shared `T2C4` stream, including its fonts. Both the shared validator and the connected-adapter validator must accept it. `ui_schema.h` is also used by the native authoring validator so authors can reject unsupported instructions before transfer.
+The body starts with the unchanged shared `T2C4` stream, including its fonts. Schema 1 ends there. Schema 2 appends a [T4B1 collection directory and backing resources](COLLECTIONS.md#implementation-and-reuse). Both the shared validator and the connected-adapter validator must accept it. `ui_schema.h` is also used by the native authoring validator so authors can reject unsupported instructions before transfer.
 
 ## Wire protocol
 
-Use the existing SysEx data prefix `7D 46 4C 5A`, then `TCF4`, then an operation. Operations are discovery (0), BEGIN (1: packed 64-byte header), WRITE (2: five 7-bit offset bytes, then up to 256 packed bytes), COMMIT (3), ABORT (4). Pack7 uses the same high-bit byte followed by up to seven low-bit bytes as the released sender.
+Use the existing SysEx data prefix `7D 46 4C 5A`, then `TCF4`, then an operation. Operations are discovery (0), BEGIN (1: packed 64-byte header), WRITE (2: five 7-bit offset bytes, then up to 256 packed bytes), COMMIT (3), ABORT (4) and read-only collection discovery (5). Pack7 uses the same high-bit byte followed by up to seven low-bit bytes as the released sender.
 
-Replies contain the prefix, operation, status, `TCF4`, schema 1, NUL-terminated fit identity, five 7-bit position bytes, mounted flag, selected lesson and active-transfer flag. The sender computes offsets from the identity's actual length. Status is 0 success, 1 invalid, 2 busy, 3 flash failure, 4 content validation failure.
+Replies contain the prefix, operation, status, `TCF4`, reply version 5 for op 5 or 1 for ops 0–4, NUL-terminated fit identity, five 7-bit position bytes, mounted flag, selected lesson and active-transfer flag. The sender computes offsets from the identity's actual length. Status is 0 success, 1 invalid, 2 busy, 3 flash failure, 4 content validation failure.
 
-The sender discovers the exact marker/schema/fit before BEGIN can erase anything. It aborts an interrupted prior transfer before replacing it. Old TC1 messages and wrong schema/fit headers are rejected without erasing. BEGIN is refused during practice, held input, playback, recording or another active transfer. A refused BEGIN followed by ABORT must leave the active lesson's restoration state intact.
+The current senders require the exact op 5 reply before ABORT or BEGIN for both pack types. Reply 5 covers live drum recording and grid counts as well as pitched takes, named factory presets and collections. Both senders refuse earlier replies before replacement. Older numbered packs still load on the new player. An older C4 player can share the fit ID while lacking newer words. The original discovery reply remains available for existing clients. The updated command-line sender validates the entire pack locally with the C11 reader before probing. The browser assembles only from a digest-checked catalog of validated sources and verifies the resulting envelope. It aborts an interrupted prior transfer before replacing it. Old TC1 messages and wrong schema/fit headers are rejected without erasing. BEGIN is refused during practice, held input, playback, recording or another active transfer. A refused BEGIN followed by ABORT must leave the active lesson's restoration state intact.
 
 Writes must be bounded and sequential. The immutable header is written only after the complete body passes CRC, native schema and loader-record checks; the four magic bytes are the final write. A partial upload or partial header cannot mount. ABORT and the 15-second inactivity timeout leave an interrupted replacement unavailable; resend the complete pack. There is only one course slot, so a replacement does not preserve the previous course after BEGIN. Successful replacement resets selected lesson and completion, without reflashing firmware.
 
@@ -38,6 +38,8 @@ On mount, scan both sectors and take the newest valid sequence. Append after occ
 Selection saves after a 500 ms pause in the picker, on lesson start and on exit. Completion saves at the end of a lesson. Unchanged state causes no flash write. This remembers the selected lesson and completion, not a partially completed gesture or exact step.
 
 ## Reproduction
+
+For a prepared `.tcf4` file the sender command is `python3 -B port/c4/send_course.py build/library/all.tcf4 --port "EXACT MIDI PORT NAME"`. It requires the matching collection player, a C11 compiler and an existing MIDI environment. This command replaces lessons and progress. Hardware testing remains deferred.
 
 Use existing generated firmware headers; the suite installs no dependencies:
 

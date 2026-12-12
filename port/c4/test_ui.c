@@ -4,25 +4,17 @@
 #define TATER_C4_EXPERIMENTAL 1
 #include "../../firmware/tools/emu/web/emu_web.c"
 #include <assert.h>
+#include <stdlib.h>
 static uint8_t course[53248];
+#include "walk_audio.h"
 static void button(unsigned role)
-{ web_buttons(1u<<role); web_step(80); web_buttons(0); web_step(140);     for (unsigned i=0;i<300 && (tcf.view==TCF_ENTER || tcf.view==TCF_RESTORE);i++) web_step(10);
+{ web_buttons(1u<<role); walk_step(80); web_buttons(0); walk_step(140);     for (unsigned i=0;i<300 && (tcf.view==TCF_ENTER || tcf.view==TCF_RESTORE);i++) walk_step(10);
 }
 static void key(unsigned k)
-{ web_keys(1u<<k); web_step(100); web_keys(0); web_step(150); }
+{ web_keys(1u<<k); walk_step(100); web_keys(0); walk_step(150); }
 static void turn(unsigned k,int delta)
-{ web_enc(k,delta); web_step(180); }
-static void shot(const char *name)
-{
-    char path[256]; snprintf(path,sizeof path,"build/parity/%s.ppm",name);
-    FILE *f=fopen(path,"wb"); assert(f); fprintf(f,"P6\n240 240\n255\n");
-    const uint16_t *pixels=web_fb();
-    for (unsigned i=0;i<240*240;i++) {
-        uint16_t v=(pixels[i]>>8)|(pixels[i]<<8);
-        uint8_t rgb[]={(v>>11)*255/31,((v>>5)&63)*255/63,(v&31)*255/31}; fwrite(rgb,1,3,f);
-    }
-    fclose(f);
-}
+{ web_enc(k,delta); walk_step(180); }
+#include "test_shot.h"
 static void step(unsigned n)
 {
     if (tcf.view!=TCF_STEP || tcf.engine.step!=n)
@@ -40,7 +32,13 @@ static void outside(void)
 #include "walk_native.h"
 int main(int argc,char **argv)
 {
-    if (argc==3 && !strcmp(argv[1],"--walk")) return walk_native(argv[2]);
+    if (argc==2 && !strcmp(argv[1],"--sounds")) return walk_list_sounds(0);
+    if (argc==2 && !strcmp(argv[1],"--factory")) return walk_list_sounds(1);
+    if (argc>=3 && argc<=5 && !strcmp(argv[1],"--walk")) {
+        int status=walk_native(argv[2],argc>=4?(unsigned)strtoul(argv[3],0,10):1,argc==5?argv[4]:NULL);
+        if (walk_pcm && fclose(walk_pcm)) return 7;
+        return status;
+    }
     assert(argc==2); FILE *f=fopen(argv[1],"rb"); assert(f);
     unsigned size=fread(course,1,sizeof course,f); fclose(f);
     web_boot(); web_step(2000);

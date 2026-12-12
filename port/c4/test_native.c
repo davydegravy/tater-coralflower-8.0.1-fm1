@@ -8,7 +8,7 @@
 #include "chord_observer.h"
 static cf4_engine engine;
 static cf4_chord_observer observer;
-static cf4_clock now(void) { return (cf4_clock){fm1_ms,0,0}; }
+static cf4_clock now(void) { return (cf4_clock){.ms=fm1_ms}; }
 static void run(unsigned ms)
 {
     for (unsigned i=0;i<ms;i+=10) {

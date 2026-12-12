@@ -13,12 +13,17 @@ static uint16_t tcf_pixel(unsigned x, unsigned y, unsigned color);
 static void tcf_painted(void);
 static int tcf_wire(const uint8_t *f, uint32_t n);
 #ifdef TATER_C4_EXPERIMENTAL
+static int tcf_drum_toggle(unsigned key, unsigned step);
+static int tcf_take_accept(unsigned pat,unsigned trk,unsigned kind,unsigned lane);
+static void tcf_take_written(void);
 #ifndef TATER_C4_SESSION_EXPERIMENTAL
 #define TATER_C4_SESSION_EXPERIMENTAL 1
 #endif
 #endif
 #ifdef TATER_C4_SESSION_EXPERIMENTAL
 /* TATER: sound overrides exist only while a practice snapshot is active. */
+static int tcf_lesson_pattern(unsigned pat);
+static void tcf_lesson_edited(unsigned part);
 static int tcf_session_preview(unsigned pat,unsigned part,uint32_t *engine,uint32_t *pos);
 static int tcf_session_take(unsigned part,unsigned owner);
 static int tcf_session_has(unsigned owner,unsigned part,unsigned engine,unsigned pos);

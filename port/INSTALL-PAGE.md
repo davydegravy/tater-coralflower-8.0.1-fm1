@@ -1,5 +1,7 @@
 # Load the first CoralFlower lesson
 
+For the experimental C4 player, use [the collection installer guide](c4/COLLECTIONS.md) and [C4 transfer notes](c4/TRANSFER.md). The instructions below apply to the original single-lesson player only.
+
 **Test build: native emulator checked; physical FM-1 not yet tested.** Built on CoralFlower 8.0.1, TATER and Teachie Beachie, with CoralFlower's ChoralRoot/Felucca ancestry. Preserve their licenses and credits.
 
 ## Firmware comes first, once

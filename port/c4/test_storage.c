@@ -78,7 +78,8 @@ static void rpc(void)
             }
             uint8_t state[]={tcf.prepared,cf_sn.running,cf_sn.out.sounding,cs.chord.tonic,
                              tcf_session.valid,tcf.completed_low&127u,tcf.demo_owned!=0,cu.scr,
-                             cf_snd_pos(0)+1,cf_snd_pos(1)+1,cu.sel_btn};
+                             cf_snd_pos(0)+1,cf_snd_pos(1)+1,cu.sel_btn,
+                             cs.bpm&255,cs.bpm>>8};
             tcf4_w32(size,sizeof state); fwrite(size,1,4,output);
             fwrite(state,1,sizeof state,output); fflush(output); continue;
         }
@@ -87,11 +88,14 @@ static void rpc(void)
     }
     assert(tcf.mounted && !tcf.transfer); fclose(output);
 }
+#include "test_collection.h"
 int main(int argc,char **argv)
 {
     if (argc==2 && !strcmp(argv[1],"rpc")) { rpc(); return 0; }
     assert(argc==4); FILE *f=fopen(argv[1],"rb"); assert(f);
     pack_size=fread(pack,1,sizeof pack,f); fclose(f);
+    if (!strcmp(argv[3],"collection")) { collection_checks(argv[2]); return 0; }
+    if (!strcmp(argv[3],"collection-restart")) { collection_restart(argv[2]); return 0; }
     if (!strcmp(argv[3],"resume")) {
         f=fopen(argv[2],"rb"); assert(f);
         assert(fread(web_flash_stage(),1,web_flash_size(),f)==web_flash_size()); fclose(f);
@@ -102,6 +106,9 @@ int main(int argc,char **argv)
     web_boot(); web_step(2000); memcpy(outside,web_flash(),sizeof outside);
     unsigned dirty=web_flash_dirty();
     assert(!test_send(0,0,0,0)); assert(send_marker("TCF1",1,pack,64,0)==1);
+    cf_sn.arp_latched=1; /* simulated busy snapshot at the dispatcher boundary */
+    assert(test_send(1,pack,64,0)==2 && !tcf.transfer && web_flash_dirty()==dirty);
+    cf_sn.arp_latched=0;
     pack[4]=2; assert(test_send(1,pack,64,0)==1); pack[4]=1;
     pack[8]^=1; assert(test_send(1,pack,64,0)==1); pack[8]^=1;
     assert(web_flash_dirty()==dirty);

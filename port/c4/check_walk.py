@@ -30,6 +30,24 @@ with TemporaryDirectory(prefix='cf4-robot-') as tmp:
     try: compile_course([lesson],build/'test_schema_ui')
     except ValueError as error: assert 'Robot' in str(error)
     else: raise AssertionError('unsupported action accepted')
+    lesson.write_text("""# Lesson 1: Layer preview
+## Steps
+1. **Card:** Open [EDIT].
+   - **Do:** press EDIT
+   - **Until:** page edit
+2. **Card:** Choose the layer.
+   - **Do:** tap F#5
+   - **Until:** page edit layer
+3. **Strip:** Turn [PRESETS] to layer sound 004.
+   - **Do:** turn PRESETS
+   - **Until:** layer sound 004
+4. **Card:** Return to [HOME].
+   - **Do:** press HOME
+   - **Until:** page home
+5. **Card:** Done.
+   - **OCT+:** Finish
+""")
+    walk(lesson,build)
     bass=(root/'port/c4/examples/01-bass.md').read_text()
     for target,knob,step in [('major without bass','turn KNOB 1 right',3),
                              ('major with octave bass','turn KNOB 4 left',9)]:
@@ -39,4 +57,4 @@ with TemporaryDirectory(prefix='cf4-robot-') as tmp:
         try: walk(lesson,build)
         except ValueError as error: assert f'step {step} still waiting' in str(error),error
         else: raise AssertionError('wrong bass passed '+target)
-print('PASS C4 simulator walk: original, guided, sound and bass lessons, wrong bass rejected at 3 and 9, wrong root and correction, identical pack, rejected REC')
+print('PASS C4 simulator walk: original, guided, sound, layer preview and bass lessons, wrong bass rejected at 3 and 9, wrong root and correction, identical pack, rejected REC')

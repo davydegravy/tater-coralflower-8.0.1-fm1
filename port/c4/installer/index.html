@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="catalog" content="CATALOG_SHA256">
+<title>TATER lessons for CoralFlower</title>
+<link rel="stylesheet" href="picker.css">
+<style>
+*{box-sizing:border-box}body{font:1rem/1.45 system-ui,sans-serif;background:#260e1e;color:#fff1c9;margin:2rem auto;padding:0 1rem;max-width:42rem}
+h1{line-height:1.12}h2{font-size:1.25rem}strong,a,summary{color:#ffcb82}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+select,input,button{font:inherit;border-radius:.4rem;border:1px solid #ffcb82;background:#411932;color:inherit;padding:.55rem;max-width:100%}
+button,summary{cursor:pointer}button:hover{background:#6b2842}button:disabled{opacity:.5;cursor:default}
+#send{background:#ffcb82;color:#260e1e;font-weight:bold}#ports label{display:block;margin:.8rem 0}select{margin-left:.5rem}
+.tater-options,details{padding:1rem;border:1px solid #af6274;border-radius:.5rem}
+</style></head><body>
+<header><strong>TATER &nbsp; / &nbsp; FM-1</strong><h1>CoralFlower lessons</h1>
+<p>For the collection player built on CoralFlower 8.0.1. Sending replaces all lessons and resets lesson progress. Your songs stay on the instrument.</p></header>
+<fieldset id="controls">
+<div class="tater-picker" id="picker"></div>
+<details><summary>Creators and videos</summary><div id="credits"></div></details>
+<h2>Send to the FM-1</h2>
+<p>Leave the lesson, stop playback and release all keys. Connect over USB and choose both FM-1 ports.</p>
+<button id="connect">Find MIDI ports</button>
+<div id="ports" hidden><label>Input <select id="input"></select></label><label>Output <select id="output"></select></label></div>
+<button id="send" disabled>Send selection</button>
+</fieldset>
+<p role="status" id="status">Checking lessons…</p>
+<footer>CoralFlower · ChoralRoot · Felucca · TATER · Teachie Beachie</footer>
+<script type="module" src="page.mjs"></script></body></html>

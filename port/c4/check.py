@@ -45,6 +45,7 @@ if a.generated:
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_ui','port/c4/test_ui.c')
     run(sys.executable,'-B','port/c4/check_ui.py',build/'test_schema_ui',build/'test_ui')
     run(sys.executable,'-B','port/c4/check_walk.py')
+    run(sys.executable,'-B','port/c4/check_contributors.py',build/'test_ui')
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_performance','port/c4/test_performance.c')
     run(sys.executable,'-B','port/c4/check_performance.py',build/'test_schema_ui',build/'test_performance')
@@ -53,13 +54,14 @@ if a.generated:
     run(build/'test_session')
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_play','port/c4/test_play.c')
-    run(sys.executable,'-B','port/c4/check_play.py',build/'test_schema_ui',build/'test_play')
+    run(sys.executable,'-B','port/c4/check_play.py',build/'test_schema_ui',build/'test_play',build)
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_dials','port/c4/test_dials.c')
     run(sys.executable,'-B','port/c4/check_dials.py',build/'test_schema_ui',build/'test_dials')
     run(*cc,'-O1','-g','-w','-std=gnu11','-Ifirmware/tools/emu/web/compat',f'-I{generated}',
         '-Ifirmware/firmware/src','-DEMU_WEB','-o',build/'test_storage','port/c4/test_storage.c')
     run(sys.executable,'-B','port/c4/check_sender.py',build/'test_storage',build/'ui.tc4')
+    run(sys.executable,'-B','port/c4/check_collection.py',build)
     run(sys.executable,'-B','port/c4/check_host.py',build/'test_storage',build/'test_schema_ui')
     run(build/'test_storage',build/'ui.tcf4',build/'c4-flash.bin','fresh')
     run(build/'test_storage',build/'ui.tcf4',build/'c4-flash.bin','resume')

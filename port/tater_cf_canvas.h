@@ -87,6 +87,10 @@ static void tcf_choice(unsigned right,const char *label)
     if (f) {
         tcf_text(x+4+w/2,192,0,name,4);
         unsigned n=str_len(label),lw=tcf_width(f,label,n);
+#ifdef TATER_C4_EXPERIMENTAL
+        /* SLOOP aligns the right edge even for odd-width collection labels. */
+        if (right && tcf.bank) lw++;
+#endif
         tcf_text(right?228-lw/2:12+lw/2,216,0,label,n);
     } else {
         fb_text(&CF_FONT_UI,x+4,192,name,7,1);

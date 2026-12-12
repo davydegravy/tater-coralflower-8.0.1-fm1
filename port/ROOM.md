@@ -169,3 +169,19 @@ Verified SHA-256 values under ignored `build/final-c4dev7/` follow.
 - Experimental firmware `6df7425678dc014efc16f4441264980e101b3c22cb22fdc251b4810d860b282b`
 - Default tater4 firmware `34057f1e122606b24f9bbbb4d6a5df6f21368001333d1acc0840f2c445aea820`, unchanged
 - Try two sounds, 15,621 of 49,152 bytes, `c38a6f63aae2e14ec8ba79814e752e9d6ae45f2a9a162f85daccfb9b139909ed`, identical to the local pack
+
+## Shared collection browser
+
+Local C4 changes after `a57cd75`, shared browser `ab12a38`, SLOOP reference `7fc91d2`. The 132-byte menu fits inside the existing 256-byte transfer buffer. A compile-time check guards that limit. DATA can write the buffer only after an accepted BEGIN unmounts the bank and blocks input. Mount resets the menu. Header validation uses separate storage so a rejected BEGIN cannot overwrite the menu. No new framebuffer, pack bytes, progress records or flash sectors are required.
+
+The native player stayed at 1,064 bytes before and after. With the same Mac compiler and `-Os` on the native UI test, the code section grew from 469,192 to 471,420 bytes (+2,228). Initialized and zero-filled mutable data sizes were unchanged. These figures include the simulator walk and cannot predict the target binary size.
+
+The last recorded c4dev7 target above had 76,472 application bytes free and 3,884 pool bytes above the 8,192-byte reserve. At browser integration the separate pattern backup tail and practice edits together exceeded that earlier headroom by 924 bytes. The following change addresses that estimate.
+
+## Reusing restore staging during practice
+
+The C4 player now keeps 3,056 pattern bytes in the existing 3,840-byte USB restore buffer while lesson practice has exclusive use of it. The other 2,016 bytes stay in the boot-only loop buffer. This removes a dedicated 3,056-byte pool allocation. The snapshot still preserves both complete patterns, and all six practice sounds retain their own edit cache.
+
+Measured on the native storage simulator with USB dispatch included, the zero-initialized data section went from 3,698,132 to 3,695,076 bytes with the same compiler options. Symbol inspection confirmed that the separate pattern array disappeared and the restore array stayed. The display-only simulator can omit unused USB code, so use the storage simulator for this comparison.
+
+Subtracting only the 1,752-byte practice edit cache from the earlier 3,884 bytes leaves 2,132 bytes before other changes since c4dev7. This is a partial estimate. Confirm the complete application, ordinary RAM and pool margin in the next authorized target build. No flash allocation, reserve or feature was changed.

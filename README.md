@@ -1,5 +1,7 @@
 # TATER for CoralFlower 8.0.1 on FM-1
 
+**Experimental C4** · [Write a lesson](port/c4/AUTHORING.md) · [Combine creators, choose lessons and browse collections](port/c4/COLLECTIONS.md). The collection player has passed native tests. The [GitHub Actions workflow](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/workflows/coralflower-lesson.yml) builds `8.0.1-c4dev9` alongside the default player. The first-lesson notes below describe the earlier default player.
+
 First lesson implemented: **One key, a major chord.** Select major on a black key, then play its root on a white key. The lesson checks CoralFlower's resulting chord and advances after release.
 
 The fitted firmware builds and the lesson passes in CoralFlower's native emulator. **Physical FM-1 operation and USB transfer remain untested.** No firmware features were removed. See [verification](port/NOTES.md) and [memory/storage measurements](port/ROOM.md).

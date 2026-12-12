@@ -14,7 +14,7 @@ enum cf4_phase {
     CF4_IDLE, CF4_PAINT, CF4_DEMO, CF4_LISTEN, CF4_ACTION, CF4_CHOOSE,
     CF4_DELAY, CF4_MESSAGE, CF4_READY, CF4_FINISHED, CF4_HELP, CF4_APPLY, CF4_ERROR, CF4_SHOW
 };
-typedef struct { uint32_t ms, music_q8, song_ends, bars_q8; } cf4_clock;
+typedef struct { uint32_t ms, music_q8, song_ends, bars_q8, bar; } cf4_clock;
 typedef struct {
     void *ctx;
     /* begin snapshots fresh-event counters after painting, not on course load. */
@@ -331,7 +331,10 @@ static void cf4_tick(cf4_engine *e, cf4_clock clock)
             (p[0]==1 && clock.bars_q8-e->since.bars_q8>=256u*tc_u16(p+1)) ||
             (p[0]==2 && clock.music_q8-e->since.music_q8>=256u*tc_u16(p+1)) ||
             (p[0]==3 && cf4_conditions(e)) ||
-            (p[0]==4 && clock.song_ends!=e->since.song_ends)))) cf4_phase_set(e,CF4_READY,clock);
+            (p[0]==4 && clock.song_ends!=e->since.song_ends) ||
+            (p[0]==5 && clock.bar>=tc_u16(p+1)) ||
+            (p[0]==6 && clock.bars_q8-e->since.bars_q8>=32u*tc_u16(p+1)) ||
+            (p[0]==7 && clock.music_q8-e->since.music_q8>=32u*tc_u16(p+1))))) cf4_phase_set(e,CF4_READY,clock);
         break;
     case CF4_MESSAGE:
         if (clock.ms-e->since.ms>=(e->reply==1?1400u:3000u)) { cf4_primary(e); cf4_wait_phase(e,clock); }

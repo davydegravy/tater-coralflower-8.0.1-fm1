@@ -86,7 +86,12 @@ with tempfile.TemporaryDirectory(prefix='cf4-author-') as temp:
     rejected(lambda: compile_course([bad],validator))
     rejected(lambda: compile_course([second],validator))
     rejected(lambda: moves('turn KNOB 2 right 0',{}))
-    rejected(lambda: wait('0.5 beats'))
+    check(wait('0.5 beats')==bytes((7,4,0)))
+    check(wait('1.125 bars')==bytes((6,9,0)))
+    check(wait('2.0 beats')==bytes((2,2,0)))
+    check(wait('until bar 65535')==bytes((5,255,255)))
+    rejected(lambda: wait('0.1 beats'))
+    rejected(lambda: wait('8192.5 bars'))
     rejected(lambda: wait('0 seconds'))
     # A rejected invocation must leave an existing output intact.
     output=base/'unchanged.tc4'; output.write_bytes(b'untouched')

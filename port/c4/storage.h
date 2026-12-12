@@ -33,7 +33,7 @@ static int tcf4_header_ok(const uint8_t *p)
     unsigned n=tc_u32(p+24);
     if (memcmp(p,"TCF4\1\100\0\0",8) || memcmp(p+8,TCF4_IDENT,sizeof TCF4_IDENT) ||
         p[21] || p[22] || p[23] || n<TCF4_HEAD+12 || n>TCF4_SIZE ||
-        tc_u32(p+32)!=1 || tc_u32(p+36)!=st_crc32(p,36)) return 0;
+        (tc_u32(p+32)!=1 && tc_u32(p+32)!=2) || tc_u32(p+36)!=st_crc32(p,36)) return 0;
     for (unsigned i=40;i<64;i++) if (p[i]) return 0;
     return 1;
 }
@@ -49,8 +49,7 @@ static int tcf4_payload_ok(const uint8_t *h)
 {
     const uint8_t *p=tcf4_flash(TCF4_BASE+TCF4_HEAD);
     unsigned n=tc_u32(h+24)-TCF4_HEAD;
-    return st_crc32(p,n)==tc_u32(h+28) && cf4_course_ok(p,n,cf4_chord_supports) &&
-        tc4_stream_ok(p,n,tcf_ui_step_ok,cf4_chord_supports) && tcf4_loader_safe();
+    return st_crc32(p,n)==tc_u32(h+28) && cf4_ui_image_ok(p,n,tc_u32(h+32)) && tcf4_loader_safe();
 }
 static int tcf4_blank(const uint8_t *p,unsigned n)
 { while (n--) if (*p++!=255) return 0; return 1; }
@@ -104,7 +103,7 @@ static void tcf4_save_progress(void)
 static void tcf4_mount(void)
 {
     tcf.host_epoch++; tcf.host_token=0;
-    tcf.mounted=0; tcf.course=0; cf4_close(&tcf.engine);
+    tcf.mounted=0; tcf.course=tcf.bank=0; cf4_close(&tcf.engine);
     tcf.lesson=1; tcf.completed_low=tcf.completed_high=0;
     const uint8_t *h=tcf4_flash(TCF4_BASE);
     if (!flash_ok || !tcf4_header_ok(h) || !tcf4_payload_ok(h)) return;
@@ -126,13 +125,14 @@ static int tcf_wire(const uint8_t *f,uint32_t n)
     if (n>=8 && !memcmp(f+4,"TCH4",4)) return tcf_host_wire(f,n);
     unsigned op=n>=9?f[8]:127, rc=1;
     if (n<9 || memcmp(f+4,"TCF4",4)) goto reply;
-    if (!op && n==9) rc=0;
+    /* Op 5 is a read-only collection probe. Keep the old op 0 reply. */
+    if ((!op || op==5) && n==9) rc=0;
     else if (op==4 && n==9) { tcf4_abort(); rc=0; }
     else if (op==1) {
-        if (tcf.prepared || tcf.transfer || cu.keys || fm1_in.buttons || cf_sn.out.sounding ||
+        if (tcf.prepared || tcf.view==TCF_SAVING || tcf.transfer || cu.keys || fm1_in.buttons || cf_sn.out.sounding || cf_sn.arp_latched ||
             cf_sn.running || cf_sn.sq_on || cf_sn.dm_on || cf_sn.sq_rec!=255 || cr_safe || cfs_restore_lock) { rc=2; goto reply; }
         if (crb_unpack(f+9,n-9,tcf.header,64)!=64 || !tcf4_header_ok(tcf.header)) goto reply;
-        tcf.transfer=1; tcf.storage_error=0; tcf.mounted=0; tcf.course=0; cf4_close(&tcf.engine);
+        tcf.transfer=1; tcf.storage_error=0; tcf.mounted=0; tcf.course=tcf.bank=0; cf4_close(&tcf.engine);
         tcf.length=tc_u32(tcf.header+24); tcf.pos=64; tcf.pending_ms=fm1_ms;
         tcf_view(TCF_WELCOME); st_async_drain();
         for (unsigned off=TCF4_BASE;off<TCF4_END;off+=4096)
@@ -151,7 +151,7 @@ static int tcf_wire(const uint8_t *f,uint32_t n)
     }
 reply:
     crb_n=5; crb_b(op); crb_b(rc);
-    for (unsigned i=0;i<4;i++) crb_b("TCF4"[i]); crb_b(1);
+    for (unsigned i=0;i<4;i++) crb_b("TCF4"[i]); crb_b(op==5?5:1);
     for (unsigned i=0;i<sizeof TCF4_IDENT;i++) crb_b(TCF4_IDENT[i]);
     crb_u32(tcf.pos); crb_b(tcf.mounted); crb_b(tcf.lesson); crb_b(tcf.transfer);
     crb_send(90,5); return 1;

@@ -105,7 +105,9 @@ static int cf4_step_ok(const uint8_t *r,unsigned size,unsigned count,tc4_support
             for (unsigned i=0;i<n;i++) if (p[i]>=27) return 0;
             break;
         case CF4_WAIT_FIELD:
-            if (n!=3 || p[0]>4 || (p[0]<3?!tc_u16(p+1):tc_u16(p+1)!=0)) return 0;
+            /* Seconds, bars, beats, condition, song end, absolute bar,
+             * eighths of a bar and eighths of a beat. Only 3/4 omit duration. */
+            if (n!=3 || p[0]>7 || ((p[0]==3 || p[0]==4) != (tc_u16(p+1)==0))) return 0;
             break;
         case CF4_SILENT: if (n) return 0; break;
         case CF4_PAGE: case CF4_DIAL:

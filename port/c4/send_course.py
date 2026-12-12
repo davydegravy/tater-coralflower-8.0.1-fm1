@@ -9,20 +9,25 @@ import argparse
 from pathlib import Path
 import sys
 import time
-from pack_course import IDENT, validate
+import tempfile
+from pack_course import IDENT, validate, local_validator
+from collection import check_image
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from send_lesson import PREFIX, number, pack7
 
 def install(blob,exchange):
-    validate(blob)
+    # Earlier schema-1 players share the fit ID but support fewer commands.
+    # Require the current capability even for newly authored inline packs.
+    with tempfile.TemporaryDirectory() as tmp:
+        check_image(blob,local_validator(Path(tmp)))
     def request(op,data=()):
         r=exchange(PREFIX+list(b'TCF4')+[op]+list(data))
         identity_end=11+len(IDENT)+1
-        if len(r)!=identity_end+8 or r[:4]!=PREFIX or r[4]!=op or bytes(r[6:11])!=b'TCF4\1' or bytes(r[11:identity_end])!=IDENT+b'\0':
-            raise RuntimeError('wrong fit or C4 schema; no further writes sent')
+        if len(r)!=identity_end+8 or r[:4]!=PREFIX or r[4]!=op or bytes(r[6:11])!=(b'TCF4\5' if op==5 else b'TCF4\1') or bytes(r[11:identity_end])!=IDENT+b'\0':
+            raise RuntimeError('wrong fit or C4 schema. Update the fitted firmware before sending.')
         if r[5]: raise RuntimeError(f'C4 operation {op} refused: status {r[5]}')
         return sum(r[identity_end+i]<<(7*i) for i in range(5)),*r[identity_end+5:]
-    _,_,_,active=request(0) # No erase until discovery agrees on this protocol and fit.
+    _,_,_,active=request(5) # No erase until discovery agrees on this protocol and fit.
     if active: request(4) # Recover a disconnected sender before starting its replacement.
     started=False
     try:

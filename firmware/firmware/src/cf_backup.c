@@ -418,6 +418,14 @@ static uint32_t crb_commit(void)
     }
     return 0;
 }
+/* TATER: use the native PUT lifetime for lesson entry too. A disconnected
+ * or expired PUT must not become resumable after its staging bytes are reused. */
+static int crb_put_active(void)
+{
+    if (crb.put && (crb.usb != usb.resets || fm1_ms - crb.ms > 15000u))
+        crb.put = 0;
+    return crb.put;
+}
 static uint32_t crb_put(const uint8_t *a, uint32_t n)
 {
     uint32_t rc;
@@ -441,7 +449,7 @@ static uint32_t crb_put(const uint8_t *a, uint32_t n)
         crb.ms = fm1_ms;
         return 0;
     }
-    if (!crb.put || crb.id != a[1] || crb.usb != usb.resets || fm1_ms - crb.ms > 15000u) {
+    if (!crb_put_active() || crb.id != a[1]) {      /* TATER: shared PUT lifetime */
         crb.put = 0;                                 /* stale: no begin, another id, a USB reset, 15 s */
         return 5;
     }

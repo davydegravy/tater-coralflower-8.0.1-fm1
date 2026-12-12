@@ -17,7 +17,8 @@ def rejected(step):
     result=subprocess.run([str(Path(sys.argv[1]).resolve())],
         input=struct.pack('<I',len(data))+data,capture_output=True,check=True,timeout=10)
     assert result.stdout==b'\0'
-rejected(Step(7,0,((F['WAIT'],bytes((4,0,0))),)))
+for kind,value in [(4,0),(5,0),(6,0),(7,0),(8,1)]:
+    rejected(Step(7,0,((F['WAIT'],bytes((kind,value,0))),)))
 rejected(Step(1,0,((F['TEXT'],compile_scene('card','Unsupported choice setup.')),
     (F['RIGHT'],b'Go\0\x04\x04\x02\x01\x01'))))
 with tempfile.TemporaryDirectory(prefix='cf4-performance-') as temp:
@@ -32,8 +33,10 @@ with tempfile.TemporaryDirectory(prefix='cf4-performance-') as temp:
 3. **Wait:** 1 bar
 4. **Setup:** tempo 180, beats 7, beat start
 5. **Wait:** 1 bar
-6. **Setup:** beat stop
-7. **Card:** Finished.
+6. **Wait:** 0.5 bar
+7. **Wait:** 0.75 beats
+8. **Setup:** beat stop
+9. **Card:** Finished.
    - **OCT+:** Finish
 ''')
     course = root / 'build/parity/performance.tc4'

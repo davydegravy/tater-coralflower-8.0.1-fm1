@@ -10,14 +10,18 @@ from send_course import install, PREFIX, IDENT, pack7
 pack=envelope(Path(sys.argv[2]).read_bytes())
 Path(sys.argv[2]).with_suffix('.tcf4').write_bytes(pack)
 checks=0
-for reply in [PREFIX+[0,0]+list(IDENT+b'\0')+[0]*8,
-              PREFIX+[0,0]+list(b'TCF4\2')+list(IDENT+b'\0')+[0]*8]:
+for reply in [PREFIX+[5,0]+list(IDENT+b'\0')+[0]*8,
+              PREFIX+[5,0]+list(b'TCF4\1')+list(IDENT+b'\0')+[0]*8,
+              PREFIX+[5,0]+list(b'TCF4\2')+list(IDENT+b'\0')+[0]*8,
+              PREFIX+[5,0]+list(b'TCF4\3')+list(IDENT+b'\0')+[0]*8,
+              PREFIX+[5,0]+list(b'TCF4\4')+list(IDENT+b'\0')+[0]*8,
+              PREFIX+[5,0]+list(b'TCF4\5')+list(b'X'+IDENT[1:]+b'\0')+[0]*8]:
     calls=[]
     def incompatible(frame): calls.append(frame); return reply
     try: install(pack,incompatible)
     except RuntimeError: pass
     else: raise AssertionError('incompatible firmware accepted')
-    assert len(calls)==1 and calls[0][8]==0
+    assert len(calls)==1 and calls[0][8]==5
     checks+=1
 for change in (4,8,24,28,36,64):
     bad=bytearray(pack); bad[change]^=1
@@ -32,10 +36,10 @@ def exchange(frame):
 calls=[]
 try:
     install(pack,exchange)
-    assert calls[0:2]==[0,1] and calls[-1]==3 and all(op==2 for op in calls[2:-1])
+    assert calls[0:2]==[5,1] and calls[-1]==3 and all(op==2 for op in calls[2:-1])
     exchange(PREFIX+list(b'TCF4')+[1]+pack7(pack[:64])) # sender disconnects after accepted BEGIN
     calls.clear(); install(pack,exchange)
-    assert calls[:3]==[0,4,1] and calls[-1]==3
+    assert calls[:3]==[5,4,1] and calls[-1]==3
     process.stdin.close()
     assert process.wait(timeout=10)==0,process.stderr.read().decode()
 finally:

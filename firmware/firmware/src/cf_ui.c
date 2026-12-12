@@ -1963,6 +1963,9 @@ static void cf_edited(uint32_t part)
         cu.edited[part] = 1;
         cfk_on[part] = 1;                        /* (kept over a power-off: cf_settings.c) */
         cfk_gen[part] = cf_snd_gen[part];
+#ifdef TATER_C4_SESSION_EXPERIMENTAL
+        tcf_lesson_edited(part); /* TATER: remember this gesture for its practice pattern only. */
+#endif
     }
 }
 

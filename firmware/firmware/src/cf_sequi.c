@@ -571,6 +571,9 @@ static void sq_select(int d)
  * playing or stopped (0.4.1). A take writes by time and hides the frame: after it the keys only sound until a SELECT
  * turn or PLAY's stop brings the frame back (0.4: the keys wrote only while stopped, as a chord played along after a
  * take went over its first step) */
+#ifdef TATER_C4_EXPERIMENTAL
+static void tcf_pitch_write(const sq_ev_t *e); /* TATER: validate before editing a lesson pattern. */
+#endif
 static void sq_write_poll(void)
 {
     const cf_chord_out_t *o = &cf_sn.out;
@@ -578,9 +581,14 @@ static void sq_write_poll(void)
     if (cu.scr != SCR_SQED || squ.trk == SQ_DRUMS)
         return;
     static uint8_t was_on;
-    if (was_on && !cf_sn.sq_on)                  /* (PLAY's stop: the frame back) */
-        squ.nofr = 0;
-    was_on = cf_sn.sq_on;
+#ifdef TATER_C4_EXPERIMENTAL
+    if (!tcf_busy()) /* TATER: keep playback in practice out of the user's cursor history. */
+#endif
+    {
+        if (was_on && !cf_sn.sq_on)              /* (PLAY's stop: the frame back) */
+            squ.nofr = 0;
+        was_on = cf_sn.sq_on;
+    }
     if (squ_rec_on() || squ.nofr || squ.mv) {    /* (a take writes by time, not into the frame; the frame hidden or
                                                   * a chord carried: the keys sound, nothing is written) */
         squ.serial = o->serial;
@@ -590,7 +598,7 @@ static void sq_write_poll(void)
     if (o->serial != squ.serial) {
         squ.serial = o->serial;
         if (o->sounding && o->n) {
-            sq_ev_t e;
+            sq_ev_t e = {0}; /* TATER: deterministic unused bytes in temporary notes. */
             uint32_t i, room;
             e.trk = squ.trk;
             e.bar = squ.bar;
@@ -626,6 +634,9 @@ static void sq_write_poll(void)
             fm1_irq_on();
             e.btns = (uint16_t)o->buttons;
             e.algo_oct = (uint8_t)((cs.chord.algo & 3u) | (uint32_t)(cs.chord.octave + 3) << 2);
+#ifdef TATER_C4_EXPERIMENTAL
+            if (tcf_busy()) { tcf_pitch_write(&e); return; } /* TATER: no project or undo writes. */
+#endif
             p->tonic = cs.chord.tonic;           /* (the key it is written in: a fixed pattern names it) */
             p->scale = cs.chord.scale;
             if (sq_put(p, &e) < 0)
@@ -1018,6 +1029,9 @@ static void sq_clear(void)
  * as out of place, 2026-10-19 ("плюс съехал"); a block goes elsewhere with MOVE (K2) */
 static void sq_song_add(uint32_t pat)
 {
+#ifdef TATER_C4_EXPERIMENTAL
+    if (tcf_busy()) return; /* TATER: panel and external notes must not append song blocks in practice. */
+#endif
     sq_song_t *g = &sq_st.song;
     uint32_t at = g->n, i;
     char m[24];
@@ -1104,8 +1118,16 @@ static int sq_key(int key, int down)             /* returns 1: the key is the se
         }
     } else if (i < SQ_ST(p)) {                   /* (a step: on, off) */
         uint32_t *h = &p->hit[squ.lane][squ.bar], m = 1u << i;
+#ifdef TATER_C4_EXPERIMENTAL
+        /* TATER: only guided panel hits on the temporary backing. Never
+         * register those edits with project autosave or undo. */
+        if (tcf_busy() && !tcf_drum_toggle(key, (unsigned)i)) return 1;
+#endif
         *h ^= m;
-        sq_touch();
+#ifdef TATER_C4_EXPERIMENTAL
+        if (!tcf_busy())
+#endif
+            sq_touch();
         if ((*h & m) && !cf_sn.sq_on)
             sq_hear(p, squ.lane);                /* (a step set: heard, while nothing plays) */
     }
@@ -1183,6 +1205,9 @@ static void sq_rec_poll(void)
         sq_pat_t *p = &sq_st.pat[e.pat % SQ_NPAT];
         uint32_t trk = squ.rtrk, st, step, bar = e.bar;
         squ.rr++;
+#ifdef TATER_C4_EXPERIMENTAL
+        if (tcf_busy() && !tcf_take_accept(e.pat, trk, e.kind, e.kind==3 ? e.n : 0)) continue; /* TATER: only the armed lesson track. */
+#endif
         if (sq_empty(p) || bar >= SQ_BARS || !bt)
             continue;
         st = sq_steps(p, trk, bar);         /* (bar: the track's own) */
@@ -1204,7 +1229,7 @@ static void sq_rec_poll(void)
                 if (len > sq_room(p, &p->ev[i]))
                     len = sq_room(p, &p->ev[i]);
                 p->ev[i].len = (uint16_t)(len ? len : su);
-                sq_touch();
+                if (!tcf_busy()) sq_touch(); /* TATER: practice never changes undo or autosave. */
             }
             continue;
         }
@@ -1222,6 +1247,9 @@ static void sq_rec_poll(void)
 #endif
             if (trk == SQ_DRUMS && step < st) {
                 p->hit[e.n % SQ_NLANE][bar] |= 1u << step;
+#ifdef TATER_C4_EXPERIMENTAL
+                if (tcf_busy()) { tcf_take_written(); continue; } /* TATER: temporary hit, no undo or autosave. */
+#endif
                 sq_touch();
             }
             continue;
@@ -1264,6 +1292,9 @@ static void sq_rec_poll(void)
                 squ.ropen = 1;
                 squ.rbar = (uint8_t)bar;
                 squ.rpos = v.pos;
+#ifdef TATER_C4_EXPERIMENTAL
+                if (tcf_busy()) { tcf_take_written(); continue; } /* TATER: no undo or autosave. */
+#endif
                 sq_touch();
             }
         }
@@ -1673,6 +1704,9 @@ static void sq_snd_poll(void)
     for (part = 0; part < 3u; part++) {
         cf_stage_t *s = &cf_stage[part];
         uint32_t o = cur < SQ_NPAT && cfps.r[cur][part].own ? cur + 1u : 0u;
+#ifdef TATER_C4_SESSION_EXPERIMENTAL
+        if (tcf_lesson_pattern(cur)) o = cur + 1u; /* TATER: independent practice edits even on a blank project. */
+#endif
         int diff;
         if (s->taken) {                          /* (the audio side put one in at the bar line) */
             s->taken = 0;
@@ -1706,7 +1740,9 @@ static void sq_snd_poll(void)
             sq_snd_want(nx, part, &ne, &np);
             int session_tweak = 0;
 #ifdef TATER_C4_SESSION_EXPERIMENTAL
-            session_tweak = tcf_session_has(o1, part, ne, np); /* TATER: same preset can have an unsaved owner patch. */
+            int lesson_next = tcf_lesson_pattern(nx); /* TATER: only lesson patterns bypass project tweaks. */
+            if (lesson_next) o1 = nx + 1u; /* TATER: stage the lesson's own sound and edits. */
+            session_tweak = tcf_session_has(o1, part, ne, np);
 #endif
             if (ne == cf_snd[part].engine && np == cf_snd[part].pos && !cfk_edited(part) && !sq_snd_tweaked(o1, part) && !session_tweak) {
                 s->ready = 0;                    /* (the same sound, no tweak on either: nothing to change; its owner
@@ -1714,6 +1750,9 @@ static void sq_snd_poll(void)
             } else if (!(s->ready && s->pat == nx && s->meta.engine == ne && s->meta.pos == np && s->own1 == o1)) {
                 uint32_t i;
                 int st = cfk_find(o1, part);
+#ifdef TATER_C4_SESSION_EXPERIMENTAL
+                if (lesson_next) st = -1; /* TATER: leave project edits out of the next lesson pattern. */
+#endif
                 s->ready = 0;
                 cf_snd_build(part, ne, np, s);
                 s->own1 = (uint8_t)o1;
@@ -1726,7 +1765,7 @@ static void sq_snd_poll(void)
                     s->tw = 1;
                 }
 #ifdef TATER_C4_SESSION_EXPERIMENTAL
-                tcf_session_stage(o1, part, s); /* TATER: preserve unsaved sound at the next bar line. */
+                tcf_session_stage(o1, part, s); /* TATER: select the practice or original project edits. */
 #endif
                 s->pat = (uint8_t)nx;
                 RING_PUBLISH();
@@ -2085,8 +2124,12 @@ static void sq_knob_info(int k, cf_knob_t *o)
 static void sq_knob_turn(int k, int d)
 {
     sq_pat_t *p = sq_cur();
-    if (cu.scr == SCR_SQED || (squ.pat == SQ_SONGPG && k < 2))
-        sq_touch();
+    if (cu.scr == SCR_SQED || (squ.pat == SQ_SONGPG && k < 2)) {
+#ifdef TATER_C4_EXPERIMENTAL
+        if (!tcf_busy()) /* TATER: the practice length knob must not dirty the project. */
+#endif
+            sq_touch();
+    }
     if (cu.scr == SCR_SQ && squ.pat == SQ_SONGPG) {
         if (k == 0 && squ.slot < sq_st.song.n) {   /* K1: the pattern in the frame */
             sq_st.song.pat[squ.slot] = (uint8_t)wrapi(sq_st.song.pat[squ.slot] + d, SQ_NPAT);

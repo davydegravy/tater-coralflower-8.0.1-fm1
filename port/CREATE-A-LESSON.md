@@ -1,6 +1,8 @@
 # Write a CoralFlower lesson
 
-These instructions are for the default **tater4/TC1** player. For experimental **c4dev8/C4**, start with [Hear the bass](c4/examples/01-bass.md), [Try two sounds](c4/examples/01-sounds.md), [Set your tempo](c4/examples/01-tempo.md), [the C4 guide](c4/README.md), and [the C4 packing command](c4/TRANSFER.md#reproduction). Use the matching packer and firmware; a C4 pack cannot be loaded by tater4.
+For the current experimental C4 player, use [Write and test an independent contribution](c4/AUTHORING.md).
+
+These instructions are for the default **tater4/TC1** player. For experimental **c4dev9/C4**, start with [Hear the bass](c4/examples/01-bass.md), [Try two sounds](c4/examples/01-sounds.md), [Set your tempo](c4/examples/01-tempo.md), [the C4 guide](c4/README.md), and [the C4 packing command](c4/TRANSFER.md#reproduction). Use the matching packer and firmware; a C4 pack cannot be loaded by tater4.
 See also [Follow the roots](c4/examples/01-follow.md) for [key lights, Show me, scale, glide and click sounds](c4/README.md#guided-playing-and-help).
 
 The first example teaches a real CoralFlower feature: choose a chord type on a black key, then play its root with one white key.
