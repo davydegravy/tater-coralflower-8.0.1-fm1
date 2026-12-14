@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+#mix-lessons { margin-top: 1em; }
+legend { padding: 0; font-weight: 700; }
+#mix-toggle, .check input { accent-color: var(--ink); width: 1.05em; height: 1.05em; vertical-align: middle; }
+.mix, #ports label, .check { display: block; margin-block: .8rem; }
+select, input[type=search] { max-width: 100%; padding: .4em; border: 1px solid var(--line); font: inherit; color: var(--ink); background: var(--panel); border-radius: .35em; }
+.tater-picker { grid-template-columns: minmax(0,1fr); }
+.tater-options { padding: .35rem 1rem; color: var(--ink); background: var(--paper); border-radius: .65rem; }
+.tater-options strong label { font-weight: 700; }
+.tater-options label { overflow-wrap: anywhere; }
+.tater-picker p, .capacity { font-size: .94rem; margin-block: 0; }
+.tater-picker meter { accent-color: var(--ink); }
+.setup[data-stage="lessons"] #tater-course button:not(#tater-send) { border-color: var(--paper); }
+.setup[data-stage="lessons"] #tater-course :is(.tater-options,select,input[type=search]) :focus-visible { outline-color: var(--ink); }
+.notice { padding-left: .85em; border-left: .22rem solid var(--line); }
+#firmware-controls :is(.log,.fname,.dl,.pkg,.caption), .catalog-list, #bylines { overflow-wrap: anywhere; }
+.log { font-size: .82rem; max-height: 13rem; overflow: auto; white-space: pre-wrap; }
+.tools .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.tools .chip span { margin-left: .5rem; }
+.tools .btn:not(button) { display: inline-block; margin: .5rem 0; }
+#go + p, .pkg, .caption { font-size: .9rem; }
+#check { margin-block: .9rem; }
+#bylines h3 { margin-top: 1rem; }
+#bylines a { margin-right: .6rem; }
+#catalog h3, .course-parts { text-wrap: pretty; }
+#catalog button { margin-top: .5rem; }
+#connect { margin-right: .5em; }
+#learn-next { margin-bottom: 0; }
+#learn-next kbd { display: inline-block; }
+:target { scroll-margin-top: .5rem; }
+@media (max-width: 660px) {
+  .hero .full-name { text-align: center; }
+  .step button { max-width: 100%; }
+  #ports select { display:block; margin-top:.3rem; }
+  h1 { overflow-wrap: anywhere; }
+}

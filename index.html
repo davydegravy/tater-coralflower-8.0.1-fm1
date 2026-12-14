@@ -1,0 +1,846 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffcba4">
+<meta name="catalog" content="d1e222a61f0057013521eb4a7b3148764296417e72df70cc0d4b19615e5d559a">
+<title>Install TATER for CoralFlower 8.0.1</title>
+<link rel="icon" type="image/png" sizes="64x64" href="tater-icon.png">
+<link rel="stylesheet" href="installer.css">
+<link rel="stylesheet" href="picker.css">
+<link rel="stylesheet" href="coralflower.css">
+</head>
+<body>
+<main>
+<header class="hero">
+  <img class="tot" src="tater.png" alt="A golden tater tot" width="1254" height="1254">
+  <div>
+    <h1>TATER for CoralFlower 8.0.1</h1>
+    <p class="lead">Play interactive lessons right on your FM-1. Follow the lit keys, shape a sound and hear the groove change as you play. You can turn your own music into a lesson, too.</p>
+    <p class="full-name">TATER stands for Tutorial Authoring Toolkit and Execution Runtime.</p>
+    <nav aria-label="Get started">
+      <a class="action primary" href="#install">Install TATER for CoralFlower</a>
+      <a class="action" href="#create-lessons">Create a lesson</a>
+    </nav>
+    <nav class="section-links" aria-label="Explore TATER">
+      <a href="#lesson-catalog">Browse lessons</a>
+      <a href="#tater-builds">Other TATER builds</a>
+    </nav>
+  </div>
+</header>
+<section class="setup" id="install" data-stage="firmware" aria-labelledby="setup-title">
+  <h2 id="setup-title">Set up your FM-1</h2>
+  <p id="setup-status" class="setup-status" role="status">Install TATER, then send your lessons. Keep this page open for both steps.</p>
+  <section class="step" id="tater-firmware" aria-labelledby="firmware-title">
+    <h3 id="firmware-title">1. Install TATER</h3>
+    <p>CoralFlower 8.0.1-c4dev9 is a development build tested in the emulator. Physical FM-1 testing is still pending.</p>
+    <p class="notice"><strong>Running SLOOP? Stop here.</strong> CoralFlower warns against installing directly over SLOOP. MIDI Mode skips the firmware check. <a href="#switching">Read this before switching</a>.</p>
+    <ol class="instructions">
+      <li>Save your music and a full backup. Check how to restore your FM-1.</li>
+      <li>Open this page in Chrome or Edge. Turn the FM-1 on normally and connect it by USB.</li>
+      <li>Check the installed firmware before installing. Keep the cable connected until the FM-1 restarts.</li>
+    </ol>
+    <fieldset id="firmware-controls">
+      <details class="fold" id="check">
+          <summary>Which firmware is on my FM-1?</summary>
+          <div class="fold__body">
+            <div class="actions">
+              <button class="btn btn--secondary" id="check-go" type="button" disabled>Ask the FM-1</button>
+              <p class="unit" id="unit" role="status" hidden></p>
+            </div>
+            <details class="log-fold"><summary>Show the log</summary><pre class="log" id="log"></pre></details>
+          </div>
+        </details><div class="installer">
+          <button class="btn btn--primary btn--lg" id="go" type="button" disabled>Install on your FM-1</button>
+          <p class="installer__ver" id="ver"></p>
+          <p class="note" id="nomidi" hidden>Installing needs <b>Chrome or Edge on a computer</b>.</p>
+          <noscript><p class="note note--warn">The installer needs JavaScript to talk to the FM-1.</p></noscript>
+          <progress id="bar" max="100" value="0" aria-label="Install progress"></progress>
+          <p class="installer__status" id="status" role="status"></p>
+          <p class="pkg" id="pkg" role="status"></p>
+          <label class="check" id="force-box" hidden><input id="force-risk" type="checkbox"><span><b>I understand the risk.</b> Install over this firmware anyway.</span></label>
+          <div class="panel panel--ok" id="done" role="status" hidden>
+            <p class="title" id="done-line"></p>
+            <p>The FM-1 restarted with CoralFlower. You can unplug it now.</p>
+            <p id="done-backup">To keep a copy of your sounds and patterns, use “<a href="#backup">Back up and restore</a>” below while the FM-1 is plugged in.</p>
+          </div>
+          <div class="panel panel--bad" id="interrupted" role="alert" hidden>
+            <h3>The install stopped. In most cases, you can start it again.</h3>
+            <p><b>Stopped before “Switching to update mode”?</b> Nothing was written. Plug the cable back in and press Install again.</p>
+            <p><b>Stopped while writing, with the FM-1 still on?</b> It waits in update mode, with a black screen. Plug the cable back in and press Install again. Writing starts again from the beginning.</p>
+            <p><b>Did it switch off, or did the battery die?</b> Switch it on. Three short flashes of the key lights and a black screen mean update mode: press Install again. This only works if the FM-1 already ran CoralFlower, or ChoralRoot 0.16 or later.</p>
+            <p><b>One long flash, no flash, or a USB disk called WL82 UBOOT1.00?</b> See “<a href="#dark">Device not found</a>” below.</p>
+          </div>
+        </div>
+        <details><summary>CoralFlower backup and recovery tools</summary><div class="tools">
+        <details class="fold" id="backup">
+          <summary>Back up and restore</summary>
+          <div class="fold__body">
+            <label class="check"><input id="backup-first" type="checkbox" checked><span><b>Back up my sounds before installing.</b> On by default.</span></label>
+            <p class="note" id="backup-note" role="status" hidden></p>
+            <div class="fold__cols">
+              <div>
+                <p>A backup is one .json file. It holds everything saved on the FM-1: your settings, the sequencer’s patterns and song, sound banks and 32 user sounds.</p>
+                <p>Restore copies a backup onto the FM-1. It checks every part before it writes, then restarts the FM-1.</p>
+                <p>Backup and restore work with CoralFlower, ChoralRoot and Felucca. The official firmware can’t make backups.</p>
+              </div>
+              <div>
+                <div class="actions"><button class="btn btn--secondary" id="backup-go" type="button" disabled>Back up</button></div>
+                <div class="filepick">
+                  <button class="btn btn--secondary" id="restore-pick" type="button">Choose a backup file (.json)</button>
+                  <span class="fname" id="restore-name">No file chosen</span>
+                  <input id="restore-file" type="file" accept=".json,application/json" hidden>
+                </div>
+                <div class="actions"><button class="btn btn--secondary" id="restore-go" type="button" disabled>Restore</button></div>
+                <p class="installer__status" id="backup-status" role="status"></p>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details class="fold" id="stock">
+          <summary>Return to the official firmware</summary><p class="notice">An official update can replace m-bootloader.</p>
+          <div class="fold__body">
+            <div class="fold__cols">
+              <div>
+                <p class="note note--warn">The official firmware can’t use CoralFlower’s sounds, patterns or settings, so this page saves them to a backup file first.</p>
+                <p>Download the official FM-1 V15 from <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">M-VAVE Downloads</a>. Then choose its FM-1.fwsc file here, exactly as downloaded. Your browser checks the file, and nothing is uploaded.</p>
+              </div>
+              <div>
+                <div class="filepick">
+                  <button class="btn btn--secondary" id="stock-pick" type="button">Choose the official FM-1.fwsc</button>
+                  <span class="fname" id="stock-name">No file chosen</span>
+                  <input id="stock-file" type="file" accept=".fwsc" hidden>
+                </div>
+                <label class="check"><input id="stock-recovery" type="checkbox"><span>I’m finishing an update that was cut off, and I already have a backup on this computer.</span></label>
+                <div class="actions"><button class="btn btn--secondary" id="stock-go" type="button" disabled>Back up and return to official V15</button></div>
+              </div>
+            </div>
+            <progress id="stock-bar" max="100" value="0" aria-label="Progress of the return to the official firmware"></progress>
+            <p class="installer__status" id="stock-status" role="status"></p>
+            <div class="panel panel--ok" id="stock-done" role="status" hidden>
+              <p class="title" id="stock-done-line"></p>
+              <p id="stock-done-data"></p>
+              <p>To come back, install CoralFlower with the Install button at the top. Then press Restore and choose that backup file.</p>
+            </div>
+            <div class="panel panel--bad" id="stock-interrupted" role="alert" hidden>
+              <h3>The return to the official firmware stopped.</h3>
+              <p><b>Stopped before “Switching to update mode”?</b> Nothing was written. Plug the cable back in and press the button again.</p>
+              <p><b>Stopped while writing, with the FM-1 still on?</b> It waits in update mode, with a black screen. Plug the cable back in, tick “I’m finishing an update that was cut off” and press the button again, with the same official file chosen.</p>
+              <p><b>Did it switch off, or did the battery die?</b> Switch it on and do the same. If this page doesn’t find it, see “<a href="#dark">Device not found</a>”.</p>
+            </div>
+            <details class="log-fold"><summary>Show the log</summary><pre class="log" id="stock-log"></pre></details>
+          </div>
+        </details>
+        <details class="fold" id="dark">
+          <summary>Device not found, or the install stopped?</summary>
+          <div class="fold__body">
+            <div class="fold__cols">
+              <div>
+                <p><b>Check the cable first.</b> Use a data cable, straight to the computer, not through a hub. Quit other apps that use MIDI. Switch the FM-1 on and press Install again.</p>
+                <p><b>Start update mode by hand.</b> In update mode, the screen stays black and the FM-1 waits for new firmware. Switch the FM-1 off. Hold OCT&minus; and switch it on. When the key lights flash three times and the screen stays black, it is in update mode: press Install. To leave without installing, switch the FM-1 off and on. This works with CoralFlower, or ChoralRoot 0.16 or later.</p>
+                <p><b>One long flash instead of three?</b> Switch off for 10 seconds and try once more. A second long flash means the FM-1 can’t start update mode by itself. Until you switch it off, it appears as the USB disk described below.</p>
+                <p><b>While CoralFlower runs,</b> you can also hold OCT&minus;, OCT+ and HOME for five seconds. A countdown appears; let go to cancel. When it ends, the FM-1 is in update mode.</p>
+              </div>
+              <div>
+                <p><b>A screen that says SAFE MODE?</b> The firmware crashed twice while starting, so it now starts without your saved data. That data stays untouched. Back up and Install both work in safe mode. To try your saved data again, switch the FM-1 off and on.</p>
+                <p><b>A black screen, and a USB disk called WL82 UBOOT1.00</b> (USB ID 4C4A:8057) instead of the FM-1? That is the chip’s ROM boot mode. The firmware doesn’t start, and this page can’t reach the FM-1 in this mode. Don’t format that disk. The <a href="https://github.com/Quixotic7/MvaveFM1Unbricker" target="_blank" rel="noopener">MvaveFM1Unbricker</a> tool can put the official V15 back over the same cable.</p>
+                <p><b>Nothing shows up at all, not even that disk?</b> Then the way back is hardware: the FM-1 Transporter, a small RP2040 board on the USB lines. See <a href="https://github.com/kurogedelic/FM-1-transporter" target="_blank" rel="noopener">FM-1-transporter</a>.</p>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details class="fold" id="own">
+          <summary>Another version, or a build of your own</summary>
+          <div class="fold__body">
+            <div class="versions" id="versions" role="group" aria-label="Released versions" hidden></div>
+            <div class="notes" id="notes"></div>
+            <p id="rel-none">Testing your own build? Choose its .fwsc file here.</p>
+            <p id="rel-some" hidden>Or choose a build of your own:</p>
+            <div class="filepick">
+              <button class="btn btn--secondary" id="pkg-pick" type="button">Choose a .fwsc file</button>
+              <span class="fname" id="pkg-name">No file chosen</span>
+              <input id="pkg-file" type="file" accept=".fwsc" hidden>
+            </div>
+            <p class="pkg" id="pkg-own" role="status"></p>
+            <p class="caption" id="pkg-sum"></p>
+            <div class="actions"><a class="btn btn--primary" href="#install" data-install>Install on your FM-1</a></div>
+          </div>
+        </details>
+        
+      </div></details><script type="module">
+import { Package, productOf, logicalImage, sha256hex, crc16, validateStockPackage, STOCK_V15_SIZE, STOCK_APP_SIZE } from "./fm1pkg.js";
+import { Updater, classifyFirmware, refusalText } from "./fm1ota.js";
+import { BackupConnection, captureBackup, restoreBackup, deviceInfo, restartDevice, readBackup, backupFamily, backupFileName, objectNames } from "./fm1backup.js";
+
+const $ = (id) => document.getElementById(id);
+const PRODUCT = "FM-1_930";                      // CoralFlower's identity (tools/build.py PRODUCT): every package, every version
+const MODEL = PRODUCT.split("_")[0];
+const LOADER_MARK = "FELUCCA-LOADER-1";          // Felucca's update loader (tools/fm1pkg_make.py ota.bin): never a vendor one
+const PKG_FLASH = 0x93000, PKG_APP_BASE = 0x4000; // the FM-1 flash layout of every fm1pkg_make.py package
+const PKG_MAX = 4 << 20;                          // (a package is about 640 KB: anything far larger is not one)
+const RELEASES = "firmware/releases.json";        // the versions hosted on this site; missing: only a file is offered
+const FIRMWARE_DIR = "firmware/";
+// the families whose data stays usable in the flash after CoralFlower is installed (no restore offered afterwards)
+const KEEPS_DATA = ["coralflower", "choralroot"];
+
+const TEXT = {
+  en: {
+    nomidi: "This browser can’t reach the FM-1. Open this page in Chrome or Edge on a computer.",
+    denied: "The browser blocked MIDI. Click the icon left of the address bar, allow MIDI devices, then press the button again.",
+    notfound: "No FM-1 found. Check the cable (a data cable, straight to the computer), switch the FM-1 on, quit other MIDI apps and try again.",
+    model: "The device you connected isn’t an FM-1.",
+    lost: "The USB connection dropped. Plug the cable back in and press Install again.",
+    stopped: "The FM-1 stopped answering. Plug the cable back in and press Install again.",
+    noloader: "The FM-1 didn’t switch to update mode. Plug the cable back in and press Install again. Once in update mode, the FM-1 stays there until writing finishes.",
+    noreturn: "The FM-1 didn’t come back after the write. Switch it off and on.",
+    mismatch: "Installed, but the FM-1 now reports different firmware: ",
+    badreq: "The FM-1 asked for data the file doesn’t have. Plug the cable back in and press Install again.",
+    error: "Error: ",
+    leave: "Writing to the FM-1. Don’t close this page.",
+    cancelled: "Cancelled. Nothing was written.",
+    start: "Starting",
+    verify: "The FM-1 is checking the package",
+    loader: "Switching to update mode",
+    write: "Writing. Don’t unplug the FM-1.",
+    reboot: "Restarting",
+    done: "Done",
+    // the firmware to install
+    installV: "Install on your FM-1",
+    installNone: "Install on your FM-1",
+    noFile: "No file chosen",
+    newest: "Newest",
+    noRelease: "No release yet: the first one is still being tested.",
+    pkgChecking: "Checking {name} …",
+    pkgOk: "Ready to install {name}. Your browser checked it: a complete, undamaged CoralFlower build.",
+    pkgRelOk: "Ready to install CoralFlower {version}. The file matches the released one.",
+    pkgSum: "SHA-256 {sum}",
+    pkgNotFm1: "{name} isn’t an FM-1 firmware file (.fwsc). Choose another file.",
+    pkgStock: "{name} is the official M-VAVE firmware ({id}), not CoralFlower. To go back to it, use “Return to the official firmware” below.",
+    pkgIdentity: "{name} isn’t a CoralFlower package: it’s made for {id}. Choose a CoralFlower build.",
+    pkgNoLoader: "{name} isn’t a complete CoralFlower build. Choose another file.",
+    pkgLayout: "{name} isn’t a complete CoralFlower build. Choose another file.",
+    pkgDamaged: "{name} is damaged ({detail}). Download it again.",
+    pkgBadHash: "The file for CoralFlower {version} doesn’t match the released one. Reload the page.",
+    pkgRead: "Couldn’t read {name}: {detail}",
+    download: "Download {file}",
+    // the backup
+    backup: "Saving a backup ",
+    backupSaved: "Backup saved: ",
+    noBackup: "This FM-1 can’t be backed up from here (it runs the official firmware or an older Felucca).",
+    noBackupCf: "This CoralFlower build can’t make a backup, so the installer skips the backup. Your sounds and settings stay safe: the update only rewrites the firmware.",
+    noBackupConfirm: "The FM-1 couldn’t be backed up. Install anyway, without a backup? Its saved sounds, patterns and settings may be lost.",
+    restoreOffer: "CoralFlower is installed. Restore the backup you just saved (settings, user sounds, FM6 patches)?",
+    restoreConfirm: "Restore this backup onto the FM-1? It replaces what the FM-1 has saved, and the FM-1 restarts afterwards.",
+    restoring: "Restoring ",
+    restoreBusy: "Stop the loop on the FM-1 to continue the restore",
+    restored: "Restored: ",
+    restoreSkipped: " (not used by this firmware, kept in the file: ",
+    badBackup: "Not a usable backup file: ",
+    // the firmware that runs
+    forceConfirm: "Install CoralFlower over {name} anyway? This isn’t supported. An install like this has already left one FM-1 unable to start (recovery: github.com/Quixotic7/MvaveFM1Unbricker). Continue only if you can recover the FM-1 yourself.",
+    cnTesting: "Looking for the FM-1. Nothing gets written.",
+    cnCf: "Your FM-1 runs {name}. Installing CoralFlower keeps your saved sounds and settings.",
+    cnOther: "Your FM-1 runs {name}. You can install CoralFlower over it.",
+    cnLoader: "Your FM-1 is in update mode ({identity}). Either an update was cut off or someone started it by hand. Press Install to finish writing.",
+    dnRuns: "Done. Your FM-1 now runs {name}.",
+    dnPlain: "Done. CoralFlower is installed.",
+    dnOther: "Written, but the FM-1 now says it runs {name}.",
+    // the return to the official V15
+    stockNeedBackup: "An FM-1 in update mode can’t be backed up. Tick “I’m finishing an update that was cut off” only if you already saved a backup.",
+    stockValid: "The official V15 file is valid. Ready.",
+    stockConfirm: "Is the backup file saved on this computer? Then continue to install the official V15. The official firmware can’t open CoralFlower’s data.",
+    stockError: "Not the official firmware file: ",
+    stockWrongFile: "Choose the unmodified official FM-1 V15 file (FM-1.fwsc).",
+    stockDnLine: "The FM-1 now runs the official V15 ({identity}).",
+    stockDnSaved: "CoralFlower’s sounds, patterns and settings are in the backup saved before the write: {file}.",
+    stockDnEarlier: "No backup was saved this time. CoralFlower’s sounds, patterns and settings are in the backup you saved earlier.",
+  },
+};
+const lang = "en";
+const t = (k) => TEXT[lang][k];
+const tv = (k, vals) => Object.entries(vals).reduce((s, [a, v]) => s.split(`{${a}}`).join(String(v)), t(k));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const dateText = (iso) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ""); return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : ""; };
+
+// where the messages go: the installer in the first screen, the "Back up and restore" tool or the "Return to the
+// official firmware" tool (each its own status line, far below the first screen; the last one its own log too).
+// Everything that reports (takeBackup, failSay, the steps) goes through say / sayK / log.
+const OUT_TOP = { status: "status", log: null }, OUT_BACKUP = { status: "backup-status", log: null }, OUT_STOCK = { status: "stock-status", log: "stock-log" };
+let out = OUT_TOP;
+const sayAt = (where, fn) => { const was = out; out = where; try { return fn(); } finally { out = was; } };
+const sayK = (k, arg = "") => { $(out.status).textContent = t(k) + arg; };
+const say = (txt) => { $(out.status).textContent = txt; };
+const log = (line) => { $("log").textContent += line + "\n"; if (out.log) $(out.log).textContent += line + "\n"; };
+
+let writing = false;
+let image = null;                                // the logical image Install writes, set only after its checks passed
+let pick = null;                                 // what Install writes: { rel, label, file } (a release) or { label, file }
+let releases = [];                               // firmware/releases.json, newest first, each { version, sha256, file, url }
+let pkgEpoch = 0;                                // (a later choice wins over a check still running)
+let stock = null, stockFileEpoch = 0, restoreArc = null, restoreEpoch = 0;
+let unit = null, unitAsked = false;              // "What is on my FM-1?": what was read (identify(), or { loader })
+const canMidi = typeof navigator !== "undefined" && !!navigator.requestMIDIAccess;
+const midiAccess = () => navigator.requestMIDIAccess({ sysex: true });
+
+const lockInstaller = (on) => {
+  writing = on;
+  $("go").disabled = on || !canMidi || !image;
+  $("pkg-pick").disabled = on; $("pkg-file").disabled = on;
+  $("backup-first").disabled = on; $("force-risk").disabled = on;
+  $("check-go").disabled = on || !canMidi;
+  $("backup-go").disabled = on || !canMidi; $("restore-go").disabled = on || !canMidi || !restoreArc;
+  $("restore-file").disabled = on; $("restore-pick").disabled = on;
+  $("stock-go").disabled = on || !canMidi || !stock; $("stock-file").disabled = on; $("stock-pick").disabled = on; $("stock-recovery").disabled = on;
+  renderPick();
+};
+window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = t("leave"); } });
+
+// ---- backup / restore (fm1backup.js: Felucca's protocol, answered by ChoralRoot and CoralFlower on their objects) ----
+const coded = (code, detail = "") => Object.assign(new Error(code + (detail ? ": " + detail : "")), { code, detail });
+const pct = (d, total) => `${Math.round(d / Math.max(1, total) * 100)}%`;
+function saveJson(obj, name) {                  // -> the file name (the browser's download)
+  const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: "application/json" }));
+  const a = document.createElement("a"); a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return a.download;
+}
+const saveArchive = (archive) => saveJson(archive, backupFileName(archive.firmware));
+async function openBackup(up) {                 // the running FM-1 (handshake), as a backup connection
+  const dev = await up.find((id) => id.model === MODEL);
+  if (!dev) throw coded("notfound");
+  const input = dev.link.input, output = dev.link.output; dev.link.close();
+  return new BackupConnection(input, output);
+}
+async function takeBackup(up) {                 // -> the archive, saved to a file
+  const link = await openBackup(up);
+  try {
+    const req = (r, o) => link.request(r, o), info = await deviceInfo(req);
+    if (!info) throw coded("noBackup");
+    let archive;
+    try { archive = await captureBackup(req, info.version, (d, total) => sayK("backup", pct(d, total))); }
+    catch (e) { throw /timed out/i.test(e.message) && !e.rc ? coded("noBackup", e.message) : e; }
+    sayK("backupSaved", saveArchive(archive));
+    log(`backup ${archive.firmware}: ${objectNames(archive.objects.filter((o) => o.size).map((o) => o.id))}`);
+    return archive;
+  } finally { link.close(); }
+}
+async function restoreArchive(up, archive) {
+  const link = await openBackup(up);
+  try {
+    const req = (r, o) => link.request(r, o), info = await deviceInfo(req);
+    if (!info) throw coded("noBackup");
+    const r = await restoreBackup(req, archive, (d, total) => sayK("restoring", pct(d, total)), { onBusy: () => sayK("restoreBusy") });
+    if (KEEPS_DATA.includes(info.family)) await restartDevice(req).catch((e) => log(`restart: ${e.message}`));
+    const names = objectNames;
+    sayK("restored", names(r.restored) + (r.skipped.length ? t("restoreSkipped") + names(r.skipped) + ")" : ""));
+    log(`restored ${r.restored.join(" ")}; skipped ${r.skipped.join(" ") || "none"}`);
+  } finally { link.close(); }
+}
+// the running firmware (handshake identity + INFO version) -> fm1ota.js classifyFirmware, or null (no FM-1 or another
+// model: Updater.install says why)
+async function identify(up) {
+  const dev = await up.find((id) => !/^ota-/i.test(id.model));
+  if (!dev) return null;
+  const input = dev.link.input, output = dev.link.output, id = dev.id; dev.link.close();
+  if (id.model !== MODEL) return null;
+  const link = new BackupConnection(input, output);
+  let info = null;
+  try { info = await deviceInfo((r, o) => link.request(r, o)); } finally { link.close(); }
+  return { ...classifyFirmware(id.text, info && info.version), identity: id.text, version: info && info.version };
+}
+const failSay = (e) => {
+  if (e && e.code && TEXT[lang][e.code]) sayK(e.code, e.code === "noBackup" ? "" : e.detail || "");
+  else sayK("error", e && e.message);
+  log(String(e && e.stack || e));
+};
+
+// ---- the package: CoralFlower's identity, then the package's own structure (every CRC: a damaged download fails
+// here), Felucca's flash layout, and Felucca's update loader in its ota.bin (the loader the FM-1 stages and runs).
+// -> { product, image }, or a coded error that pkgFail() words
+const hasText = (bytes, text) => {
+  const n = [...text].map((c) => c.charCodeAt(0));
+  outer: for (let i = 0; i + n.length <= bytes.length; i++) {
+    for (let k = 0; k < n.length; k++) if (bytes[i + k] !== n[k]) continue outer;
+    return true;
+  }
+  return false;
+};
+function checkPackage(bytes) {
+  if (!bytes || bytes.length < 20 * 48 + 0x400 || bytes.length > PKG_MAX) throw coded("pkgNotFm1");
+  const product = productOf(bytes);
+  if (product !== PRODUCT) {
+    if (/^FM-1_0\d\d$/.test(product)) throw coded("pkgStock", product);
+    if (/^FM-1_\d+$/.test(product)) throw coded("pkgIdentity", product);
+    throw coded("pkgNotFm1");
+  }
+  let pkg;
+  try { pkg = new Package(bytes); } catch (e) { throw coded("pkgDamaged", e.message); }
+  const ota = pkg.entries.find((e) => e.type === 100 && e.name === "ota.bin");
+  if (!ota || pkg.flashSize !== PKG_FLASH || pkg.appBase !== PKG_APP_BASE || pkg.app.size !== STOCK_APP_SIZE) throw coded("pkgLayout");
+  const at = ota.dataOff + pkg.skew;
+  if (at + ota.size > bytes.length) throw coded("pkgDamaged", "ota.bin is cut short");
+  const loader = bytes.subarray(at, at + ota.size);
+  if (crc16(loader) !== ota.dcrc) throw coded("pkgDamaged", "ota.bin CRC mismatch");
+  if (!hasText(loader, LOADER_MARK)) throw coded("pkgNoLoader");
+  return { product, image: logicalImage(bytes) };
+}
+// the check's result: in the first screen (a problem only: a ready package lights the button) and in the
+// "Another version" tool, where a file is chosen
+function pkgSay(text, state = "", sum = "") {
+  for (const id of ["pkg", "pkg-own"]) { $(id).textContent = text; $(id).className = state ? `pkg ${state}` : "pkg"; }
+  $("pkg-sum").textContent = sum ? tv("pkgSum", { sum }) : "";
+}
+function pkgFail(e, name) {
+  const known = ["pkgNotFm1", "pkgStock", "pkgIdentity", "pkgNoLoader", "pkgLayout", "pkgDamaged"];
+  if (e && known.includes(e.code)) pkgSay(tv(e.code, { name, id: e.detail, detail: e.detail }), "bad");
+  else pkgSay(tv("pkgRead", { name, detail: e && e.message }), "bad");
+  log(`package ${name}: ${e && e.message}`);
+}
+
+// ---- the choice: a version of firmware/releases.json (chips), or a file from this computer ----
+const pkgFileName = (version) => `coralflower-${String(version).replace(/[^A-Za-z0-9.-]/g, "-")}.fwsc`;
+async function loadReleases() {                  // -> the usable entries, newest first; [] when there is no list
+  let data;
+  try {
+    const r = await fetch(RELEASES, { cache: "no-cache" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    data = await r.json();
+  } catch (e) { log(`releases: ${RELEASES}: ${e.message} (only a file from this computer is offered)`); return []; }
+  const list = data && Array.isArray(data.releases) ? data.releases : [];
+  const ok = list.filter((r) => r && typeof r.version === "string" && /^[0-9a-f]{64}$/.test(r.sha256 || ""));
+  if (ok.length !== list.length) log(`releases: ${list.length - ok.length} entries without a version or a SHA-256 are not offered`);
+  return ok.map((r) => {                         // (only files of this site's firmware folder: a name, never a URL)
+    const file = typeof r.pkg === "string" && r.pkg ? r.pkg.split("/").pop() : pkgFileName(r.version);
+    return { ...r, file, url: FIRMWARE_DIR + file };
+  });
+}
+function notesOf(r) {
+  const list = (items) => (Array.isArray(items) && items.length ? `<ul>${items.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : "");
+  return `<p class="when">${[r.title, dateText(r.date)].filter(Boolean).map(esc).join(" · ")}</p>` + list(r.bullets) + list(r.notes) +
+    `<p class="dl"><a href="${esc(r.url)}" download>${esc(tv("download", { file: r.file }))}</a><br>sha256 ${esc(r.sha256)}</p>`;
+}
+function renderPick() {
+  const any = releases.length > 0;
+  $("versions").hidden = !any; $("rel-some").hidden = !any; $("rel-none").hidden = any;
+  $("versions").innerHTML = releases.map((r, i) =>
+    `<button type="button" class="chip" data-ver="${esc(r.version)}" aria-pressed="${!!(pick && pick.rel === r)}"${writing ? " disabled" : ""}>` +
+    `<b>CoralFlower ${esc(r.version)}</b><span>${[i === 0 ? t("newest") : "", dateText(r.date)].filter(Boolean).map(esc).join(" · ")}</span></button>`).join("");
+  $("go").textContent = pick && image ? tv("installV", { name: pick.label }) : t("installNone");
+  // no version to install yet (no release, nothing chosen): the line under the button says why it is off
+  $("ver").textContent = pick ? [pick.label, pick.rel ? dateText(pick.rel.date) : ""].filter(Boolean).join(" · ") : any ? "" : t("noRelease");
+  $("notes").innerHTML = pick && pick.rel ? notesOf(pick.rel) : "";
+}
+function newChoice(p) {                          // a new choice: nothing checked yet, the last run's panels go
+  pick = p; image = null; ++pkgEpoch;
+  $("done").hidden = true; $("interrupted").hidden = true; $("force-box").hidden = true; $("force-risk").checked = false;
+  $("bar").value = 0; say("");
+  lockInstaller(writing);
+  return pkgEpoch;
+}
+async function loadRelease(r) {
+  const epoch = newChoice({ rel: r, label: `CoralFlower ${r.version}`, file: r.file });
+  $("pkg-name").textContent = t("noFile"); $("pkg-file").value = "";
+  pkgSay(tv("pkgChecking", { name: r.file }));
+  try {
+    const res = await fetch(r.url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const sum = await sha256hex(bytes);
+    if (epoch !== pkgEpoch) return;
+    if (sum !== r.sha256) {                       // not the released file: never offered to the FM-1
+      pkgSay(tv("pkgBadHash", { version: r.version }), "bad");
+      log(`sha256 of ${r.url}: ${sum}, the list says ${r.sha256}`);
+      return;
+    }
+    const ok = checkPackage(bytes);
+    image = ok.image;
+    pkgSay(tv("pkgRelOk", { version: r.version }), "ok", sum);
+    log(`release ${r.version}: ${r.file}, ${bytes.length} B, ${ok.product}, sha256 ${sum}`);
+  } catch (e) { if (epoch === pkgEpoch) pkgFail(e, r.file); }
+  finally { if (epoch === pkgEpoch) lockInstaller(writing); }
+}
+async function loadFile(file) {
+  const epoch = newChoice({ label: file.name, file: file.name });
+  $("pkg-name").textContent = file.name;
+  pkgSay(tv("pkgChecking", { name: file.name }));
+  try {
+    if (file.size > PKG_MAX) throw coded("pkgNotFm1");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (epoch !== pkgEpoch) return;
+    const ok = checkPackage(bytes);
+    const sum = await sha256hex(bytes);
+    if (epoch !== pkgEpoch) return;
+    image = ok.image;
+    pkgSay(tv("pkgOk", { name: file.name }), "ok", sum);
+    log(`file ${file.name}: ${bytes.length} B, ${ok.product}, sha256 ${sum}`);
+  } catch (e) { if (epoch === pkgEpoch) pkgFail(e, file.name); }
+  finally { if (epoch === pkgEpoch) lockInstaller(writing); }
+}
+$("versions").addEventListener("click", (e) => {
+  const b = e.target && e.target.closest ? e.target.closest("[data-ver]") : null;
+  const r = b && !b.disabled && releases.find((x) => x.version === b.dataset.ver);
+  if (r && !writing && !(pick && pick.rel === r)) return loadRelease(r);
+});
+$("pkg-pick").addEventListener("click", () => { if (!writing) $("pkg-file").click(); });
+$("pkg-file").addEventListener("change", () => {
+  const file = $("pkg-file").files && $("pkg-file").files[0];
+  if (file && !writing) return loadFile(file);
+});
+
+// ---- "What is on my FM-1?": the handshake and the INFO request the install itself starts with; nothing is written
+function showUnit() {
+  const el = $("unit");
+  let bad = false, text;
+  if (!unit) { bad = true; text = t("notfound"); }
+  else if (unit.loader) text = tv("cnLoader", { identity: unit.identity });
+  else if (unit.verdict === "refuse") { bad = true; text = refusalText(unit.name); }
+  else text = tv(unit.kind === "coralflower" ? "cnCf" : "cnOther", { name: unit.name });
+  el.hidden = false; el.className = bad ? "unit bad" : "unit"; el.textContent = text;
+}
+async function checkUnit() {
+  if (writing) return;
+  lockInstaller(true);
+  const el = $("unit");
+  unitAsked = true; el.hidden = false; el.className = "unit"; el.textContent = t("cnTesting");
+  let said = null;                               // a reason other than what showUnit() says of `unit`
+  try {
+    let midi;
+    try { midi = await midiAccess(); } catch (e) { unit = null; said = t("denied"); return; }
+    const up = new Updater(midi, log);
+    const dev = await up.find();
+    unit = null;
+    if (!dev) return;
+    dev.link.close();
+    if (dev.id.model.replace(/^ota-/i, "") !== MODEL) { said = t("model"); return; }
+    if (/^ota-/i.test(dev.id.model)) unit = { loader: true, identity: dev.id.text };
+    else unit = await identify(up);
+    if (unit) log(`check: ${unit.identity}${unit.version ? " " + unit.version : ""} -> ${unit.loader ? "loader" : unit.verdict}`);
+  } catch (e) { unit = null; said = t("error") + (e && e.message); log(String(e && e.stack || e)); }
+  finally {
+    lockInstaller(false);
+    if (said) { el.className = "unit bad"; el.textContent = said; } else showUnit();
+  }
+}
+$("check-go").addEventListener("click", () => checkUnit());
+
+// ---- the install: back up (unless unticked), then the two steps of fm1ota.js (the running firmware checks the
+// package and stages the loader; the loader writes), then the FM-1's identity, and its INFO read back
+async function readBack(up) {                    // -> the INFO version of what runs now, or null
+  try { const fw = await identify(up); log(`read back: ${fw ? fw.identity + " " + (fw.version || "(no INFO)") : "no answer"}`); return fw && fw.version || null; }
+  catch (e) { log(`read back: ${e.message}`); return null; }
+}
+function finishInstall(runs) {
+  unit = null; unitAsked = false; $("unit").hidden = true;
+  $("done-line").textContent = !runs ? t("dnPlain") : /^coralflower\b/i.test(runs) ? tv("dnRuns", { name: runs }) : tv("dnOther", { name: runs });
+  $("done").hidden = false;
+}
+$("go").addEventListener("click", async () => {
+  if (writing || !image) return;
+  const what = pick, pkgImage = image;           // what the button named when it was pressed
+  let began = false, okDone = false, halted = false, runs = null;
+  lockInstaller(true);
+  $("interrupted").hidden = true; $("done").hidden = true; $("bar").value = 0; $("backup-note").hidden = true;
+  let midi;
+  try { midi = await midiAccess(); }
+  catch (e) { sayK("denied"); lockInstaller(false); return; }
+  try {
+    const up = new Updater(midi, log);
+    const reads = 74, writes = 1167;             // (the reads of each step for this package layout: an estimate)
+    const bar = (v) => { $("bar").value = Math.max(Number($("bar").value) || 0, Math.min(99, v)); };
+    const step = (k, a) => {
+      log(`${k} ${a ?? ""}`);
+      if (k === "start") { began = true; sayK("start"); }
+      if (k === "verify") { sayK("verify"); bar(a / (reads + writes) * 100); }
+      if (k === "loader") sayK("loader");
+      if (k === "write") { began = true; sayK("write"); bar((reads + a) / (reads + writes) * 100); }
+      if (k === "reboot") sayK("reboot");
+      if (k === "done") { $("bar").value = 100; sayK("done"); }
+    };
+    const ota = await up.find((id) => /^ota-/i.test(id.model));
+    if (ota) {                                   // an update that was cut off: the backup (if any) was taken before it
+      ota.link.close();
+      began = true;
+      log(`resume: ${what.label}`);
+      okDone = await up.resume(pkgImage, step, PRODUCT);
+      sayK(okDone ? "done" : "stopped");
+      halted = !okDone;
+      if (okDone) runs = await readBack(up);
+    } else {
+      const fw = await identify(up);             // which firmware runs: Sloop, the 0.x betas, unknown ones are refused
+      if (fw) {
+        log(`running: ${fw.identity}${fw.version ? " " + fw.version : ""} -> ${fw.verdict} (${fw.kind})`);
+        if (fw.verdict === "refuse") {
+          if (!$("force-risk").checked) {        // the override shows only after a refusal
+            $("force-box").hidden = false; say(refusalText(fw.name)); lockInstaller(false); return;
+          }
+          if (!confirm(tv("forceConfirm", { name: fw.name }))) { sayK("cancelled"); lockInstaller(false); return; }
+          log(`override: installing over ${fw.name} (not supported)`);
+        }
+      }
+      let saved = null;
+      // no INFO answer: no backup protocol, so no backup is tried. An early CoralFlower build: skipped with a note
+      // (the update writes only the app area and the loader's staging area; CoralFlower's saved data lives elsewhere
+      // in the flash, storage.c). Any other firmware without INFO (the stock one): the question, as before.
+      const noInfo = fw && !fw.version;
+      if ($("backup-first").checked && noInfo && fw.kind === "coralflower") {
+        $("backup-note").textContent = t("noBackupCf"); $("backup-note").hidden = false;
+        log("backup: skipped (no INFO answer: a CoralFlower build without the backup protocol)");
+      } else if ($("backup-first").checked && noInfo) {
+        log(`backup: ${fw.identity} gives no INFO answer: no backup protocol`);
+        if (!confirm(t("noBackupConfirm"))) { sayK("cancelled"); lockInstaller(false); return; }
+      } else if ($("backup-first").checked) {   // back up first, as Felucca before the return to stock
+        try { saved = await takeBackup(up); }
+        catch (e) {                             // (no FM-1 found: the install below says why, notfound or model)
+          log(`backup: ${e.message}`);
+          if (e.code !== "notfound" && !confirm(t("noBackupConfirm") + (e.code === "noBackup" ? "" : `\n\n${e.message}`))) {
+            sayK("cancelled"); lockInstaller(false); return;
+          }
+        }
+      }
+      log(`install: ${what.label} (${what.file})`);
+      await up.install(pkgImage, PRODUCT, step);
+      okDone = true;
+      runs = await readBack(up);
+      // over another firmware: offer its data back (CoralFlower and ChoralRoot data stay in the flash, and are used)
+      if (saved && !KEEPS_DATA.includes(backupFamily(saved.firmware)) && confirm(t("restoreOffer"))) await restoreArchive(up, saved);
+    }
+  } catch (e) { failSay(e); halted = began && !okDone && e.code !== "mismatch"; }
+  lockInstaller(false);
+  if (okDone) finishInstall(runs);
+  else if (halted) $("interrupted").hidden = false;   // what to do now: the cases, and the way to the help
+});
+
+// ---- the "Back up and restore" tool: it reports on its own status line (OUT_BACKUP)
+$("backup-go").addEventListener("click", async () => {
+  if (writing) return;
+  lockInstaller(true); out = OUT_BACKUP;
+  try {
+    let midi;
+    try { midi = await midiAccess(); } catch (e) { sayK("denied"); return; }
+    await takeBackup(new Updater(midi, log));
+  } catch (e) { failSay(e); }
+  finally { out = OUT_TOP; lockInstaller(false); }
+});
+$("restore-pick").addEventListener("click", () => { if (!writing) $("restore-file").click(); });
+$("restore-file").addEventListener("change", async () => {
+  const epoch = ++restoreEpoch, file = $("restore-file").files[0]; restoreArc = null; lockInstaller(writing);
+  if (!file) return;
+  $("restore-name").textContent = file.name || t("noFile");
+  try {
+    const arc = readBackup(await file.text());
+    if (epoch !== restoreEpoch) return;
+    restoreArc = arc; lockInstaller(writing);
+    sayAt(OUT_BACKUP, () => say(`${arc.firmware || "?"} · ${arc.created || ""} · ${objectNames(arc.objects.filter((o) => o.size).map((o) => o.id))}`));
+  } catch (e) { if (epoch === restoreEpoch) sayAt(OUT_BACKUP, () => sayK("badBackup", e.message)); }
+});
+$("restore-go").addEventListener("click", async () => {
+  if (writing || !restoreArc) return;
+  const arc = restoreArc;
+  lockInstaller(true); out = OUT_BACKUP;
+  try {
+    if (!confirm(t("restoreConfirm"))) return;
+    let midi;
+    try { midi = await midiAccess(); } catch (e) { sayK("denied"); return; }
+    await restoreArchive(new Updater(midi, log), arc);
+  } catch (e) { failSay(e); }
+  finally { out = OUT_TOP; lockInstaller(false); }
+});
+
+// ---- the return to the official V15. It reports in its own section (OUT_STOCK): the install card is out of sight
+// from there. The section is opened whenever something is shown in it, and stays open while a run is going.
+let stockBusy = false;
+function stockShow(scroll) {
+  const d = $("stock"), s = $("stock-status");
+  d.open = true;
+  if (!scroll || !s.getBoundingClientRect || !s.scrollIntoView) return;
+  const r = s.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight) s.scrollIntoView({ block: "center" });
+}
+$("stock").addEventListener("toggle", () => {
+  if (!$("stock").open && (stockBusy || !$("stock-done").hidden || !$("stock-interrupted").hidden)) $("stock").open = true;
+});
+function stockFinished(identity, file) {
+  $("stock-done-line").textContent = tv("stockDnLine", { identity });
+  $("stock-done-data").textContent = file ? tv("stockDnSaved", { file }) : t("stockDnEarlier");
+  $("stock-done").hidden = false;
+}
+// a write to stock begins: what the install card says of an earlier install or check is no longer true of the FM-1
+function clearTop() {
+  $("bar").value = 0; $("done").hidden = true; $("interrupted").hidden = true;
+  unit = null; unitAsked = false; $("unit").hidden = true; sayAt(OUT_TOP, () => say(""));
+}
+$("stock-pick").addEventListener("click", () => { if (!writing) $("stock-file").click(); });
+$("stock-file").addEventListener("change", async () => {
+  const epoch = ++stockFileEpoch, file = $("stock-file").files[0]; stock = null; lockInstaller(writing);
+  if (!file) return;
+  $("stock-name").textContent = file.name || t("noFile");
+  try {
+    if (file.size !== STOCK_V15_SIZE) throw new Error(t("stockWrongFile"));
+    const verified = await validateStockPackage(new Uint8Array(await file.arrayBuffer()));
+    if (epoch !== stockFileEpoch) return;
+    stock = verified; sayAt(OUT_STOCK, () => sayK("stockValid")); stockShow(false); lockInstaller(writing);
+  } catch (e) { if (epoch === stockFileEpoch) { sayAt(OUT_STOCK, () => sayK("stockError", e.message)); stockShow(false); } }
+});
+// a backup first (the stock firmware cannot use CoralFlower's data); then the same two steps as an install. The bar:
+// the first 6 % for the check by the running firmware, the rest for the write. M-VAVE's own loader decides how many
+// reads it makes, so the write is measured against the whole image in 512-byte reads: an estimate, held under 100
+// until the FM-1 has answered again, and it never runs backwards.
+$("stock-go").addEventListener("click", async () => {
+  if (!stock || writing) return;
+  const selected = stock; lockInstaller(true);
+  let began = false, okDone = false, halted = false, identity = "", savedName = "";
+  out = OUT_STOCK; stockBusy = true;
+  $("stock-bar").value = 0; $("stock-done").hidden = true; $("stock-interrupted").hidden = true; $("stock-log").textContent = "";
+  stockShow(true);
+  try {
+    let midi;
+    try { midi = await midiAccess(); } catch (e) { sayK("denied"); return; }
+    const up = new Updater(midi, log);
+    const reads = Math.ceil(selected.image.length / 512);
+    const bar = (v) => { const b = $("stock-bar"); b.value = Math.max(Number(b.value) || 0, Math.min(99, v)); };
+    const step = (k, n) => {
+      log(`${k} ${n ?? ""}`);
+      if (["start", "verify", "loader", "write", "reboot", "done"].includes(k)) sayK(k);
+      if (k === "start" || k === "write") began = true;
+      if (k === "verify") bar(Math.min(n, 74) / 74 * 6);
+      if (k === "loader") bar(6);
+      if (k === "write") bar(6 + (n / reads) * 93);
+      if (k === "done") { identity = n; $("stock-bar").value = 100; }
+    };
+    const loader = await up.find((id) => id.model === "ota-" + MODEL);
+    if (loader) {
+      loader.link.close();
+      if (!$("stock-recovery").checked) { sayK("stockNeedBackup"); return; }
+      if (!confirm(t("stockConfirm"))) { sayK("cancelled"); return; }
+      clearTop(); began = true;
+      okDone = await up.resume(selected.image, step, selected.product);
+      if (!okDone) { sayK("stopped"); halted = true; }
+    } else {
+      if (!$("stock-recovery").checked) {
+        try { savedName = backupFileName((await takeBackup(up)).firmware); }
+        catch (e) {
+          if (e.code === "notfound") throw e;
+          log(`backup: ${e.message}`);
+          if (!confirm(t("noBackupConfirm"))) { sayK("cancelled"); return; }
+        }
+      }
+      if (!confirm(t("stockConfirm"))) { sayK("cancelled"); return; }
+      clearTop();
+      await up.install(selected.image, selected.product, step);
+      okDone = true;
+    }
+  } catch (e) { failSay(e); halted = began && !okDone && e.code !== "mismatch"; }
+  finally {
+    if (okDone) stockFinished(identity || selected.product, savedName);
+    else if (halted) $("stock-interrupted").hidden = false;
+    stockShow(false);
+    out = OUT_TOP; stockBusy = false; lockInstaller(false);
+  }
+});
+
+// ---- start: no Web MIDI -> say so (the file can still be checked); then the releases, if this site lists any
+$("nomidi").hidden = canMidi;
+if (!canMidi) sayK("nomidi");
+lockInstaller(false);
+const ready = loadReleases().then((list) => {
+  releases = list;
+  renderPick();
+  if (!releases.length || pick) return;
+  // no Web MIDI (a phone, Safari, Firefox): the newest version is named, but its 600 KB package is not downloaded
+  if (canMidi) return loadRelease(releases[0]);
+  pick = { rel: releases[0], label: `CoralFlower ${releases[0].version}`, file: releases[0].file }; renderPick();
+});
+window.installerReady = ready;                    // (the tests wait for it)
+</script>
+    </fieldset>
+    <details id="switching"><summary>Switching from SLOOP or using m-bootloader</summary>
+      <p>The <a href="https://github.com/Quixotic7/ChoralRootFM1/blob/main/docs/INSTALL-COMPAT.md#diagnosis">ChoralRoot team</a> investigated a black screen after a switch from SLOOP. They could not reproduce it or establish the cause. CoralFlower carries the same warning and recommends returning to official M-VAVE V15 first. An official update can replace m-bootloader. Check your recovery plan before switching.</p>
+      <p>To keep m-bootloader, <a href="https://github.com/jvitkauskas/m-flasher/blob/v0.12.1/docs/usage.md#actions">M-Flasher’s Install firmware (.fwsc)</a> leaves the boot area in place. Use <a href="https://github.com/m-vave/fm1_open/blob/b178ac4/sdk/firmware/FM-1_015.fwsc">M-VAVE’s archived V15</a> first. Confirm that it starts normally before moving to TATER. This route has not been verified on hardware with this build.</p>
+      <p><a href="https://github.com/FicusFicusov/CoralFlower#install">CoralFlower installation guide</a> · <a href="https://github.com/jvitkauskas/m-bootloader">m-bootloader documentation</a></p>
+    </details>
+    <p><a href="firmware/coralflower-8.0.1-c4dev9.fwsc" download>Download TATER 8.0.1-c4dev9 for M-Flasher</a></p>
+    <p class="returning">Already running TATER for CoralFlower 8.0.1-c4dev9? <a href="#tater-course">Go to step 2</a>.</p>
+  </section>
+  <section class="step" id="tater-course" aria-labelledby="course-title">
+    <p class="course-kicker" aria-hidden="true">Step 2 of 2</p>
+    <h3 id="course-title" tabindex="-1">2. Send your lessons</h3>
+    <p id="lesson-intro">With TATER running normally, leave the lesson, stop playback and release the keys. Keep USB connected.</p>
+    <fieldset id="controls" disabled>
+      <div id="course-picker" hidden>
+        <label for="course-choice">Lesson or course to send</label>
+        <select id="course-choice"></select>
+      </div>
+      <label class="mix"><input type="checkbox" id="mix-toggle"> Choose individual lessons or combine courses</label>
+      <fieldset id="mix-lessons" hidden>
+        <legend>Build your collection</legend>
+        <div class="tater-picker" id="picker"></div>
+      </fieldset>
+      <p><strong id="selected-course"></strong> <a class="course-credits" href="#credits">Lesson credits</a></p>
+      <p class="capacity" id="capacity" role="status"></p>
+      <p>Sending replaces the lessons on your FM-1 and resets lesson progress. Your music stays on the instrument.</p>
+      <button type="button" id="connect">Find MIDI ports</button>
+      <div id="ports" hidden>
+        <label>Input <select id="input"></select></label>
+        <label>Output <select id="output"></select></label>
+      </div>
+      <p><button type="button" id="tater-send" disabled>Send lessons to my FM-1</button></p>
+    </fieldset>
+    <progress id="tater-bar" aria-label="Lesson transfer" max="100" value="0"></progress>
+    <p class="status" id="lesson-status" role="status">Checking lessons…</p>
+    <p id="learn-next" hidden>You can unplug USB. Choose <strong>Start lesson</strong>. Turn <kbd>SELECT</kbd> to browse, press <kbd>OCT+</kbd> to begin or <kbd>OCT−</kbd> to go back.</p>
+  </section>
+</section>
+<dialog id="tater-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
+  <h2 id="dialog-title">TATER for CoralFlower 8.0.1</h2>
+  <p id="dialog-message"></p>
+  <form method="dialog" class="dialog-actions">
+    <button id="dialog-cancel" value="cancel" autofocus>Cancel</button>
+    <button value="send">Send lessons</button>
+  </form>
+</dialog>
+<section class="about" id="lesson-catalog">
+  <h2>Lessons for CoralFlower 8.0.1</h2>
+  <p>Pick a lesson or send a whole course. Once it’s on the instrument, you can unplug and play.</p>
+  <div id="catalog" class="catalog-list"></div>
+  <details id="credits"><summary>Lesson credits and videos</summary><div id="bylines"></div></details>
+</section>
+<section class="about" id="create-lessons">
+  <h2>Create a lesson for CoralFlower 8.0.1</h2>
+  <p>What’s one thing you love playing on CoralFlower? Show someone how a bass line answers a chord, or give them a beat and leave the melody to them.</p>
+  <div class="gallery" aria-label="Lessons on the CoralFlower emulator" role="group">
+    <figure><img src="screens/bossa.png" alt="A lesson asks for a short reply on keys 10, 13 and 14." width="240" height="240"><figcaption>Play a reply</figcaption></figure>
+    <figure><img src="screens/club.png" alt="KNOB3 opens the filter past 4 kHz." width="240" height="240"><figcaption>Open the filter</figcaption></figure>
+    <figure><img src="screens/home.png" alt="Hold key 12 while A falls to A flat." width="240" height="240"><figcaption>Hear a chord change</figcaption></figure>
+    <figure><img src="screens/robot.png" alt="KNOB4 sets the strum to 35 milliseconds." width="240" height="240"><figcaption>Shape a strum</figcaption></figure>
+  </div>
+  <h3 id="video-to-lesson">Turn a video into an interactive lesson</h3>
+  <p>This workflow has been tested with TATER for SLOOP 2.8.5. The video-authoring tools and music importer for CoralFlower are still in development.</p>
+  <p>Making a TATER lesson can be as simple as recording a quick video and exporting your music.</p>
+  <ol>
+    <li>Make some music on your FM-1 and record a video, talking through what you're doing.</li>
+    <li>Export your music from your FM-1.</li>
+    <li>Give both files to Claude Code or Codex and ask it to create a TATER lesson.</li>
+  </ol>
+  <p>Using TATER's authoring tools, your coding assistant can transcribe your narration, analyze the video, incorporate your music, write the lesson, add hints and test it in an emulator.</p>
+  <p>You can then try the lesson on your FM-1, ask your assistant to make any changes, and share it with others.</p>
+  <p>You don't need to prepare a script, make a formal tutorial or know how to program. Just make music and talk through what you're doing.</p>
+  <p>You don't even need to upload your video to YouTube. TATER includes tools for transcribing and processing videos locally.</p>
+  <p><a href="https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/blob/codex/first-lesson/port/c4/AUTHORING.md">Write and test a CoralFlower lesson</a> · <a href="https://github.com/davydegravy/tater-fm1#turn-a-video-into-an-interactive-lesson">About video-to-lesson authoring</a></p>
+</section>
+<section class="about" id="tater-builds">
+  <h2>TATER for other FM-1 firmware</h2>
+  <p><a href="https://github.com/davydegravy/tater-sloop2">TATER for SLOOP 2.8.5</a> has its own player and lessons. Use the matching build for each instrument.</p>
+  <p><a class="action" href="https://github.com/davydegravy/tater-fm1">Get the TATER kit</a></p>
+</section>
+<footer><p>CoralFlower’s licensing notice flags unresolved permission for the captured M-VAVE Bluetooth radio tables. <a href="https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/blob/24e79431c7866b75b099c396044cb736749dd18c/firmware/LICENSING.md#bluetooth-provenance">Bluetooth provenance</a></p>
+  <p>Built on <a href="https://github.com/FicusFicusov/CoralFlower">CoralFlower 8.0.1 by FicusFicusov</a>, ChoralRoot and Felucca. TATER is an independent project based on Teachie Beachie.</p>
+  <p><a href="https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/tree/24e79431c7866b75b099c396044cb736749dd18c">c4dev9 source and build instructions</a> · <a href="LICENSING.md">Firmware credits</a> · <a href="LICENSE">GPL licence</a> · <a href="OFL.txt">Google Sans licence</a> · <a href="#credits">Lesson credits</a></p>
+</footer>
+</main>
+<!-- CATALOG -->
+<script type="module" src="page.mjs"></script>
+</body>
+</html>
