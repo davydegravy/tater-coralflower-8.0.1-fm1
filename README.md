@@ -12,6 +12,26 @@ See [agreed scope](port/ANSWERS.md), [source and build record](port/SEAMS.md), a
 
 Built on the universal TATER kit, Teachie Beachie, and CoralFlower (after ChoralRoot and Felucca). Preserve all licenses and credits.
 
+## Turn a video into an interactive lesson
+
+We're bringing TATER's video-to-lesson workflow to CoralFlower. The goal is to let musicians use their existing videos and music to create interactive lessons.
+
+1. Record yourself making music, talking through what you're doing.
+2. Export your music from your FM-1.
+3. Give the video and exported music to Claude Code or Codex.
+
+Then ask it something like this:
+
+> I made this song on my FM-1. Can you turn it into a TATER lesson? Walk someone through making the beat, include my sounds and give them a chance to play along with me.
+
+With the matching authoring tools, your coding assistant can transcribe your narration, examine the video, incorporate your music, write the lesson, add hints and test it in an emulator before you try it on your FM-1.
+
+You don't need to prepare a script, make a formal tutorial or know how to program. Just talk through what you're doing and why you're doing it.
+
+You don't even need to upload your video to YouTube. The video-authoring workflow uses tools for transcribing and processing videos locally. Video frame analysis is optional and enabled by default.
+
+This workflow has been tested with TATER for SLOOP 2.8.5. Bringing the video-authoring tools and music importer to CoralFlower is the next step; they are not yet available in this checkout. See the [TATER project](https://github.com/davydegravy/tater-fm1#turn-a-video-into-an-interactive-lesson).
+
 ---
 
 # TATER for the FM-1
