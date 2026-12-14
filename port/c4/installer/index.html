@@ -25,5 +25,21 @@ button,summary{cursor:pointer}button:hover{background:#6b2842}button:disabled{op
 <button id="send" disabled>Send selection</button>
 </fieldset>
 <p role="status" id="status">Checking lessons…</p>
+<section id="create-lessons" aria-labelledby="create-title">
+  <h2 id="create-title">Create a lesson for CoralFlower</h2>
+  <h3 id="video-to-lesson">Turn a video into an interactive lesson</h3>
+  <p>This workflow has been tested with TATER for SLOOP 2.8.5. The video-authoring tools and music importer for CoralFlower are still in development.</p>
+  <p>Making a TATER lesson can be as simple as recording a quick video and exporting your music.</p>
+  <ol>
+    <li>Make some music on your FM-1 and record a video, talking through what you're doing.</li>
+    <li>Export your music from your FM-1.</li>
+    <li>Give both files to Claude Code or Codex and ask it to create a TATER lesson.</li>
+  </ol>
+  <p>Using TATER's authoring tools, your coding assistant can transcribe your narration, analyze the video, incorporate your music, write the lesson, add hints and test it in an emulator.</p>
+  <p>You can then try the lesson on your FM-1, ask your assistant to make any changes, and share it with others.</p>
+  <p>You don't need to prepare a script, make a formal tutorial or know how to program. Just make music and talk through what you're doing.</p>
+  <p>You don't even need to upload your video to YouTube. TATER includes tools for transcribing and processing videos locally.</p>
+  <p><a href="https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/blob/codex/first-lesson/port/c4/AUTHORING.md">Write and test a CoralFlower lesson</a> · <a href="https://github.com/davydegravy/tater-fm1#turn-a-video-into-an-interactive-lesson">About video-to-lesson authoring</a></p>
+</section>
 <footer>CoralFlower · ChoralRoot · Felucca · TATER · Teachie Beachie</footer>
 <script type="module" src="page.mjs"></script></body></html>
