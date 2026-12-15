@@ -12,6 +12,12 @@ To let someone invent a part, try [Three knocks](examples/01-three-knocks.md). L
 
 [Side street](examples/01-side-street.md) combines a [live drum take](README.md#record-one-drum-over-an-existing-beat) with [grid counts](README.md#count-grid-events). Give the player a groove and room to choose the spaces between hits.
 
+## If you record a video
+
+See [what to record](https://github.com/davydegravy/tater-fm1/blob/main/docs/LESSONS.md#what-to-record) for tips on framing the FM-1 and talking through your performance.
+
+When I made lessons from videos, I shot the footage in **4K at 30 fps** and used **Astra 6.3** with **Extra High** reasoning.
+
 ## Make it your own
 
 - Keep the `# Lesson 1: Title` heading for an independent contribution. Use printable ASCII for the display. Put longer explanations, video timestamps and performance notes under `## Notes for the lesson author`.
