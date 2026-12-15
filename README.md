@@ -1,10 +1,16 @@
 # TATER for CoralFlower 8.0.1 on FM-1
 
-**Experimental C4** · [Write a lesson](port/c4/AUTHORING.md) · [Combine creators, choose lessons and browse collections](port/c4/COLLECTIONS.md). The collection player has passed native tests. The [GitHub Actions workflow](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/workflows/coralflower-lesson.yml) builds `8.0.1-c4dev9` alongside the default player. The first-lesson notes below describe the earlier default player.
+**[Install TATER for CoralFlower and send lessons](https://davydegravy.github.io/tater-coralflower-8.0.1-fm1/)**
 
-First lesson implemented: **One key, a major chord.** Select major on a black key, then play its root on a white key. The lesson checks CoralFlower's resulting chord and advances after release.
+The author tested [8.0.1-c4dev9](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/releases/tag/tater-coralflower-8.0.1-c4dev9) on an M-VAVE FM-1. Choose the 30 CoralFlower Basics lessons in English or French, or try *One Chord, Two Moods*. Check compatibility in the installer and back up your FM-1 before changing firmware.
 
-The fitted firmware builds and the lesson passes in CoralFlower's native emulator. **Physical FM-1 operation and USB transfer remain untested.** No firmware features were removed. See [verification](port/NOTES.md) and [memory/storage measurements](port/ROOM.md).
+[Write a lesson](port/c4/AUTHORING.md) · [Combine creators, choose lessons and browse collections](port/c4/COLLECTIONS.md). The collection player has passed native tests. The [GitHub Actions workflow](https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/actions/workflows/coralflower-lesson.yml) builds `8.0.1-c4dev9` alongside the default player.
+
+## Earlier single-lesson player (tater4)
+
+The first lesson was **One key, a major chord.** Select major on a black key, then play its root on a white key. The lesson checks CoralFlower's resulting chord and advances after release.
+
+The original tater4 build passed the native emulator check. Its test record covers the emulator only. No firmware features were removed. See [verification](port/NOTES.md) and [memory/storage measurements](port/ROOM.md).
 
 Start with the [lesson source](lessons/01-major-chord.md), [author guide](port/CREATE-A-LESSON.md) and [loading guide](port/INSTALL-PAGE.md). Supported lesson changes load over USB without reflashing, once this fitted firmware is installed. This first fit supports one lesson per pack and the checks listed in [WORDS.md](port/WORDS.md).
 

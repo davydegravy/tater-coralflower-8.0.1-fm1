@@ -1,6 +1,6 @@
-# Experimental C4 transfer and progress
+# C4 transfer and progress
 
-This is the C4 development player, not a recommendation to install it on hardware. The released TC1 player remains the default. No physical USB or flash timing is verified by the native tests.
+These notes cover the C4 player. The author tested c4dev9 on an FM-1. The older TC1 player is still the default build target. No physical USB or flash timing is verified by the native tests.
 
 ## Allocation and envelope
 
@@ -50,4 +50,4 @@ python3 -B port/c4/pack_course.py --validator build/parity/test_schema_ui build/
 
 `send_course.py` reuses the existing pack7/number helpers and requires an explicit MIDI port. The automated sender test talks to the real native firmware dispatcher over local pipes, not a fake acknowledgement service or a physical MIDI port. It checks incompatible discovery, reconnect, all data acknowledgements and mounted status after commit. `test_storage.c` additionally checks malformed bodies with valid CRCs, bounds, interruption, 64 header cut points, 32 appended-record cut points, 32 rollover cut points, unrelated-flash preservation and restart in a separate emulator process.
 
-The Linux workflow uses the existing upstream toolchain via `build_target.py` with `TATER_C4_EXPERIMENTAL`, and keeps released-player and experimental-player measurements separately. Native and target builds still do not prove physical delivery.
+The Linux workflow uses the existing upstream toolchain via `build_target.py` with `TATER_C4_EXPERIMENTAL`, and keeps TC1 and C4 measurements separately. Native and target builds still do not prove physical delivery.

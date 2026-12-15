@@ -1,6 +1,6 @@
 # Collections for CoralFlower
 
-The experimental collection player accepts existing CoralFlower C4 packs and new collections. This change requires updated player firmware once. The default tater4 player and earlier C4 development builds cannot read collections. Subsequent lesson selections need only a lesson transfer. The target firmware build is on hold.
+The [c4dev9 collection player](https://davydegravy.github.io/tater-coralflower-8.0.1-fm1/) accepts existing CoralFlower C4 packs and new collections. This change requires updated player firmware once. The default tater4 player and earlier C4 development builds cannot read collections. Subsequent lesson selections need only a lesson transfer.
 
 ## Contribute one lesson or a course
 

@@ -4,7 +4,7 @@ To work with Codex or Claude Code, start with [a narrated video](#if-you-record-
 
 Start with [Answer the bass](examples/01-starter.md). Copy that file, give it your own title and change the music. You can submit the Markdown file alone. A maintainer can run the checks and assemble a collection.
 
-This guide targets the experimental C4 player in this checkout, based on CoralFlower 8.0.1. Use c4dev9 for the collection browser and lesson backing examples. The default tater4 player reads a different format. Use the matching source revision for your player, packer and simulator.
+This guide targets the C4 player in this checkout, based on CoralFlower 8.0.1. Use c4dev9 for the collection browser and lesson backing examples. The default tater4 player reads a different format. Use the matching source revision for your player, packer and simulator.
 
 For a sequencer example, try [Skip a step](examples/01-grid-sets.md). It shows how to cue a bar, light the missing kicks and guide a bassline without specifying a tap order. See [several edits in one step](README.md#guide-several-edits-in-one-step).
 
