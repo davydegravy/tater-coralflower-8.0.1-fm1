@@ -2,19 +2,19 @@
 import {assemble,allLessons} from "./collection.mjs";
 import {picker} from "./picker.mjs";
 import {fit,wrap} from "./wrap.mjs";
-import {install,midi} from "./sender.mjs";
+import {checkPlayer,findDevice,install,midi} from "./sender.mjs";
 
 const el=id=>document.getElementById(id);
 const status=text=>el("lesson-status").textContent=text;
 const preview=el("preview-catalog");
 const mix=el("mix-toggle"), choice=el("course-choice"), send=el("tater-send");
 const controls=el("controls"), firmware=el("firmware-controls");
-let selected, access, loaded=false, sending=false;
+let selected, device, loaded=false, connecting=false, sending=false;
 
 function stage(name) {
   el("install").dataset.stage=name;
   el("course-title").textContent=name==="complete"?"Your lessons are ready":
-    name==="lessons"?"Next, send your lessons":"2. Send your lessons";
+    "Send your lessons";
   el("learn-next").hidden=name!=="complete";
 }
 function navigate() {
@@ -33,18 +33,24 @@ navigate();
 function update() {
   // The upstream firmware controls lock during backup, flash and restore.
   const working=el("check-go")?.disabled && el("pkg-file")?.disabled;
-  controls.disabled=!loaded || sending || !!working;
-  firmware.disabled=sending || !!preview;
-  send.disabled=!(selected && access && el("input").value && el("output").value);
+  controls.disabled=!loaded || connecting || sending || !!working;
+  firmware.disabled=sending || connecting || !!preview;
+  el("connect").hidden=!!device;
+  send.hidden=!device;
+  send.disabled=!selected || !device || controls.disabled;
+  el("port-status").hidden=!device;
 }
 if (!preview && el("done")) {
-  new MutationObserver(()=>{
-    if (!el("done").hidden) {
-      stage("lessons");
-      el("course-title").focus();
-    }
-  }).observe(el("done"),{attributes:true,attributeFilter:["hidden"]});
   new MutationObserver(update).observe(el("pkg-file"),{attributes:true,attributeFilter:["disabled"]});
+  window.addEventListener("tater-device",({detail:unit})=>{
+    disconnect();
+    if (!unit) {
+      stage("firmware"); update();
+      return;
+    }
+    connect(unit);
+    el("course-title").focus();
+  });
 }
 function add(parent,tag,text) {
   const node=document.createElement(tag);
@@ -133,40 +139,68 @@ async function load() {
 try { await load(); }
 catch(e) { loaded=false; status(e.message); update(); }
 
+function present({access,input,output}) {
+  return access.inputs.get(input.id)===input && access.outputs.get(output.id)===output &&
+    input.state!=="disconnected" && output.state!=="disconnected";
+}
+function disconnect() {
+  if (device) device.access.onstatechange=null;
+  device=null;
+  update();
+}
+function connect(unit) {
+  if (!present(unit)) { status("Connect your FM-1 again."); return; }
+  device=unit;
+  unit.access.onstatechange=()=>{
+    if (device!==unit || present(unit)) return;
+    disconnect();
+    if (!sending && el("learn-next").hidden) status("Your FM-1 disconnected. Connect it again to send lessons.");
+  };
+  el("port-status").textContent="Connected to TATER for CoralFlower.";
+  stage("lessons"); status(""); update();
+}
 el("connect").onclick=async()=>{
   if (preview || controls.disabled) return;
+  // On the combined page both entry points use the same hardware check.
+  if (el("check-go")) {
+    el("check-go").click();
+    el("check-go").focus();
+    return;
+  }
+  connecting=true; update(); status("Checking your FM-1…");
   try {
     if (!navigator.requestMIDIAccess) throw Error("Use Chrome or Edge on HTTPS or localhost.");
-    access=await navigator.requestMIDIAccess({sysex:true});
-    for (const role of ["input","output"]) {
-      const field=el(role);
-      field.replaceChildren(new Option("Choose a port",""));
-      for (const port of access[role+"s"].values()) field.add(new Option(port.name,port.id));
-    }
-    stage("lessons"); el("ports").hidden=false; update(); status("");
-  } catch(e) { status(e.message); }
+    const unit=findDevice(await navigator.requestMIDIAccess({sysex:true}));
+    if (!unit) throw Error("No FM-1 found. Turn it on normally, connect USB and try again.");
+    await checkPlayer(midi(unit.input,unit.output,2500));
+    connect(unit);
+  } catch(e) {
+    status(e.name==="NotAllowedError"?"Allow MIDI access in your browser, then try again.":e.message);
+  } finally { connecting=false; update(); }
 };
-function approve(name,count) {
+function approve(count) {
   const dialog=el("tater-dialog");
-  el("dialog-message").textContent=`Send ${count} ${count===1?"lesson":"lessons"} to ${name}? This replaces all lessons and resets progress. Your music stays on the FM-1.`;
+  el("dialog-message").textContent=`Send ${count} ${count===1?"lesson":"lessons"} to your FM-1? This replaces all lessons and resets progress. Your music stays on the FM-1.`;
   dialog.returnValue="";
   dialog.showModal();
   return new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue==="send"),{once:true}));
 }
 send.onclick=async()=>{
   if (preview || controls.disabled || send.disabled) return;
-  const input=access.inputs.get(el("input").value), output=access.outputs.get(el("output").value);
-  const pack=selected;
+  const unit=device, pack=selected;
   sending=true; update(); el("tater-bar").value=0;
   try {
-    if (!input || !output) throw Error("Reconnect and find MIDI ports again.");
-    status("Checking collection support…");
-    const ok=await install(pack.bytes,midi(input,output),()=>approve(output.name,pack.count),fraction=>{
+    status("Checking your FM-1…");
+    const exchange=midi(unit.input,unit.output);
+    const ok=await install(pack.bytes,frame=>{
+      if (device!==unit || !present(unit)) throw Error("Your FM-1 disconnected. Connect it again.");
+      return exchange(frame);
+    },()=>approve(pack.count),fraction=>{
       el("tater-bar").value=100*fraction;
       status("Sending "+Math.floor(100*fraction)+"%");
     });
     if (ok) { stage("complete"); el("tater-bar").value=100; }
     status(ok?"Lessons loaded.":"Cancelled. Nothing changed.");
-  } catch(e) { status(e.message); }
+  } catch(e) { disconnect(); status(e.message); }
   finally { sending=false; update(); }
 };

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffcba4">
-<meta name="catalog" content="d1e222a61f0057013521eb4a7b3148764296417e72df70cc0d4b19615e5d559a">
+<meta name="catalog" content="b938da20a9c815a66f2d4cf13ab6a5c145da70cecc913a17d7a539ed7265dbb1">
 <title>Install TATER for CoralFlower 8.0.1</title>
 <link rel="icon" type="image/png" sizes="64x64" href="tater-icon.png">
 <link rel="stylesheet" href="installer.css">
@@ -21,7 +21,7 @@
     <p class="lead">Play interactive lessons right on your FM-1. Follow the lit keys, shape a sound and hear the groove change as you play. You can turn your own music into a lesson, too.</p>
     <p class="full-name">TATER stands for Tutorial Authoring Toolkit and Execution Runtime.</p>
     <nav aria-label="Get started">
-      <a class="action primary" href="#install">Install TATER for CoralFlower</a>
+      <a class="action primary" href="#install">Set up my FM-1</a>
       <a class="action" href="#create-lessons">Create a lesson</a>
     </nav>
     <nav class="section-links" aria-label="Explore TATER">
@@ -32,27 +32,23 @@
 </header>
 <section class="setup" id="install" data-stage="firmware" aria-labelledby="setup-title">
   <h2 id="setup-title">Set up your FM-1</h2>
-  <p id="setup-status" class="setup-status" role="status">Install TATER, then send your lessons. Keep this page open for both steps.</p>
+  <p id="setup-status" class="setup-status" role="status">Turn on your FM-1 normally. Connect it by USB and open this page in Chrome or Edge.</p>
   <section class="step" id="tater-firmware" aria-labelledby="firmware-title">
-    <h3 id="firmware-title">1. Install TATER</h3>
-    <p>CoralFlower 8.0.1-c4dev9 is a development build tested in the emulator. Physical FM-1 testing is still pending.</p>
-    <p class="notice"><strong>Running SLOOP? Stop here.</strong> CoralFlower warns against installing directly over SLOOP. MIDI Mode skips the firmware check. <a href="#switching">Read this before switching</a>.</p>
-    <ol class="instructions">
-      <li>Save your music and a full backup. Check how to restore your FM-1.</li>
-      <li>Open this page in Chrome or Edge. Turn the FM-1 on normally and connect it by USB.</li>
-      <li>Check the installed firmware before installing. Keep the cable connected until the FM-1 restarts.</li>
-    </ol>
+    <h3 id="firmware-title">Check your FM-1</h3>
+    <p id="check-hint">Allow MIDI access when asked. This check only reads the firmware version. If TATER is already installed, you can go straight to lessons.</p>
     <fieldset id="firmware-controls">
-      <details class="fold" id="check">
-          <summary>Which firmware is on my FM-1?</summary>
-          <div class="fold__body">
+      <div class="fold__body">
             <div class="actions">
-              <button class="btn btn--secondary" id="check-go" type="button" disabled>Ask the FM-1</button>
+              <button class="btn btn--secondary" id="check-go" type="button" disabled>Check my FM-1</button>
               <p class="unit" id="unit" role="status" hidden></p>
             </div>
             <details class="log-fold"><summary>Show the log</summary><pre class="log" id="log"></pre></details>
           </div>
-        </details><div class="installer">
+        <div class="installer">
+      <p id="before-install">Save your music and a full backup first. Check that you can restore it.
+      Leave USB connected during the automatic restart.</p>
+      <label class="check" id="resume-note"><input type="checkbox" id="resume-ok">
+        I am resuming an interrupted CoralFlower installation and have a backup.</label>
           <button class="btn btn--primary btn--lg" id="go" type="button" disabled>Install on your FM-1</button>
           <p class="installer__ver" id="ver"></p>
           <p class="note" id="nomidi" hidden>Installing needs <b>Chrome or Edge on a computer</b>.</p>
@@ -63,7 +59,7 @@
           <label class="check" id="force-box" hidden><input id="force-risk" type="checkbox"><span><b>I understand the risk.</b> Install over this firmware anyway.</span></label>
           <div class="panel panel--ok" id="done" role="status" hidden>
             <p class="title" id="done-line"></p>
-            <p>The FM-1 restarted with CoralFlower. You can unplug it now.</p>
+            <p>Leave USB connected if you want to load lessons.</p>
             <p id="done-backup">To keep a copy of your sounds and patterns, use “<a href="#backup">Back up and restore</a>” below while the FM-1 is plugged in.</p>
           </div>
           <div class="panel panel--bad" id="interrupted" role="alert" hidden>
@@ -74,7 +70,7 @@
             <p><b>One long flash, no flash, or a USB disk called WL82 UBOOT1.00?</b> See “<a href="#dark">Device not found</a>” below.</p>
           </div>
         </div>
-        <details><summary>CoralFlower backup and recovery tools</summary><div class="tools">
+        <details><summary>Backups, downloads and recovery</summary><div class="tools">
         <details class="fold" id="backup">
           <summary>Back up and restore</summary>
           <div class="fold__body">
@@ -169,9 +165,12 @@
           </div>
         </details>
         
-      </div></details><script type="module">
+      </div><p><a href="firmware/coralflower-8.0.1-c4dev9.fwsc" download>Download TATER 8.0.1-c4dev9 (.fwsc)</a></p></details><script type="module">
+import {guide, sameDevice, Updater} from "./guide.mjs";
+const playerVersion = "8.0.1-c4dev9";
+let verifiedPlayer = null;
 import { Package, productOf, logicalImage, sha256hex, crc16, validateStockPackage, STOCK_V15_SIZE, STOCK_APP_SIZE } from "./fm1pkg.js";
-import { Updater, classifyFirmware, refusalText } from "./fm1ota.js";
+import { classifyFirmware, refusalText } from "./fm1ota.js";
 import { BackupConnection, captureBackup, restoreBackup, deviceInfo, restartDevice, readBackup, backupFamily, backupFileName, objectNames } from "./fm1backup.js";
 
 const $ = (id) => document.getElementById(id);
@@ -349,7 +348,7 @@ async function identify(up) {
   const link = new BackupConnection(input, output);
   let info = null;
   try { info = await deviceInfo((r, o) => link.request(r, o)); } finally { link.close(); }
-  return { ...classifyFirmware(id.text, info && info.version), identity: id.text, version: info && info.version };
+  return { ...classifyFirmware(id.text, info && info.version), input, output, access: up.access, identity: id.text, version: info && info.version };
 }
 const failSay = (e) => {
   if (e && e.code && TEXT[lang][e.code]) sayK(e.code, e.code === "noBackup" ? "" : e.detail || "");
@@ -515,13 +514,14 @@ async function checkUnit() {
     if (!dev) return;
     dev.link.close();
     if (dev.id.model.replace(/^ota-/i, "") !== MODEL) { said = t("model"); return; }
-    if (/^ota-/i.test(dev.id.model)) unit = { loader: true, identity: dev.id.text };
+    if (/^ota-/i.test(dev.id.model)) unit = { loader: true, identity: dev.id.text, input: dev.link.input, output: dev.link.output };
     else unit = await identify(up);
     if (unit) log(`check: ${unit.identity}${unit.version ? " " + unit.version : ""} -> ${unit.loader ? "loader" : unit.verdict}`);
   } catch (e) { unit = null; said = t("error") + (e && e.message); log(String(e && e.stack || e)); }
   finally {
     lockInstaller(false);
     if (said) { el.className = "unit bad"; el.textContent = said; } else showUnit();
+    guide(unit, playerVersion);
   }
 }
 $("check-go").addEventListener("click", () => checkUnit());
@@ -529,17 +529,19 @@ $("check-go").addEventListener("click", () => checkUnit());
 // ---- the install: back up (unless unticked), then the two steps of fm1ota.js (the running firmware checks the
 // package and stages the loader; the loader writes), then the FM-1's identity, and its INFO read back
 async function readBack(up) {                    // -> the INFO version of what runs now, or null
-  try { const fw = await identify(up); log(`read back: ${fw ? fw.identity + " " + (fw.version || "(no INFO)") : "no answer"}`); return fw && fw.version || null; }
+  try { const fw = await identify(up); log(`read back: ${fw ? fw.identity + " " + (fw.version || "(no INFO)") : "no answer"}`); verifiedPlayer = fw; return fw && fw.version || null; }
   catch (e) { log(`read back: ${e.message}`); return null; }
 }
 function finishInstall(runs) {
   unit = null; unitAsked = false; $("unit").hidden = true;
   $("done-line").textContent = !runs ? t("dnPlain") : /^coralflower\b/i.test(runs) ? tv("dnRuns", { name: runs }) : tv("dnOther", { name: runs });
   $("done").hidden = false;
+  guide(verifiedPlayer, playerVersion, true);
+  if (!runs) $("done-line").textContent = "Write finished. Check your FM-1 again to verify the restart.";
 }
 $("go").addEventListener("click", async () => {
   if (writing || !image) return;
-  const what = pick, pkgImage = image;           // what the button named when it was pressed
+  verifiedPlayer = null; const what = pick, pkgImage = image;           // what the button named when it was pressed
   let began = false, okDone = false, halted = false, runs = null;
   lockInstaller(true);
   $("interrupted").hidden = true; $("done").hidden = true; $("bar").value = 0; $("backup-note").hidden = true;
@@ -562,6 +564,9 @@ $("go").addEventListener("click", async () => {
     const ota = await up.find((id) => /^ota-/i.test(id.model));
     if (ota) {                                   // an update that was cut off: the backup (if any) was taken before it
       ota.link.close();
+      if (!unit?.loader || !$("resume-ok").checked || ota.link.input.id !== unit.input.id ||
+          ota.link.output.id !== unit.output.id || ota.id.text !== unit.identity)
+        throw Error("Check your FM-1 again. Only resume an interrupted installation.");
       began = true;
       log(`resume: ${what.label}`);
       okDone = await up.resume(pkgImage, step, PRODUCT);
@@ -569,7 +574,9 @@ $("go").addEventListener("click", async () => {
       halted = !okDone;
       if (okDone) runs = await readBack(up);
     } else {
-      const fw = await identify(up);             // which firmware runs: Sloop, the 0.x betas, unknown ones are refused
+      const fw = await identify(up);
+      if (!sameDevice(unit, fw, playerVersion))
+        throw Error("The FM-1 or its software changed. Check your FM-1 again.");             // which firmware runs: Sloop, the 0.x betas, unknown ones are refused
       if (fw) {
         log(`running: ${fw.identity}${fw.version ? " " + fw.version : ""} -> ${fw.verdict} (${fw.kind})`);
         if (fw.verdict === "refuse") {
@@ -663,6 +670,7 @@ $("stock").addEventListener("toggle", () => {
   if (!$("stock").open && (stockBusy || !$("stock-done").hidden || !$("stock-interrupted").hidden)) $("stock").open = true;
 });
 function stockFinished(identity, file) {
+  guide(null, playerVersion);
   $("stock-done-line").textContent = tv("stockDnLine", { identity });
   $("stock-done-data").textContent = file ? tv("stockDnSaved", { file }) : t("stockDnEarlier");
   $("stock-done").hidden = false;
@@ -756,24 +764,24 @@ const ready = loadReleases().then((list) => {
 window.installerReady = ready;                    // (the tests wait for it)
 </script>
     </fieldset>
-    <details id="switching"><summary>Switching from SLOOP or using m-bootloader</summary>
-      <p>The <a href="https://github.com/Quixotic7/ChoralRootFM1/blob/main/docs/INSTALL-COMPAT.md#diagnosis">ChoralRoot team</a> investigated a black screen after a switch from SLOOP. They could not reproduce it or establish the cause. CoralFlower carries the same warning and recommends returning to official M-VAVE V15 first. An official update can replace m-bootloader. Check your recovery plan before switching.</p>
-      <p>To keep m-bootloader, <a href="https://github.com/jvitkauskas/m-flasher/blob/v0.12.1/docs/usage.md#actions">M-Flasher’s Install firmware (.fwsc)</a> leaves the boot area in place. Use <a href="https://github.com/m-vave/fm1_open/blob/b178ac4/sdk/firmware/FM-1_015.fwsc">M-VAVE’s archived V15</a> first. Confirm that it starts normally before moving to TATER. This route has not been verified on hardware with this build.</p>
-      <p><a href="https://github.com/FicusFicusov/CoralFlower#install">CoralFlower installation guide</a> · <a href="https://github.com/jvitkauskas/m-bootloader">m-bootloader documentation</a></p>
+    <details id="switching" hidden><summary>Switching from SLOOP</summary>
+      <p>Save your music and a full backup before changing firmware. CoralFlower recommends returning to official M-VAVE V15 first. An official update can replace a custom bootloader. Check your recovery plan before switching.</p>
+      <p>On V15 you may see a gray screen with <strong>OSC</strong> and a yellow line. That’s the factory player. Leave the FM-1 on, connect USB and check it here again.</p>
+      <p>Turn the FM-1 on normally so the page can check which firmware is running.</p>
+      <p><a href="https://github.com/FicusFicusov/CoralFlower#install">CoralFlower installation guide</a> · <a href="https://github.com/jvitkauskas/m-bootloader">Bootloader documentation</a></p>
     </details>
-    <p><a href="firmware/coralflower-8.0.1-c4dev9.fwsc" download>Download TATER 8.0.1-c4dev9 for M-Flasher</a></p>
-    <p class="returning">Already running TATER for CoralFlower 8.0.1-c4dev9? <a href="#tater-course">Go to step 2</a>.</p>
+    <p class="returning">Already have TATER for CoralFlower? <a href="#tater-course">Just send lessons</a>.</p>
   </section>
   <section class="step" id="tater-course" aria-labelledby="course-title">
-    <p class="course-kicker" aria-hidden="true">Step 2 of 2</p>
-    <h3 id="course-title" tabindex="-1">2. Send your lessons</h3>
-    <p id="lesson-intro">With TATER running normally, leave the lesson, stop playback and release the keys. Keep USB connected.</p>
+    <p class="course-kicker" aria-hidden="true">TATER for CoralFlower</p>
+    <h3 id="course-title" tabindex="-1">Send your lessons</h3>
+    <p id="lesson-intro">Leave any open lesson, stop playback and release the keys. Keep USB connected until the transfer finishes.</p>
     <fieldset id="controls" disabled>
       <div id="course-picker" hidden>
         <label for="course-choice">Lesson or course to send</label>
         <select id="course-choice"></select>
       </div>
-      <label class="mix"><input type="checkbox" id="mix-toggle"> Choose individual lessons or combine courses</label>
+      <label class="mix"><input type="checkbox" id="mix-toggle"> Choose individual lessons</label>
       <fieldset id="mix-lessons" hidden>
         <legend>Build your collection</legend>
         <div class="tater-picker" id="picker"></div>
@@ -781,16 +789,13 @@ window.installerReady = ready;                    // (the tests wait for it)
       <p><strong id="selected-course"></strong> <a class="course-credits" href="#credits">Lesson credits</a></p>
       <p class="capacity" id="capacity" role="status"></p>
       <p>Sending replaces the lessons on your FM-1 and resets lesson progress. Your music stays on the instrument.</p>
-      <button type="button" id="connect">Find MIDI ports</button>
-      <div id="ports" hidden>
-        <label>Input <select id="input"></select></label>
-        <label>Output <select id="output"></select></label>
-      </div>
-      <p><button type="button" id="tater-send" disabled>Send lessons to my FM-1</button></p>
+      <button type="button" id="connect">Connect my FM-1</button>
+      <p id="port-status" role="status" hidden></p>
+      <p><button type="button" id="tater-send" hidden disabled>Send lessons to my FM-1</button></p>
     </fieldset>
     <progress id="tater-bar" aria-label="Lesson transfer" max="100" value="0"></progress>
     <p class="status" id="lesson-status" role="status">Checking lessons…</p>
-    <p id="learn-next" hidden>You can unplug USB. Choose <strong>Start lesson</strong>. Turn <kbd>SELECT</kbd> to browse, press <kbd>OCT+</kbd> to begin or <kbd>OCT−</kbd> to go back.</p>
+    <p id="learn-next" hidden>Unplug USB when you’re ready. No restart needed. Choose <strong>Start lesson → All lessons</strong>. Turn <kbd>SELECT</kbd> to browse, press <kbd>OCT+</kbd> to open or begin and <kbd>OCT−</kbd> to go back.</p>
   </section>
 </section>
 <dialog id="tater-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
@@ -811,10 +816,9 @@ window.installerReady = ready;                    // (the tests wait for it)
   <h2>Create a lesson for CoralFlower 8.0.1</h2>
   <p>What’s one thing you love playing on CoralFlower? Show someone how a bass line answers a chord, or give them a beat and leave the melody to them.</p>
   <div class="gallery" aria-label="Lessons on the CoralFlower emulator" role="group">
-    <figure><img src="screens/bossa.png" alt="A lesson asks for a short reply on keys 10, 13 and 14." width="240" height="240"><figcaption>Play a reply</figcaption></figure>
-    <figure><img src="screens/club.png" alt="KNOB3 opens the filter past 4 kHz." width="240" height="240"><figcaption>Open the filter</figcaption></figure>
-    <figure><img src="screens/home.png" alt="Hold key 12 while A falls to A flat." width="240" height="240"><figcaption>Hear a chord change</figcaption></figure>
-    <figure><img src="screens/robot.png" alt="KNOB4 sets the strum to 35 milliseconds." width="240" height="240"><figcaption>Shape a strum</figcaption></figure>
+    <figure><img src="screens/minor.png" alt="Tap key 5 for C minor. Same starting note. New feeling." width="240" height="240"><figcaption>Switch from major to minor</figcaption></figure>
+    <figure><img src="screens/echo.png" alt="Raise the delay mix above 25% with KNOB4." width="240" height="240"><figcaption>Add an echo</figcaption></figure>
+    <figure><img src="screens/drums.png" alt="Press EDIT on the Drums track to open the drum grid." width="240" height="240"><figcaption>Build a drum loop</figcaption></figure>
   </div>
   <h3 id="video-to-lesson">Turn a video into an interactive lesson</h3>
   <p>This workflow has been tested with TATER for SLOOP 2.8.5. The video-authoring tools and music importer for CoralFlower are still in development.</p>

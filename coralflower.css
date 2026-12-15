@@ -3,7 +3,7 @@ fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
 #mix-lessons { margin-top: 1em; }
 legend { padding: 0; font-weight: 700; }
 #mix-toggle, .check input { accent-color: var(--ink); width: 1.05em; height: 1.05em; vertical-align: middle; }
-.mix, #ports label, .check { display: block; margin-block: .8rem; }
+.mix, .check { display: block; margin-block: .8rem; }
 select, input[type=search] { max-width: 100%; padding: .4em; border: 1px solid var(--line); font: inherit; color: var(--ink); background: var(--panel); border-radius: .35em; }
 .tater-picker { grid-template-columns: minmax(0,1fr); }
 .tater-options { padding: .35rem 1rem; color: var(--ink); background: var(--paper); border-radius: .65rem; }
@@ -20,7 +20,20 @@ select, input[type=search] { max-width: 100%; padding: .4em; border: 1px solid v
 .tools .chip span { margin-left: .5rem; }
 .tools .btn:not(button) { display: inline-block; margin: .5rem 0; }
 #go + p, .pkg, .caption { font-size: .9rem; }
-#check { margin-block: .9rem; }
+#firmware-controls details { margin-top: .85rem; }
+#firmware-controls .unit { font-weight: 650; }
+#install:not([data-device="install"]) #before-install,
+#install:not([data-device="recovery"]) #resume-note,
+#install:not([data-device="install"],[data-device="recovery"]) :is(#go,#ver,#pkg),
+#install[data-device="recovery"]:not(:has(#resume-ok:checked)) #go,
+#install[data-device="lessons"] :is(.returning,#check-hint),
+#install[data-stage="complete"] :is(#controls,#lesson-intro),
+#install[data-device="sloop"] .returning { display: none; }
+#install[data-device="install"] #check-go,
+#install[data-device="lessons"] #check-go { background: transparent; color: var(--ink); }
+#install[data-device="lessons"] #check-go:hover { background: var(--paper); }
+#install[data-stage="lessons"] #course-title { font-size: clamp(1.65rem,4vw,2.4rem); }
+#install[data-stage="complete"] #learn-next { font-weight: 600; }
 #bylines h3 { margin-top: 1rem; }
 #bylines a { margin-right: .6rem; }
 #catalog h3, .course-parts { text-wrap: pretty; }
@@ -32,6 +45,5 @@ select, input[type=search] { max-width: 100%; padding: .4em; border: 1px solid v
 @media (max-width: 660px) {
   .hero .full-name { text-align: center; }
   .step button { max-width: 100%; }
-  #ports select { display:block; margin-top:.3rem; }
   h1 { overflow-wrap: anywhere; }
 }
