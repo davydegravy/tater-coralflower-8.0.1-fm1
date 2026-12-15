@@ -18,3 +18,4 @@ __pycache__/
 
 # Backups of an FM-1 (they can hold a person's own music)
 backups/
+coralflower-backup-*.json

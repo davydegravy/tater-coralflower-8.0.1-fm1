@@ -20,12 +20,22 @@ static int walk_native(const char *file,unsigned lesson,const char *capture)
     }
     button(B_OCTUP);
     uint32_t held=0,buttons=0;
+    const char *screens=getenv("TCF_WALK_SCREENS");
+    unsigned last_shot=0;
     for (;;) {
         cf4_engine *e=&tcf.engine;
         if (tcf.view==TCF_DONE && !tcf.prepared) { puts("done"); return 0; }
         if (tcf.view!=TCF_STEP || e->phase==CF4_ERROR || e->phase==CF4_HELP) return 3;
         const char *phase=e->phase==CF4_CHOOSE?"choice":e->phase==CF4_ACTION?"action":
             e->phase==CF4_LISTEN?"echo":"wait";
+        if (screens && *screens && e->revision!=last_shot && tcf.painted &&
+            (e->phase==CF4_ACTION || e->phase==CF4_CHOOSE || e->phase==CF4_DELAY ||
+             e->phase==CF4_LISTEN) && cf4_has(e,CF4_TEXT)) {
+            char dest[1024];
+            if (snprintf(dest,sizeof dest,"%s/%02u-%03u.ppm",screens,lesson,e->step+1)>=(int)sizeof dest) return 7;
+            shot_file(dest);
+            last_shot=e->revision;
+        }
         printf("%u %u %s\n",e->step+1,e->revision,phase); fflush(stdout);
         unsigned op,id,count;
         if (scanf("%u %u %u",&op,&id,&count)!=3) return 4;

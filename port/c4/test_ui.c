@@ -30,8 +30,11 @@ static void outside(void)
     }
 }
 #include "walk_native.h"
+#include "author_music.h"
 int main(int argc,char **argv)
 {
+    if (argc==2 && !strcmp(argv[1],"--author-read")) return author_read(NULL,0,NULL);
+    if (argc==5 && !strcmp(argv[1],"--author-reference")) return author_read(argv[2],atoi(argv[3]),argv[4]);
     if (argc==2 && !strcmp(argv[1],"--sounds")) return walk_list_sounds(0);
     if (argc==2 && !strcmp(argv[1],"--factory")) return walk_list_sounds(1);
     if (argc>=3 && argc<=5 && !strcmp(argv[1],"--walk")) {

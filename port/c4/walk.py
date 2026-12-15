@@ -6,6 +6,7 @@ import argparse
 import subprocess
 import tempfile
 import wave
+import os
 from compile_course import Lesson, compile_course, robot_moves, keys, moves
 
 def gestures(lesson, step, phase):
@@ -22,12 +23,18 @@ def gestures(lesson, step, phase):
         return moves(fields['Do'],lesson.phrases)
     return robot_moves(fields.get('Do','idle'),lesson.phrases)
 
-def walk(source, build, wav=None):
+def walk(source, build, wav=None, *, screens=None, wrong=None):
     from pack_course import envelope
     pack=envelope(compile_course([source],build/'test_schema_ui'))
-    walk_pack([source],pack,build/'test_ui',wav=wav)
+    walk_pack([source],pack,build/'test_ui',wav=wav,screens=screens,wrong=wrong)
 
-def walk_pack(sources,pack,simulator,*,wav=None):
+def walk_pack(sources,pack,simulator,*,wav=None,screens=None,wrong=None):
+    if wrong and len(sources)!=1:
+        raise ValueError('Test a wrong action on one lesson at a time')
+    if screens:
+        if Path('build').resolve() not in screens.resolve().parents:
+            raise ValueError('Choose a new screenshot directory in build/')
+        screens.mkdir(parents=True,exist_ok=False)
     if wav and (wav.suffix.lower()!='.wav' or len(sources)!=1 or wav.exists()):
         raise ValueError('Choose a new .wav file for a single lesson')
     # Mount the actual compiled payload, including any appended credit cards.
@@ -39,7 +46,7 @@ def walk_pack(sources,pack,simulator,*,wav=None):
         for index,source in enumerate(sources,1):
             try:
                 pcm=Path(tmp)/'walk.pcm' if wav else None
-                walk_lesson(Lesson(source),index,path,simulator,pcm)
+                walk_lesson(Lesson(source),index,path,simulator,pcm,screens=screens,wrong=wrong)
                 if wav:
                     wav.parent.mkdir(parents=True,exist_ok=True)
                     with pcm.open('rb') as audio, wav.open('xb') as file, wave.open(file,'wb') as out:
@@ -48,10 +55,13 @@ def walk_pack(sources,pack,simulator,*,wav=None):
             except ValueError as exc:
                 raise ValueError(f'{source} (lesson {index}): {exc}') from exc
 
-def walk_lesson(lesson,index,path,simulator,pcm=None):
+def walk_lesson(lesson,index,path,simulator,pcm=None,*,screens=None,wrong=None):
+    env=os.environ.copy()
+    env['TCF_WALK_SCREENS']=str(screens.resolve()) if screens else ''
+    pending=dict(wrong or {})
     args=[simulator,'--walk',path,str(index)]
     if pcm: args.append(pcm)
-    with subprocess.Popen(args,stdin=subprocess.PIPE,
+    with subprocess.Popen(args,env=env,stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE,text=True) as panel:
         try:
             last=None
@@ -60,6 +70,9 @@ def walk_lesson(lesson,index,path,simulator,pcm=None):
                 if status.startswith('boot: '): continue
                 if status=='done':
                     if panel.wait(timeout=5): raise ValueError('simulator did not finish')
+                    if pending: raise ValueError(f'Wrong-action step not reached: {sorted(pending)}')
+                    if screens and not any(screens.glob(f'{index:02d}-*.ppm')):
+                        raise ValueError('No screens captured. Rebuild the native simulator.')
                     return
                 if not status: raise ValueError(f'simulator stopped after {last}')
                 number,_,phase=status.split()
@@ -75,6 +88,14 @@ def walk_lesson(lesson,index,path,simulator,pcm=None):
                         else:
                             try: actions=gestures(lesson,step,phase)
                             except ValueError as exc: raise ValueError(f'step {number}: {exc}') from exc
+                        if int(number) in pending:
+                            probe=robot_moves(pending.pop(int(number)),lesson.phrases)
+                            if phase!='action' or len(probe)!=3 or probe[0] not in (1,3,4,6):
+                                raise ValueError('Test one press, tap, long or explicit turn on an action')
+                            for event in (probe,(10,0,0)):
+                                print(*event,file=panel.stdin,flush=True)
+                                if panel.stdout.readline().strip()!=status:
+                                    raise ValueError(f'Wrong action changed step {number}')
                         last=status
                         # A queued rhythm can take a full 7/4 bar at 30 BPM,
                         # then display the meter change before advancing.
@@ -96,7 +117,13 @@ if __name__=='__main__':
     parser.add_argument('lesson',type=Path)
     parser.add_argument('--build',type=Path,default=Path('build/parity'))
     parser.add_argument('--wav',type=Path,help='record the simulated lesson to a new stereo WAV')
+    parser.add_argument('--screens',type=Path,help='capture native lesson screens to a new build/ directory')
+    parser.add_argument('--wrong',nargs=2,metavar=('STEP','GESTURE'),action='append',
+                        help='first check that this gesture leaves the prompt open')
     args=parser.parse_args()
-    try: walk(args.lesson,args.build.resolve(),args.wav)
+    try:
+        wrong={int(i):g for i,g in args.wrong or []}
+        if len(wrong)!=len(args.wrong or []): raise ValueError('Use one wrong gesture per step')
+        walk(args.lesson,args.build.resolve(),args.wav,screens=args.screens,wrong=wrong)
     except (OSError,ValueError) as error: parser.error(str(error))
     print(f'PASS native lesson walk: {args.lesson.name}')

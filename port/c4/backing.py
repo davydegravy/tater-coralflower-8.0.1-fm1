@@ -39,12 +39,15 @@ def packet(data):
     return bytes([len(data),*data])
 
 def backing(path,kits):
+    return backing_text(path.read_text(encoding='utf-8'),kits)
+
+def backing_text(text,kits):
     settings={}
     patterns=[]
     rows=bytearray()
     seen=set()
     inside=False
-    for raw in path.read_text(encoding='utf-8').splitlines():
+    for raw in text.splitlines():
         line=raw.lower().strip()
         if line.startswith('## '):
             inside=line[3:].strip()=='backing'
