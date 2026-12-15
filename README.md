@@ -28,7 +28,7 @@ You don't need to prepare a script, make a formal tutorial or know how to progra
 
 You don't even need to upload your video to YouTube. TATER includes tools for transcribing and processing videos locally.
 
-This workflow has been tested with TATER for SLOOP 2.8.5. Bringing the video-authoring tools and music importer to CoralFlower is the next step; they are not yet available in this checkout. See the [TATER project](https://github.com/davydegravy/tater-fm1#turn-a-video-into-an-interactive-lesson).
+Davy DeGravy created [One Chord, Two Moods](https://davydegravy.github.io/tater-coralflower-8.0.1-fm1/?pack=late-night#tater-course) from a narrated video and a CoralFlower backup exported from his FM-1. [Make a lesson from your own video](port/c4/AUTHORING.md#if-you-record-a-video).
 
 ---
 
