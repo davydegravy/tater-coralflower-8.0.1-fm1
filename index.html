@@ -166,7 +166,7 @@
         </details>
         
       </div><p><a href="firmware/coralflower-8.0.1-c4dev9.fwsc" download>Download TATER 8.0.1-c4dev9 (.fwsc)</a></p></details><script type="module">
-import {guide, sameDevice, Updater} from "./guide.mjs";
+import {guide, route, sameDevice, Updater} from "./guide.mjs";
 const playerVersion = "8.0.1-c4dev9";
 let verifiedPlayer = null;
 import { Package, productOf, logicalImage, sha256hex, crc16, validateStockPackage, STOCK_V15_SIZE, STOCK_APP_SIZE } from "./fm1pkg.js";
@@ -541,13 +541,19 @@ function finishInstall(runs) {
 }
 $("go").addEventListener("click", async () => {
   if (writing || !image) return;
-  verifiedPlayer = null; const what = pick, pkgImage = image;           // what the button named when it was pressed
+  verifiedPlayer = null;
+  const what = pick, pkgImage = image;
+  const report = detail => {
+    if (what?.rel?.version === playerVersion)
+      window.dispatchEvent(new CustomEvent("tater-install", {detail}));
+  };
+  report("attempt");           // what the button named when it was pressed
   let began = false, okDone = false, halted = false, runs = null;
   lockInstaller(true);
   $("interrupted").hidden = true; $("done").hidden = true; $("bar").value = 0; $("backup-note").hidden = true;
   let midi;
   try { midi = await midiAccess(); }
-  catch (e) { sayK("denied"); lockInstaller(false); return; }
+  catch (e) { report("failed"); sayK("denied"); lockInstaller(false); return; }
   try {
     const up = new Updater(midi, log);
     const reads = 74, writes = 1167;             // (the reads of each step for this package layout: an estimate)
@@ -569,6 +575,7 @@ $("go").addEventListener("click", async () => {
         throw Error("Check your FM-1 again. Only resume an interrupted installation.");
       began = true;
       log(`resume: ${what.label}`);
+      report("started");
       okDone = await up.resume(pkgImage, step, PRODUCT);
       sayK(okDone ? "done" : "stopped");
       halted = !okDone;
@@ -581,9 +588,9 @@ $("go").addEventListener("click", async () => {
         log(`running: ${fw.identity}${fw.version ? " " + fw.version : ""} -> ${fw.verdict} (${fw.kind})`);
         if (fw.verdict === "refuse") {
           if (!$("force-risk").checked) {        // the override shows only after a refusal
-            $("force-box").hidden = false; say(refusalText(fw.name)); lockInstaller(false); return;
+            $("force-box").hidden = false; report("failed"); say(refusalText(fw.name)); lockInstaller(false); return;
           }
-          if (!confirm(tv("forceConfirm", { name: fw.name }))) { sayK("cancelled"); lockInstaller(false); return; }
+          if (!confirm(tv("forceConfirm", { name: fw.name }))) { report("cancelled"); sayK("cancelled"); lockInstaller(false); return; }
           log(`override: installing over ${fw.name} (not supported)`);
         }
       }
@@ -597,17 +604,18 @@ $("go").addEventListener("click", async () => {
         log("backup: skipped (no INFO answer: a CoralFlower build without the backup protocol)");
       } else if ($("backup-first").checked && noInfo) {
         log(`backup: ${fw.identity} gives no INFO answer: no backup protocol`);
-        if (!confirm(t("noBackupConfirm"))) { sayK("cancelled"); lockInstaller(false); return; }
+        if (!confirm(t("noBackupConfirm"))) { report("cancelled"); sayK("cancelled"); lockInstaller(false); return; }
       } else if ($("backup-first").checked) {   // back up first, as Felucca before the return to stock
         try { saved = await takeBackup(up); }
         catch (e) {                             // (no FM-1 found: the install below says why, notfound or model)
           log(`backup: ${e.message}`);
           if (e.code !== "notfound" && !confirm(t("noBackupConfirm") + (e.code === "noBackup" ? "" : `\n\n${e.message}`))) {
-            sayK("cancelled"); lockInstaller(false); return;
+            report("cancelled"); sayK("cancelled"); lockInstaller(false); return;
           }
         }
       }
       log(`install: ${what.label} (${what.file})`);
+      report("started");
       await up.install(pkgImage, PRODUCT, step);
       okDone = true;
       runs = await readBack(up);
@@ -616,6 +624,8 @@ $("go").addEventListener("click", async () => {
     }
   } catch (e) { failSay(e); halted = began && !okDone && e.code !== "mismatch"; }
   lockInstaller(false);
+  report(!okDone ? "failed" :
+    route(verifiedPlayer, playerVersion) === "lessons" ? "done" : "unverified");
   if (okDone) finishInstall(runs);
   else if (halted) $("interrupted").hidden = false;   // what to do now: the cases, and the way to the help
 });
@@ -832,7 +842,7 @@ window.installerReady = ready;                    // (the tests wait for it)
   <p>You can then try the lesson on your FM-1, ask your assistant to make any changes, and share it with others.</p>
   <p>You don't need to prepare a script, make a formal tutorial or know how to program. Just make music and talk through what you're doing.</p>
   <p>You don't even need to upload your video to YouTube. TATER includes tools for transcribing and processing videos locally.</p>
-  <p><a href="https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/blob/codex/first-lesson/port/c4/AUTHORING.md">Write and test a CoralFlower lesson</a> · <a href="https://github.com/davydegravy/tater-fm1#turn-a-video-into-an-interactive-lesson">About video-to-lesson authoring</a></p>
+  <p><a data-lesson-action="lesson-guide" href="https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/blob/codex/first-lesson/port/c4/AUTHORING.md">Write and test a CoralFlower lesson</a> · <a data-lesson-action="video-guide" href="https://github.com/davydegravy/tater-fm1#turn-a-video-into-an-interactive-lesson">About video-to-lesson authoring</a></p>
 </section>
 <section class="about" id="tater-builds">
   <h2>TATER for other FM-1 firmware</h2>
@@ -842,6 +852,7 @@ window.installerReady = ready;                    // (the tests wait for it)
 <footer><p>CoralFlower’s licensing notice flags unresolved permission for the captured M-VAVE Bluetooth radio tables. <a href="https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/blob/24e79431c7866b75b099c396044cb736749dd18c/firmware/LICENSING.md#bluetooth-provenance">Bluetooth provenance</a></p>
   <p>Built on <a href="https://github.com/FicusFicusov/CoralFlower">CoralFlower 8.0.1 by FicusFicusov</a>, ChoralRoot and Felucca. TATER is an independent project based on Teachie Beachie.</p>
   <p><a href="https://github.com/davydegravy/tater-coralflower-8.0.1-fm1/tree/24e79431c7866b75b099c396044cb736749dd18c">c4dev9 source and build instructions</a> · <a href="LICENSING.md">Firmware credits</a> · <a href="LICENSE">GPL licence</a> · <a href="OFL.txt">Google Sans licence</a> · <a href="#credits">Lesson credits</a></p>
+  <p>The public installer uses <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a> to count visits, setup actions, lesson selections and transfers. These counts exclude music, file names and FM-1 details.</p>
 </footer>
 </main>
 <!-- CATALOG -->

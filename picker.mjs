@@ -35,10 +35,11 @@ export function picker(root,fit,courses,wrap,change) {
       box.indeterminate = n>0 && n<group.length;
     }
     try {
-      const result = assemble(fit,items.filter(item => selected.has(item)),wrap);
+      const chosen = items.filter(item => selected.has(item));
+      const result = assemble(fit,chosen,wrap);
       meter.hidden=false; meter.max=result.limit; meter.value=result.size;
       status.textContent = `${result.count} selected · ${(result.limit-result.size).toLocaleString()} bytes free`;
-      change(result);
+      change(result,chosen);
     } catch(e) {
       status.textContent=e.message;
       meter.hidden=true;
