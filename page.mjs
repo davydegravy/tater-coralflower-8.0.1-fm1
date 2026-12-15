@@ -61,7 +61,8 @@ if (published()) {
   });
   document.addEventListener("click",event=>{
     const link=event.target.closest("a");
-    if (link?.matches('#firmware-controls a[download][href^="firmware/"]')) installCount("firmware-download");
+    if (link?.matches('#firmware-download, #firmware-controls a[download][href^="firmware/"]'))
+      installCount("firmware-download");
     const action=link?.dataset.lessonAction;
     if (action==="lesson-guide" || action==="video-guide") lessonCount(action);
   });
