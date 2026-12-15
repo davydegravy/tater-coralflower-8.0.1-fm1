@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {assemble,allLessons} from "./collection.mjs";
-import {picker} from "./picker.mjs";
 import {fit,wrap} from "./wrap.mjs";
 import {checkPlayer,findDevice,install,midi} from "./sender.mjs";
 
 const el=id=>document.getElementById(id);
 const status=text=>el("lesson-status").textContent=text;
 const preview=el("preview-catalog");
-const mix=el("mix-toggle"), choice=el("course-choice"), send=el("tater-send");
+const send=el("tater-send");
 const controls=el("controls"), firmware=el("firmware-controls");
+const combined=!!el("check-go");
 let selected, device, loaded=false, connecting=false, sending=false;
-let selectionId;
+let selectionId, selectionTitle;
+let checkingPack=null;
 
 // Use the pixel endpoint so no third-party script runs with MIDI access.
 // Send only fixed actions and public catalog keys, never page parameters or device data.
@@ -40,15 +41,6 @@ async function count(site,event) {
 }
 const installCount=event=>count("tater-coralflower",event);
 const lessonCount=(action,id)=>count("tater-lessons","coralflower/"+action+(id?"/"+id:""));
-function catalogKey(course,chosen) {
-  if (!course?.id || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(course.id)) return "custom";
-  if (!chosen) return course.id;
-  if (chosen.some(item=>item.course!==course)) return "custom";
-  if (chosen.length===course.lessons.length) return course.id;
-  if (chosen.length!==1) return "custom";
-  return course.id+"/lesson-"+(course.lessons.indexOf(chosen[0].lesson)+1);
-}
-
 if (published()) {
   installCount();
   window.addEventListener("tater-install",({detail})=>{
@@ -56,9 +48,6 @@ if (published()) {
       installCount("install-"+detail);
   });
   el("check-go")?.addEventListener("click",()=>installCount("check-device"));
-  el("credits").addEventListener("toggle",()=>{
-    if (el("credits").open) lessonCount("credits",selectionId);
-  });
   document.addEventListener("click",event=>{
     const link=event.target.closest("a");
     if (link?.matches('#firmware-download, #firmware-mirror, #firmware-controls a[download][href^="firmware/"]'))
@@ -81,7 +70,7 @@ if (published()) {
 function stage(name) {
   el("install").dataset.stage=name;
   el("course-title").textContent=name==="complete"?"Your lessons are ready":
-    "Send your lessons";
+    combined && name==="firmware"?"2. Send your lessons":"Send your lessons";
   el("learn-next").hidden=name!=="complete";
 }
 function navigate() {
@@ -91,7 +80,7 @@ function navigate() {
       if (parent.tagName==="DETAILS") parent.open=true;
   }
   if (target?.tagName==="DETAILS") target.scrollIntoView();
-  if (target===el("tater-course")) stage("lessons");
+  if (target===el("tater-course") || target===el("lesson-catalog")) stage("lessons");
   if (target===el("install")) stage("firmware");
 }
 window.addEventListener("hashchange",navigate);
@@ -102,21 +91,25 @@ function update() {
   const working=el("check-go")?.disabled && el("pkg-file")?.disabled;
   controls.disabled=!loaded || connecting || sending || !!working;
   firmware.disabled=sending || connecting || !!preview;
-  el("connect").hidden=!!device;
-  send.hidden=!device;
-  send.disabled=!selected || !device || controls.disabled;
+  el("connect").hidden=combined || !!device;
+  send.hidden=!combined && !device;
+  send.disabled=!selected || (!combined && !device) || !!preview || controls.disabled;
   el("port-status").hidden=!device;
 }
 if (!preview && el("done")) {
   new MutationObserver(update).observe(el("pkg-file"),{attributes:true,attributeFilter:["disabled"]});
   window.addEventListener("tater-device",({detail:unit})=>{
+    const requested=checkingPack;
+    checkingPack=null;
     disconnect();
     if (!unit) {
       stage("firmware"); update();
+      if (requested) el("check-go").focus();
       return;
     }
     connect(unit);
-    el("course-title").focus();
+    if (requested && requested===selected && device) send.click();
+    else el("course-title").focus();
   });
 }
 function add(parent,tag,text) {
@@ -124,77 +117,64 @@ function add(parent,tag,text) {
   node.textContent=text; parent.append(node);
   return node;
 }
-function credits(course) {
-  const area=el("bylines");
-  add(area,"h3",course.title);
-  if (!course.credits.length) add(area,"p",[...new Set(course.lessons.map(l=>l.author).filter(Boolean))].join(", ") || "No byline");
-  for (const c of course.credits) {
-    const block=add(area,"div",""); block.className="author-credit";
-    add(block,"strong",c.name);
-    if (c.about) add(block,"p",c.about);
-    const link=(text,url)=>{
-      const a=add(block,"a",text);
-      a.href=url; a.target="_blank"; a.rel="noopener noreferrer";
-    };
-    if (c.channel) link("YouTube channel",c.channel);
-    for (const video of c.videos) link(video.title,video.url);
-  }
-}
 function showCatalog(courses) {
-  const items=allLessons(courses);
-  let selection=null, mixId;
-  function change() {
-    choice.disabled=mix.checked;
-    el("mix-lessons").hidden=!mix.checked;
-    el("capacity").hidden=mix.checked;
-    const course=courses[choice.selectedIndex];
-    selectionId=mix.checked?mixId:catalogKey(course);
-    el("selected-course").textContent=mix.checked?"Your collection":course.title;
+  const params=new URLSearchParams(location.search);
+  const requested=params.get("pack") ?? (params.get("lang")==="fr" ? courses.find(c=>c.language==="fr")?.id : null);
+  const initial=courses.find(c=>c.id===requested) ?? courses[0];
+  const list=el("lesson-titles");
+  function choose(course,explicit=false) {
     selected=null;
-    if (mix.checked) selected=selection;
-    else {
-      try {
-        selected=assemble(fit,items.filter(x=>x.course===course),wrap);
-        el("capacity").textContent=`${selected.count} selected · ${(selected.limit-selected.size).toLocaleString()} bytes free`;
-      } catch(e) { el("capacity").textContent=e.message; }
-    }
-    if (!el("learn-next").hidden) stage("lessons");
+    selectionTitle=course.title;
+    selectionId=/^[a-z0-9][a-z0-9_-]{0,63}$/.test(course.id) ? course.id : "custom";
+    list.replaceChildren();
+    list.lang=course.language || "en";
+    for (const lesson of course.lessons) add(list,"li",lesson.title);
+    const description=el("selected-description");
+    description.textContent=course.description || "";
+    description.lang=list.lang;
+    description.hidden=!course.description;
+    el("pack-language").hidden=course.language!=="fr";
     el("tater-bar").value=0;
-    status(""); update();
-  }
-  courses.forEach((course,i)=>{
-    choice.add(new Option(course.title,course.id));
-    const entry=add(el("catalog"),"article",""); entry.className="catalog-entry";
-    add(entry,"h3",course.title);
-    const names=[...new Set(course.lessons.map(x=>x.author).filter(Boolean))];
-    if (names.length) add(entry,"p","By "+names.join(", ")).className="catalog-meta";
-    const list=add(entry,"ol",""); list.className="course-parts";
-    for (const l of course.lessons) add(list,"li",l.title);
-    const button=add(entry,"button",course.lessons.length===1?"Choose this lesson":"Choose this course");
-    button.type="button";
-    button.onclick=()=>{
-      if (controls.disabled) return;
-      choice.selectedIndex=i; mix.checked=false; change();
+    status("");
+    // The complete selection always comes from one pack, including its font.
+    try {
+      selected=assemble(fit,allLessons([course]),wrap);
+    } catch(e) { status(e.message); }
+    update();
+    if (explicit) {
+      stage("lessons");
       lessonCount("selected",selectionId);
-      stage("lessons"); location.hash="tater-course"; el("course-title").focus();
-    };
-    credits(course);
-  });
-  el("course-picker").hidden=courses.length<2;
-  mix.onchange=choice.onchange=()=>{
-    change();
-    lessonCount(mix.checked?"picker-open":"selected",selectionId);
-  };
-  picker(el("picker"),fit,courses,wrap,(result,chosen)=>{
-    selection=result;
-    const previous=mixId;
-    mixId=result?catalogKey(chosen?.[0]?.course,chosen):undefined;
-    if (mix.checked) {
-      change();
-      if (mixId && mixId!==previous) lessonCount("selected",mixId);
+      if (location.protocol!=="file:") {
+        const url=new URL(location.href);
+        url.searchParams.delete("lang");
+        url.searchParams.set("pack",course.id);
+        url.hash="tater-course";
+        history.replaceState(null,"",url);
+      }
     }
-  });
-  loaded=true; change();
+  }
+  for (const course of courses) {
+    const row=add(el("catalog"),"label","");
+    row.className="pack-choice";
+    const radio=add(row,"input","");
+    radio.type="radio";
+    radio.name="pack";
+    radio.value=course.id;
+    radio.checked=course===initial;
+    radio.onchange=()=>{
+      if (radio.checked && !controls.disabled) choose(course,true);
+    };
+    const name=add(row,"span","");
+    name.className="pack-name";
+    add(name,"strong",course.title).lang=course.language || "en";
+    const authors=[...new Set(course.lessons.map(l=>l.author).filter(Boolean))];
+    if (authors.length) add(name,"span","By "+authors.join(", "));
+    const language=course.language==="fr"?"French (Français)":"English";
+    const n=course.lessons.length;
+    add(row,"span",n+(n===1?" lesson":" lessons")+" · "+language).className="pack-details";
+  }
+  loaded=true;
+  choose(initial);
 }
 async function load() {
   let data;
@@ -238,12 +218,6 @@ function connect(unit) {
 }
 el("connect").onclick=async()=>{
   if (preview || controls.disabled) return;
-  // On the combined page both entry points use the same hardware check.
-  if (el("check-go")) {
-    el("check-go").click();
-    el("check-go").focus();
-    return;
-  }
   connecting=true; update(); status("Checking your FM-1…");
   try {
     if (!navigator.requestMIDIAccess) throw Error("Use Chrome or Edge on HTTPS or localhost.");
@@ -257,13 +231,23 @@ el("connect").onclick=async()=>{
 };
 function approve(count) {
   const dialog=el("tater-dialog");
-  el("dialog-message").textContent=`Send ${count} ${count===1?"lesson":"lessons"} to your FM-1? This replaces all lessons and resets progress. Your music stays on the FM-1.`;
+  el("dialog-message").textContent=`Send ${selectionTitle} (${count} ${count===1?"lesson":"lessons"}) to your FM-1? This replaces all lessons and resets progress. Your music stays on the FM-1.`;
   dialog.returnValue="";
   dialog.showModal();
   return new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue==="send"),{once:true}));
 }
 send.onclick=async()=>{
   if (preview || controls.disabled || send.disabled) return;
+  // Direct entry at step 2 still runs the full, read-only firmware check.
+  // Only an exact match can open the usual pack replacement confirmation.
+  if (!device) {
+    const check=el("check-go");
+    if (!check || check.disabled) { status("Use Chrome or Edge on HTTPS or localhost."); return; }
+    checkingPack=selected;
+    status("Checking your FM-1…");
+    check.click();
+    return;
+  }
   const unit=device, pack=selected, id=selectionId;
   lessonCount("send-attempt",id);
   sending=true; update(); el("tater-bar").value=0;
